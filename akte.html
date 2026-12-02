@@ -388,14 +388,55 @@
                             </div>
                         </div>
 
-                        <!-- Bearbeitungsformular Stammdaten + Profilbild -->
+                        <!-- Bearbeitungsformular Stammdaten + Bild-Anpasser (Größe & Position) -->
                         <form id="profile-edit-mode" onsubmit="handleSaveProfile(event)" class="hidden space-y-3 text-xs">
-                            <div class="bg-black/50 border border-republicBorder/70 rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                                <img id="pe-avatar-preview" src="" alt="Vorschau" class="hidden w-20 h-20 object-cover rounded-lg border border-shockRed bg-black shrink-0">
-                                <div class="flex-grow w-full">
-                                    <label class="block text-gray-400 mb-1 font-orbitron text-[10px]">Profilbild hochladen (wird komprimiert)</label>
-                                    <input type="file" id="pe-avatar-file" accept="image/*" onchange="handleProfileAvatarChange(event)" class="w-full text-xs text-gray-400 file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-shockRed/50 file:text-[10px] file:font-orbitron file:bg-shockRed/20 file:text-white hover:file:bg-shockRed/40 cursor-pointer">
-                                    <button type="button" onclick="clearProfileAvatar()" class="mt-1.5 text-[10px] text-red-400 hover:text-red-300 underline">Profilbild entfernen</button>
+                            <div class="bg-black/60 border border-shockRed/40 rounded-lg p-3 space-y-3">
+                                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                    <div class="shrink-0 flex flex-col items-center gap-1">
+                                        <canvas id="avatar-editor-canvas" width="160" height="160" title="Ziehen zum Verschieben" class="hidden w-28 h-28 rounded-lg border-2 border-shockRed bg-black cursor-grab active:cursor-grabbing touch-none"></canvas>
+                                        <div id="avatar-editor-empty" class="w-28 h-28 rounded-lg border border-republicBorder bg-black/70 flex flex-col items-center justify-center text-gray-500 text-[10px] text-center p-2">
+                                            <i data-lucide="image-plus" class="w-5 h-5 mb-1 text-gray-500"></i>
+                                            <span>Bild wählen</span>
+                                        </div>
+                                        <span id="avatar-drag-hint" class="hidden text-[9px] text-gray-400">Ziehen zum Verschieben</span>
+                                    </div>
+
+                                    <div class="flex-grow w-full space-y-2">
+                                        <div>
+                                            <label class="block text-gray-400 mb-1 font-orbitron text-[10px]">Profilbild hochladen</label>
+                                            <input type="file" id="pe-avatar-file" accept="image/*" onchange="handleProfileAvatarChange(event)" class="w-full text-xs text-gray-400 file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-shockRed/50 file:text-[10px] file:font-orbitron file:bg-shockRed/20 file:text-white hover:file:bg-shockRed/40 cursor-pointer">
+                                        </div>
+
+                                        <div id="avatar-transform-controls" class="hidden space-y-2 pt-1 border-t border-republicBorder/50">
+                                            <div>
+                                                <div class="flex justify-between text-[10px] text-gray-400 mb-0.5">
+                                                    <span>Größe / Zoom</span>
+                                                    <span id="avatar-zoom-label" class="text-white font-bold">100%</span>
+                                                </div>
+                                                <input type="range" id="avatar-zoom-slider" min="0.5" max="2.5" step="0.05" value="1" oninput="updateAvatarTransformFromSliders()" class="w-full accent-shockRed cursor-pointer">
+                                            </div>
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <div class="flex justify-between text-[10px] text-gray-400 mb-0.5">
+                                                        <span>Pos. X</span>
+                                                        <span id="avatar-x-label" class="text-gray-300">0</span>
+                                                    </div>
+                                                    <input type="range" id="avatar-x-slider" min="-120" max="120" step="2" value="0" oninput="updateAvatarTransformFromSliders()" class="w-full accent-shockRed cursor-pointer">
+                                                </div>
+                                                <div>
+                                                    <div class="flex justify-between text-[10px] text-gray-400 mb-0.5">
+                                                        <span>Pos. Y</span>
+                                                        <span id="avatar-y-label" class="text-gray-300">0</span>
+                                                    </div>
+                                                    <input type="range" id="avatar-y-slider" min="-120" max="120" step="2" value="0" oninput="updateAvatarTransformFromSliders()" class="w-full accent-shockRed cursor-pointer">
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center justify-between pt-0.5">
+                                                <button type="button" onclick="resetAvatarTransform()" class="text-[10px] text-gray-300 hover:text-white underline">Ausrichtung zurücksetzen</button>
+                                                <button type="button" onclick="clearProfileAvatar()" class="text-[10px] text-red-400 hover:text-red-300 underline">Profilbild entfernen</button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -523,6 +564,17 @@
         let draftEvidenceImage = '';
         let timerInterval = null;
 
+        // Zustand für den Profilbild-Ausrichter (Zoom + Verschiebung)
+        let editorSourceImg = null;
+        let avatarZoom = 1;
+        let avatarOffsetX = 0;
+        let avatarOffsetY = 0;
+        let isDraggingAvatar = false;
+        let dragStartClientX = 0;
+        let dragStartClientY = 0;
+        let dragStartOffsetX = 0;
+        let dragStartOffsetY = 0;
+
         onAuthStateChanged(auth, async (user) => {
             const loader = document.getElementById('auth-loading-screen');
             if (user) {
@@ -627,14 +679,149 @@
             });
         }
 
+        function loadSourceImageIntoEditor(dataUrl, resetTransform = true) {
+            if (!dataUrl) {
+                editorSourceImg = null;
+                draftProfileAvatar = '';
+                document.getElementById('avatar-editor-canvas').classList.add('hidden');
+                document.getElementById('avatar-editor-empty').classList.remove('hidden');
+                document.getElementById('avatar-drag-hint').classList.add('hidden');
+                document.getElementById('avatar-transform-controls').classList.add('hidden');
+                return;
+            }
+
+            const img = new Image();
+            img.onload = () => {
+                editorSourceImg = img;
+                if (resetTransform) {
+                    avatarZoom = 1;
+                    avatarOffsetX = 0;
+                    avatarOffsetY = 0;
+                    syncAvatarSlidersFromState();
+                }
+                document.getElementById('avatar-editor-canvas').classList.remove('hidden');
+                document.getElementById('avatar-editor-empty').classList.add('hidden');
+                document.getElementById('avatar-drag-hint').classList.remove('hidden');
+                document.getElementById('avatar-transform-controls').classList.remove('hidden');
+                renderAvatarEditorCanvas();
+            };
+            img.src = dataUrl;
+        }
+
+        function syncAvatarSlidersFromState() {
+            const zoomSlider = document.getElementById('avatar-zoom-slider');
+            const xSlider = document.getElementById('avatar-x-slider');
+            const ySlider = document.getElementById('avatar-y-slider');
+            if (zoomSlider) zoomSlider.value = avatarZoom.toFixed(2);
+            if (xSlider) xSlider.value = Math.round(avatarOffsetX);
+            if (ySlider) ySlider.value = Math.round(avatarOffsetY);
+            updateTransformLabels();
+        }
+
+        function updateTransformLabels() {
+            const zoomLabel = document.getElementById('avatar-zoom-label');
+            const xLabel = document.getElementById('avatar-x-label');
+            const yLabel = document.getElementById('avatar-y-label');
+            if (zoomLabel) zoomLabel.innerText = `${Math.round(avatarZoom * 100)}%`;
+            if (xLabel) xLabel.innerText = `${Math.round(avatarOffsetX)}px`;
+            if (yLabel) yLabel.innerText = `${Math.round(avatarOffsetY)}px`;
+        }
+
+        function renderAvatarEditorCanvas() {
+            const canvas = document.getElementById('avatar-editor-canvas');
+            if (!canvas || !editorSourceImg) return;
+
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            ctx.clearRect(0, 0, size, size);
+            ctx.fillStyle = '#05070A';
+            ctx.fillRect(0, 0, size, size);
+
+            // Basis-Skalierung (Cover), damit das Bild bei 100% sauber den Rahmen füllt
+            const baseScale = Math.max(size / editorSourceImg.width, size / editorSourceImg.height);
+            const drawW = editorSourceImg.width * baseScale * avatarZoom;
+            const drawH = editorSourceImg.height * baseScale * avatarZoom;
+
+            // Sliders sind relativ zur 160px Vorschau -> auf Canvas-Größe skalieren
+            const visualRatio = size / 112;
+            const drawX = (size - drawW) / 2 + (avatarOffsetX * visualRatio);
+            const drawY = (size - drawH) / 2 + (avatarOffsetY * visualRatio);
+
+            ctx.drawImage(editorSourceImg, drawX, drawY, drawW, drawH);
+            draftProfileAvatar = canvas.toDataURL('image/jpeg', 0.78);
+            updateTransformLabels();
+        }
+
+        window.updateAvatarTransformFromSliders = function() {
+            const zoomVal = parseFloat(document.getElementById('avatar-zoom-slider').value);
+            const xVal = parseFloat(document.getElementById('avatar-x-slider').value);
+            const yVal = parseFloat(document.getElementById('avatar-y-slider').value);
+
+            avatarZoom = Number.isFinite(zoomVal) ? zoomVal : 1;
+            avatarOffsetX = Number.isFinite(xVal) ? xVal : 0;
+            avatarOffsetY = Number.isFinite(yVal) ? yVal : 0;
+            renderAvatarEditorCanvas();
+        };
+
+        window.resetAvatarTransform = function() {
+            avatarZoom = 1;
+            avatarOffsetX = 0;
+            avatarOffsetY = 0;
+            syncAvatarSlidersFromState();
+            renderAvatarEditorCanvas();
+        };
+
+        function initAvatarCanvasDragEvents() {
+            const canvas = document.getElementById('avatar-editor-canvas');
+            if (!canvas || canvas.dataset.dragBound) return;
+            canvas.dataset.dragBound = 'true';
+
+            const startDrag = (clientX, clientY) => {
+                if (!editorSourceImg) return;
+                isDraggingAvatar = true;
+                dragStartClientX = clientX;
+                dragStartClientY = clientY;
+                dragStartOffsetX = avatarOffsetX;
+                dragStartOffsetY = avatarOffsetY;
+            };
+
+            const moveDrag = (clientX, clientY) => {
+                if (!isDraggingAvatar || !editorSourceImg) return;
+                const dx = clientX - dragStartClientX;
+                const dy = clientY - dragStartClientY;
+                avatarOffsetX = Math.max(-120, Math.min(120, dragStartOffsetX + dx));
+                avatarOffsetY = Math.max(-120, Math.min(120, dragStartOffsetY + dy));
+                syncAvatarSlidersFromState();
+                renderAvatarEditorCanvas();
+            };
+
+            const endDrag = () => {
+                isDraggingAvatar = false;
+            };
+
+            canvas.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+            window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDrag);
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            window.addEventListener('touchmove', (e) => {
+                if (isDraggingAvatar && e.touches.length === 1) {
+                    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            window.addEventListener('touchend', endDrag);
+        }
+
         window.handleProfileAvatarChange = async function(event) {
             const file = event.target.files?.[0];
             if (!file) return;
             try {
-                draftProfileAvatar = await compressImageToBase64(file, 450, 0.75);
-                const preview = document.getElementById('pe-avatar-preview');
-                preview.src = draftProfileAvatar;
-                preview.classList.remove('hidden');
+                const compressed = await compressImageToBase64(file, 700, 0.8);
+                loadSourceImageIntoEditor(compressed, true);
             } catch (err) {
                 console.error("Bildkomprimierung fehlgeschlagen:", err);
                 showToast("Bild konnte nicht verarbeitet werden!");
@@ -642,12 +829,9 @@
         };
 
         window.clearProfileAvatar = function() {
-            draftProfileAvatar = '';
             const fileInput = document.getElementById('pe-avatar-file');
             if (fileInput) fileInput.value = '';
-            const preview = document.getElementById('pe-avatar-preview');
-            preview.src = '';
-            preview.classList.add('hidden');
+            loadSourceImageIntoEditor('', true);
         };
 
         window.handleEvidenceFileChange = async function(event) {
@@ -1316,14 +1500,6 @@
             }
 
             draftProfileAvatar = profile.avatar || '';
-            const editPreview = document.getElementById('pe-avatar-preview');
-            if (draftProfileAvatar) {
-                editPreview.src = draftProfileAvatar;
-                editPreview.classList.remove('hidden');
-            } else {
-                editPreview.src = '';
-                editPreview.classList.add('hidden');
-            }
 
             document.getElementById('pe-species').value = profile.species || '';
             document.getElementById('pe-faction').value = profile.faction || '';
@@ -1339,6 +1515,9 @@
             if (showEdit) {
                 viewMode.classList.add('hidden');
                 editMode.classList.remove('hidden');
+                initAvatarCanvasDragEvents();
+                loadSourceImageIntoEditor(draftProfileAvatar || '', true);
+                if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
             } else {
                 editMode.classList.add('hidden');
                 viewMode.classList.remove('hidden');
@@ -1360,6 +1539,10 @@
         window.handleSaveProfile = async function(e) {
             e.preventDefault();
             if (!activePersonName) return;
+
+            if (editorSourceImg) {
+                renderAvatarEditorCanvas();
+            }
 
             const species = document.getElementById('pe-species').value.trim();
             const faction = document.getElementById('pe-faction').value.trim();
