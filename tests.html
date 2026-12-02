@@ -94,7 +94,7 @@
                             <h1 class="font-orbitron font-bold text-lg text-white tracking-wider uppercase">
                                 Test- & Prüfungs-Terminal
                             </h1>
-                            <p class="text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow">Klon Guard Ausbildung & Abnahme</p>
+                            <p class="text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow">Klon Guard Ausbildung</p>
                         </div>
                     </div>
                 </div>
@@ -134,7 +134,7 @@
                 </div>
 
                 <div id="create-test-controls" class="hidden">
-                    <button onclick="openCreateTestModal()" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
+                    <button onclick="openTestEditorModal(null)" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
                         <i data-lucide="file-plus-2" class="w-4 h-4"></i> Test Erstellen (Stufe 3+)
                     </button>
                 </div>
@@ -143,7 +143,7 @@
             <!-- Suchfeld -->
             <div class="relative mb-6">
                 <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
-                <input type="text" id="tests-search-input" onkeyup="renderCurrentView()" placeholder="Suchen nach Testtitel, Kategorie, Teilnehmer..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+                <input type="text" id="tests-search-input" onkeyup="renderCurrentView()" placeholder="Suchen nach Testtitel, Beschreibung, Teilnehmer..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
             </div>
 
             <!-- Dynamischer Inhalt -->
@@ -153,17 +153,17 @@
         </div>
     </main>
 
-    <!-- Modal: Neuen Test / Fragebogen erstellen (Ab Stufe 3) -->
+    <!-- Modal: Test / Fragebogen erstellen & bearbeiten (Ab Stufe 3) -->
     <div id="create-test-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="max-w-2xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
             <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
-                <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
+                <h3 id="test-editor-modal-title" class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
                     <i data-lucide="file-plus-2" class="text-shockRed"></i> Fragebogen / Test Erstellen
                 </h3>
                 <button onclick="toggleModal('create-test-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
             </div>
 
-            <form onsubmit="handleSaveNewTest(event)" class="overflow-y-auto pr-2 space-y-4 flex-grow">
+            <form onsubmit="handleSaveTest(event)" class="overflow-y-auto pr-2 space-y-4 flex-grow">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
                         <label class="block font-orbitron text-xs text-gray-400 mb-1">Test-Titel</label>
@@ -177,7 +177,7 @@
 
                 <div>
                     <label class="block font-orbitron text-xs text-gray-400 mb-1">Beschreibung / Hinweise für Teilnehmer</label>
-                    <textarea id="new-test-desc" rows="2" placeholder="Kurze Einleitung, Regeln oder Zeit-/Einsatzhinweise..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></textarea>
+                    <textarea id="new-test-desc" rows="2" placeholder="Kurze Einleitung, Regeln oder Einsatzhinweise..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></textarea>
                 </div>
 
                 <div class="flex items-center justify-between bg-black/50 border border-republicBorder/70 rounded-lg p-3">
@@ -193,7 +193,7 @@
 
                 <div class="flex justify-end gap-3 pt-4 border-t border-republicBorder">
                     <button type="button" onclick="toggleModal('create-test-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
-                    <button type="submit" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Test Speichern</button>
+                    <button type="submit" id="test-editor-submit-btn" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Test Speichern</button>
                 </div>
             </form>
         </div>
@@ -273,6 +273,7 @@
         let cachedSubmissions = [];
         let activeTab = 'tests';
         let activeTakingTestId = null;
+        let editingTestId = null;
         let builderQuestions = [];
 
         onAuthStateChanged(auth, (user) => {
@@ -311,7 +312,7 @@
             document.getElementById('user-display-name').innerText = displayName;
             document.getElementById('user-display-level').innerText = `STUFE ${level}`;
 
-            // Stufe 3+: Tests erstellen
+            // Stufe 3+: Tests erstellen & bearbeiten
             const createControls = document.getElementById('create-test-controls');
             if (level >= 3) createControls.classList.remove('hidden');
             else createControls.classList.add('hidden');
@@ -392,7 +393,7 @@
             filtered.forEach(test => {
                 const isApproved = Boolean(test.approved);
                 const canApprove = level >= 2;
-                const canDelete = level >= 3;
+                const canManage = level >= 3;
                 const canTake = level >= 1 && isApproved;
 
                 const card = document.createElement('div');
@@ -417,13 +418,16 @@
                     </div>
 
                     <div class="flex flex-wrap justify-between items-center gap-2 pt-4 border-t border-republicBorder/40 mt-4">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-1.5">
                             ${canApprove ? `
                                 <button onclick="toggleTestApproval('${test.id}', ${!isApproved})" class="px-2.5 py-1.5 rounded font-orbitron text-[10px] font-bold border transition ${isApproved ? 'bg-amber-950/40 border-amber-500/50 text-amber-300 hover:bg-amber-900/50' : 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/50'}">
                                     ${isApproved ? 'Sperren' : 'Freigeben'}
                                 </button>
                             ` : ''}
-                            ${canDelete ? `
+                            ${canManage ? `
+                                <button onclick="openTestEditorModal('${test.id}')" title="Test bearbeiten" class="p-1.5 bg-republicPanel hover:bg-shockRed/30 border border-republicBorder hover:border-shockRed text-gray-200 hover:text-white rounded transition">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
                                 <button onclick="deleteTest('${test.id}')" title="Test löschen" class="p-1.5 bg-red-950/30 hover:bg-red-900/50 border border-red-500/30 text-red-400 rounded transition">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -497,29 +501,59 @@
             if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         }
 
-        // Builder (Ab Stufe 3)
-        window.openCreateTestModal = function() {
+        // Builder & Editor (Ab Stufe 3)
+        window.openTestEditorModal = function(testId = null) {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 3) {
-                showToast("Zugriff verweigert: Tests erstellen ist erst ab Stufe 3 erlaubt!");
+                showToast("Zugriff verweigert: Tests erstellen oder bearbeiten ist erst ab Stufe 3 erlaubt!");
                 return;
             }
-            builderQuestions = [];
-            document.getElementById('new-test-title').value = '';
-            document.getElementById('new-test-desc').value = '';
-            document.getElementById('new-test-pass').value = '70';
-            addQuestionBuilderItem('mc');
+
+            editingTestId = testId;
+            const modalTitleEl = document.getElementById('test-editor-modal-title');
+            const submitBtnEl = document.getElementById('test-editor-submit-btn');
+
+            if (testId) {
+                const existing = cachedTests.find(t => t.id === testId);
+                if (!existing) return;
+                modalTitleEl.innerHTML = `<i data-lucide="pencil" class="text-shockRed"></i> Test Bearbeiten`;
+                submitBtnEl.innerText = 'Änderungen Speichern';
+                document.getElementById('new-test-title').value = existing.title || '';
+                document.getElementById('new-test-desc').value = existing.description || '';
+                document.getElementById('new-test-pass').value = existing.passPercent ?? 70;
+                builderQuestions = JSON.parse(JSON.stringify(existing.questions || [])).map(q => ({
+                    ...q,
+                    allowMultiple: Boolean(q.allowMultiple),
+                    correctAnswers: Array.isArray(q.correctAnswers)
+                        ? q.correctAnswers
+                        : (q.correctAnswer ? String(q.correctAnswer).split(',').map(s => s.trim()).filter(Boolean) : [])
+                }));
+                if (builderQuestions.length === 0) addQuestionBuilderItem('mc');
+                else renderBuilderQuestions();
+            } else {
+                modalTitleEl.innerHTML = `<i data-lucide="file-plus-2" class="text-shockRed"></i> Fragebogen / Test Erstellen`;
+                submitBtnEl.innerText = 'Test Speichern';
+                builderQuestions = [];
+                document.getElementById('new-test-title').value = '';
+                document.getElementById('new-test-desc').value = '';
+                document.getElementById('new-test-pass').value = '70';
+                addQuestionBuilderItem('mc');
+            }
+
             toggleModal('create-test-modal', true);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         };
 
         window.addQuestionBuilderItem = function(type = 'mc') {
             builderQuestions.push({
                 id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 type,
+                allowMultiple: false,
                 prompt: '',
                 points: 1,
                 options: type === 'mc' ? ['Antwort A', 'Antwort B'] : (type === 'yn' ? ['Ja', 'Nein'] : []),
-                correctAnswer: type === 'mc' ? 'Antwort A' : (type === 'yn' ? 'Ja' : '')
+                correctAnswer: type === 'mc' ? 'Antwort A' : (type === 'yn' ? 'Ja' : ''),
+                correctAnswers: type === 'mc' ? ['Antwort A'] : []
             });
             renderBuilderQuestions();
         };
@@ -537,18 +571,31 @@
                 const box = document.createElement('div');
                 box.className = 'bg-black/60 border border-republicBorder rounded-xl p-3.5 space-y-2.5';
 
-                const typeLabel = q.type === 'mc' ? 'Multiple Choice' : (q.type === 'yn' ? 'Ja / Nein' : 'Textfrage');
+                const typeLabel = q.type === 'mc'
+                    ? (q.allowMultiple ? 'Multiple Choice (Mehrfachauswahl)' : 'Multiple Choice (Einzelauswahl)')
+                    : (q.type === 'yn' ? 'Ja / Nein' : 'Textfrage');
 
                 let answerConfigHtml = '';
                 if (q.type === 'mc') {
+                    const correctListText = (q.correctAnswers && q.correctAnswers.length > 0)
+                        ? q.correctAnswers.join(', ')
+                        : (q.correctAnswer || '');
+
                     answerConfigHtml = `
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Auswahlmodus</label>
+                            <select onchange="updateBuilderQuestionMultiple('${q.id}', this.value === 'true')" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
+                                <option value="false" ${!q.allowMultiple ? 'selected' : ''}>Nur eine Antwort möglich (Einzelauswahl)</option>
+                                <option value="true" ${q.allowMultiple ? 'selected' : ''}>Mehrere Antworten möglich (Mehrfachauswahl)</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-[10px] text-gray-400 mb-1">Antwortoptionen (Kommagetrennt)</label>
                             <input type="text" value="${(q.options || []).join(', ')}" onchange="updateBuilderQuestionOptions('${q.id}', this.value)" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
                         </div>
                         <div>
-                            <label class="block text-[10px] text-gray-400 mb-1">Richtige Antwort (für automatische Auswertung)</label>
-                            <input type="text" value="${q.correctAnswer || ''}" onchange="updateBuilderQuestionCorrect('${q.id}', this.value)" placeholder="Exakter Text einer Option" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
+                            <label class="block text-[10px] text-gray-400 mb-1">${q.allowMultiple ? 'Richtige Antworten (Kommagetrennt)' : 'Richtige Antwort (für automatische Auswertung)'}</label>
+                            <input type="text" value="${correctListText}" onchange="updateBuilderQuestionCorrect('${q.id}', this.value)" placeholder="${q.allowMultiple ? 'z. B. Antwort A, Antwort C' : 'Exakter Text einer Option'}" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
                         </div>
                     `;
                 } else if (q.type === 'yn') {
@@ -596,6 +643,14 @@
             if (q) q.points = Math.max(1, parseInt(val, 10) || 1);
         };
 
+        window.updateBuilderQuestionMultiple = function(qId, allowMultiple) {
+            const q = builderQuestions.find(item => item.id === qId);
+            if (q) {
+                q.allowMultiple = Boolean(allowMultiple);
+                renderBuilderQuestions();
+            }
+        };
+
         window.updateBuilderQuestionOptions = function(qId, val) {
             const q = builderQuestions.find(item => item.id === qId);
             if (q) {
@@ -606,10 +661,19 @@
 
         window.updateBuilderQuestionCorrect = function(qId, val) {
             const q = builderQuestions.find(item => item.id === qId);
-            if (q) q.correctAnswer = val.trim();
+            if (q) {
+                if (q.allowMultiple) {
+                    const list = val.split(',').map(s => s.trim()).filter(Boolean);
+                    q.correctAnswers = list;
+                    q.correctAnswer = list.join(', ');
+                } else {
+                    q.correctAnswer = val.trim();
+                    q.correctAnswers = q.correctAnswer ? [q.correctAnswer] : [];
+                }
+            }
         };
 
-        window.handleSaveNewTest = async function(e) {
+        window.handleSaveTest = async function(e) {
             e.preventDefault();
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 3) {
@@ -627,20 +691,34 @@
             }
 
             const author = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Offizier';
+            const nowStr = new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
             try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'st_tests'), {
-                    title,
-                    description,
-                    passPercent,
-                    questions: builderQuestions,
-                    approved: false, // Muss von Stufe 2+ freigegeben werden
-                    author,
-                    createdAt: new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-                });
+                if (editingTestId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_tests', editingTestId), {
+                        title,
+                        description,
+                        passPercent,
+                        questions: builderQuestions,
+                        updatedAt: nowStr,
+                        updatedBy: author
+                    });
+                    showToast("Test erfolgreich aktualisiert!");
+                } else {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'st_tests'), {
+                        title,
+                        description,
+                        passPercent,
+                        questions: builderQuestions,
+                        approved: false, // Muss von Stufe 2+ freigegeben werden
+                        author,
+                        createdAt: nowStr
+                    });
+                    showToast("Test gespeichert! Freigabe durch Stufe 2+ erforderlich.");
+                }
 
+                editingTestId = null;
                 toggleModal('create-test-modal', false);
-                showToast("Test gespeichert! Freigabe durch Stufe 2+ erforderlich.");
             } catch (err) {
                 console.error("Fehler beim Speichern des Tests:", err);
                 showToast("Fehler beim Speichern des Tests!");
@@ -707,14 +785,28 @@
                 wrap.className = 'bg-black/60 border border-republicBorder rounded-xl p-4 space-y-2';
 
                 let inputHtml = '';
+                let modeHint = '';
+
                 if (q.type === 'mc') {
-                    inputHtml = (q.options || []).map((opt, oIdx) => `
-                        <label class="flex items-center gap-2 text-xs text-gray-200 cursor-pointer bg-black/40 p-2 rounded border border-republicBorder/40 hover:border-shockRed/50">
-                            <input type="radio" name="ans_${q.id}" value="${opt}" ${oIdx === 0 ? 'required' : ''} class="accent-shockRed">
-                            <span>${opt}</span>
-                        </label>
-                    `).join('');
+                    if (q.allowMultiple) {
+                        modeHint = '<span class="text-[10px] text-amber-400">Mehrfachauswahl möglich</span>';
+                        inputHtml = (q.options || []).map((opt) => `
+                            <label class="flex items-center gap-2 text-xs text-gray-200 cursor-pointer bg-black/40 p-2 rounded border border-republicBorder/40 hover:border-shockRed/50">
+                                <input type="checkbox" name="ans_${q.id}" value="${opt}" class="accent-shockRed">
+                                <span>${opt}</span>
+                            </label>
+                        `).join('');
+                    } else {
+                        modeHint = '<span class="text-[10px] text-gray-400">Einzelauswahl</span>';
+                        inputHtml = (q.options || []).map((opt, oIdx) => `
+                            <label class="flex items-center gap-2 text-xs text-gray-200 cursor-pointer bg-black/40 p-2 rounded border border-republicBorder/40 hover:border-shockRed/50">
+                                <input type="radio" name="ans_${q.id}" value="${opt}" ${oIdx === 0 ? 'required' : ''} class="accent-shockRed">
+                                <span>${opt}</span>
+                            </label>
+                        `).join('');
+                    }
                 } else if (q.type === 'yn') {
+                    modeHint = '<span class="text-[10px] text-gray-400">Ja / Nein</span>';
                     inputHtml = ['Ja', 'Nein'].map((opt, oIdx) => `
                         <label class="flex items-center gap-2 text-xs text-gray-200 cursor-pointer bg-black/40 p-2 rounded border border-republicBorder/40 hover:border-shockRed/50">
                             <input type="radio" name="ans_${q.id}" value="${opt}" ${oIdx === 0 ? 'required' : ''} class="accent-shockRed">
@@ -722,13 +814,17 @@
                         </label>
                     `).join('');
                 } else {
+                    modeHint = '<span class="text-[10px] text-gray-400">Textantwort</span>';
                     inputHtml = `<textarea name="ans_${q.id}" rows="3" required placeholder="Antwort eingeben..." class="w-full bg-black/80 border border-republicBorder rounded p-2 text-white text-xs focus:border-shockRed focus:outline-none"></textarea>`;
                 }
 
                 wrap.innerHTML = `
-                    <div class="flex justify-between items-center">
+                    <div class="flex justify-between items-center gap-2">
                         <span class="font-orbitron text-xs text-shockRed font-bold">Frage ${idx + 1}</span>
-                        <span class="text-[10px] text-gray-400">${q.points || 1} Pkt.</span>
+                        <div class="flex items-center gap-2">
+                            ${modeHint}
+                            <span class="text-[10px] text-gray-400">${q.points || 1} Pkt.</span>
+                        </div>
                     </div>
                     <p class="text-sm text-white font-semibold">${q.prompt}</p>
                     <div class="space-y-1.5 pt-1">${inputHtml}</div>
@@ -751,21 +847,46 @@
 
             const detailedAnswers = (test.questions || []).map(q => {
                 const pts = Number(q.points || 1);
-                const given = (formData.get(`ans_${q.id}`) || '').toString().trim();
                 let isCorrect = null;
+                let givenDisplay = '';
+                let expectedDisplay = '';
 
-                if (q.type === 'mc' || q.type === 'yn') {
+                if (q.type === 'mc' && q.allowMultiple) {
+                    const selectedValues = formData.getAll(`ans_${q.id}`).map(v => String(v).trim()).filter(Boolean);
+                    const expectedValues = (Array.isArray(q.correctAnswers) && q.correctAnswers.length > 0
+                        ? q.correctAnswers
+                        : (q.correctAnswer ? String(q.correctAnswer).split(',') : [])
+                    ).map(v => String(v).trim()).filter(Boolean);
+
                     maxPoints += pts;
-                    isCorrect = given.toLowerCase() === (q.correctAnswer || '').toString().trim().toLowerCase();
+                    const normSelected = [...new Set(selectedValues.map(s => s.toLowerCase()))].sort();
+                    const normExpected = [...new Set(expectedValues.map(s => s.toLowerCase()))].sort();
+
+                    isCorrect = normSelected.length === normExpected.length && normSelected.every((val, i) => val === normExpected[i]);
                     if (isCorrect) earnedPoints += pts;
+
+                    givenDisplay = selectedValues.join(', ') || '-';
+                    expectedDisplay = expectedValues.join(', ') || '-';
+                } else if (q.type === 'mc' || q.type === 'yn') {
+                    const given = (formData.get(`ans_${q.id}`) || '').toString().trim();
+                    const expected = (q.correctAnswer || '').toString().trim();
+                    maxPoints += pts;
+                    isCorrect = given.toLowerCase() === expected.toLowerCase();
+                    if (isCorrect) earnedPoints += pts;
+
+                    givenDisplay = given || '-';
+                    expectedDisplay = expected || '-';
+                } else {
+                    givenDisplay = (formData.get(`ans_${q.id}`) || '').toString().trim() || '-';
                 }
 
                 return {
                     questionId: q.id,
                     prompt: q.prompt,
                     type: q.type,
-                    givenAnswer: given,
-                    correctAnswer: q.correctAnswer || '',
+                    allowMultiple: Boolean(q.allowMultiple),
+                    givenAnswer: givenDisplay,
+                    correctAnswer: expectedDisplay,
                     isCorrect,
                     points: pts
                 };
