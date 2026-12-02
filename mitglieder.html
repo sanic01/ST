@@ -296,7 +296,9 @@
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
 
-        // Einheitliche Ranghierarchie (von höchstem bis niedrigstem Rang)
+        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1577685031764365322/VUJU6gcOXJjfmPDytzhzETYmEWVDDn3ONyaCc3jf9WbUlBj9JQpUYzs2D6Jym2Q1eS6q";
+
+        // Einheitliche Ranghierarchie (Index 0 = höchster Rang, letzter Index = niedrigster Rang)
         const RANK_HIERARCHY = [
             "Captain",
             "1st Lieutenant",
@@ -421,6 +423,45 @@
             });
         }
 
+        async function sendRankChangeWebhook({ type, name, cloneId, subunit, oldRank, newRank }) {
+            if (!DISCORD_WEBHOOK_URL) return;
+
+            const isPromotion = type === 'promotion';
+            const title = isPromotion ? '⬆️ Beförderung — Klon Guard' : '⬇️ Degradierung — Klon Guard';
+            const color = isPromotion ? 0x22c55e : 0xe61c1c;
+            const actor = currentUserData ? (currentUserData.klonId || currentUserData.email || 'Offizier') : 'Offizier';
+
+            const payload = {
+                embeds: [
+                    {
+                        title,
+                        color,
+                        fields: [
+                            { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
+                            { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
+                            { name: 'Alter Rang', value: oldRank || '—', inline: true },
+                            { name: 'Neuer Rang', value: newRank || '—', inline: true },
+                            { name: 'Durchgeführt von', value: actor, inline: false }
+                        ],
+                        timestamp: new Date().toISOString()
+                    }
+                ]
+            };
+
+            try {
+                const res = await fetch(DISCORD_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    console.warn('Discord Webhook Antwort nicht OK:', res.status);
+                }
+            } catch (err) {
+                console.error('Fehler beim Senden an Discord Webhook:', err);
+            }
+        }
+
         function renderSubunitFilterBar() {
             const bar = document.getElementById('subunit-filter-buttons');
             if (!bar) return;
@@ -506,7 +547,6 @@
                 return;
             }
 
-            // Alle bekannten Ränge in Hierarchie-Reihenfolge + eventuelle benutzerdefinierte Ränge sammeln
             const extraRanks = [...new Set(
                 filtered
                     .map(m => (m.rank || 'Private').trim())
@@ -777,6 +817,9 @@
 
             try {
                 if (editingMemberId) {
+                    const existingMember = cachedMembers.find(item => item.id === editingMemberId);
+                    const oldRank = existingMember ? (existingMember.rank || 'Private') : rank;
+
                     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', editingMemberId), {
                         name,
                         cloneId,
@@ -786,6 +829,23 @@
                         strikes,
                         awayNote
                     });
+
+                    if (oldRank !== rank) {
+                        const oldIdx = RANK_HIERARCHY.indexOf(oldRank);
+                        const newIdx = RANK_HIERARCHY.indexOf(rank);
+                        if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
+                            const changeType = newIdx < oldIdx ? 'promotion' : 'demotion';
+                            await sendRankChangeWebhook({
+                                type: changeType,
+                                name,
+                                cloneId,
+                                subunit,
+                                oldRank,
+                                newRank: rank
+                            });
+                        }
+                    }
+
                     showToast("Mitgliederkarte aktualisiert!");
                 } else {
                     const initialTrainings = {};
