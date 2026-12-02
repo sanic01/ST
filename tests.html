@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klon Guard - Test- & Fragebogen-Terminal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        shockRed: '#E61C1C',
+                        shockRedBright: '#FF2A2A',
+                        shockRedDark: '#6A0505',
+                        republicDark: '#080A0E',
+                        republicPanel: '#0F131C',
+                        republicBorder: '#232A3B',
+                        republicText: '#C8D1E0'
+                    },
+                    fontFamily: {
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        rajdhani: ['Rajdhani', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080A0E;
+            color: #C8D1E0;
+            font-family: 'Rajdhani', sans-serif;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(230, 28, 28, 0.22), transparent 60%),
+                radial-gradient(circle at 10% 90%, rgba(230, 28, 28, 0.08), transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .red-glow {
+            box-shadow: 0 0 25px rgba(230, 28, 28, 0.6), 0 0 5px rgba(255, 42, 42, 0.8);
+        }
+
+        .red-border-glow {
+            border-color: #E61C1C;
+            box-shadow: 0 0 20px rgba(230, 28, 28, 0.4);
+        }
+
+        .text-red-glow {
+            text-shadow: 0 0 12px rgba(230, 28, 28, 0.9), 0 0 25px rgba(230, 28, 28, 0.5);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #080A0E;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E61C1C;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-shockRed selection:text-white">
+
+    <div id="auth-loading-screen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
+        <div class="w-16 h-16 bg-shockRed rounded-xl flex items-center justify-center font-orbitron font-black text-white text-2xl animate-pulse mb-4 red-glow">
+            ST
+        </div>
+        <p class="font-orbitron text-sm text-white tracking-widest uppercase">Initialisiere Test-Terminal...</p>
+        <p class="text-xs text-red-400 font-mono mt-2">Prüfe Sicherheitsfreigabe...</p>
+    </div>
+
+    <header class="bg-republicPanel/90 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-4">
+                    <a href="index.html" class="flex items-center gap-2 bg-black/60 hover:bg-shockRed/30 border border-shockRed/40 px-3 py-2 rounded-lg text-xs font-orbitron font-bold text-white transition red-glow">
+                        <i data-lucide="arrow-left" class="w-4 h-4 text-shockRed"></i> Hauptquartier
+                    </a>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-shockRed rounded-lg flex items-center justify-center font-orbitron font-black text-white text-xl shadow-lg red-glow border border-red-400">
+                            ST
+                        </div>
+                        <div>
+                            <h1 class="font-orbitron font-bold text-lg text-white tracking-wider uppercase">
+                                Test- & Prüfungs-Terminal
+                            </h1>
+                            <p class="text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow">Klon Guard Ausbildung & Abnahme</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative group cursor-pointer py-2 shrink-0">
+                    <div class="flex items-center gap-2.5 bg-black/60 border border-shockRed/40 px-3 py-1.5 rounded-lg red-glow">
+                        <div class="flex flex-col items-end min-w-0">
+                            <span id="user-display-name" class="font-orbitron font-bold text-sm text-white truncate max-w-[120px]">CT-0000</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-shockRedBright animate-ping"></span>
+                                <span id="user-display-level" class="text-xs font-mono font-bold text-red-400 text-red-glow">STUFE 1</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="toast-notification" class="hidden fixed top-24 right-6 z-50 bg-republicPanel border-2 border-shockRed px-4 py-3 rounded-xl shadow-2xl red-glow flex items-center gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-shockRed"></i>
+        <span id="toast-message" class="text-xs font-mono text-white">Aktion erfolgreich.</span>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+        <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 red-border-glow">
+            
+            <!-- Navigation Reiter -->
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-6 pb-4 border-b border-republicBorder">
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <button id="tab-btn-tests" onclick="switchTab('tests')" class="px-4 py-2 rounded-lg font-orbitron font-bold text-xs uppercase flex items-center gap-2 transition border border-shockRed bg-shockRed text-white red-glow">
+                        <i data-lucide="clipboard-check" class="w-4 h-4"></i> Verfügbare Tests
+                    </button>
+                    <button id="tab-btn-results" onclick="switchTab('results')" class="hidden px-4 py-2 rounded-lg font-orbitron font-bold text-xs uppercase flex items-center gap-2 transition border border-republicBorder bg-black/40 text-gray-400 hover:text-white">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Auswertung (Stufe 2+)
+                    </button>
+                </div>
+
+                <div id="create-test-controls" class="hidden">
+                    <button onclick="openCreateTestModal()" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
+                        <i data-lucide="file-plus-2" class="w-4 h-4"></i> Test Erstellen (Stufe 3+)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suchfeld -->
+            <div class="relative mb-6">
+                <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
+                <input type="text" id="tests-search-input" onkeyup="renderCurrentView()" placeholder="Suchen nach Testtitel, Kategorie, Teilnehmer..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+            </div>
+
+            <!-- Dynamischer Inhalt -->
+            <div id="tests-main-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <p class="text-sm text-gray-500 font-mono italic col-span-full">Lade Test-Datenbank...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Neuen Test / Fragebogen erstellen (Ab Stufe 3) -->
+    <div id="create-test-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
+            <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
+                <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
+                    <i data-lucide="file-plus-2" class="text-shockRed"></i> Fragebogen / Test Erstellen
+                </h3>
+                <button onclick="toggleModal('create-test-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveNewTest(event)" class="overflow-y-auto pr-2 space-y-4 flex-grow">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Test-Titel</label>
+                        <input type="text" id="new-test-title" required placeholder="z. B. RSGB-Grundlagenprüfung / Rekruten-Eignung" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Bestehensgrenze (%)</label>
+                        <input type="number" id="new-test-pass" min="0" max="100" value="70" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Beschreibung / Hinweise für Teilnehmer</label>
+                    <textarea id="new-test-desc" rows="2" placeholder="Kurze Einleitung, Regeln oder Zeit-/Einsatzhinweise..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between bg-black/50 border border-republicBorder/70 rounded-lg p-3">
+                    <span class="font-orbitron text-xs text-white font-bold">Fragenkatalog</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="addQuestionBuilderItem('mc')" class="px-2.5 py-1 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed/50 text-white rounded text-[11px] font-orbitron">+ Multiple Choice</button>
+                        <button type="button" onclick="addQuestionBuilderItem('yn')" class="px-2.5 py-1 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed/50 text-white rounded text-[11px] font-orbitron">+ Ja / Nein</button>
+                        <button type="button" onclick="addQuestionBuilderItem('text')" class="px-2.5 py-1 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed/50 text-white rounded text-[11px] font-orbitron">+ Textfrage</button>
+                    </div>
+                </div>
+
+                <div id="builder-questions-list" class="space-y-3"></div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-republicBorder">
+                    <button type="button" onclick="toggleModal('create-test-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Test Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Test Ausfüllen (Ab Stufe 1, sofern durch Stufe 2+ freigegeben) -->
+    <div id="take-test-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
+            <div class="flex justify-between items-start border-b border-republicBorder pb-3">
+                <div>
+                    <span class="text-[10px] border px-2 py-0.5 rounded uppercase border-emerald-500/40 bg-emerald-950/30 text-emerald-300 font-bold">FREIGEGEBENER TEST</span>
+                    <h3 id="take-test-title" class="font-orbitron font-bold text-2xl text-white mt-1">Test-Titel</h3>
+                    <p id="take-test-desc" class="text-xs text-gray-400 mt-1"></p>
+                </div>
+                <button onclick="toggleModal('take-test-modal', false)" class="text-gray-400 hover:text-white p-1"><i data-lucide="x"></i></button>
+            </div>
+
+            <form id="take-test-form" onsubmit="handleSubmitTestAttempt(event)" class="overflow-y-auto pr-2 space-y-4 flex-grow my-4">
+                <div id="take-test-questions" class="space-y-4"></div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-republicBorder">
+                    <button type="button" onclick="toggleModal('take-test-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Test Abgeben</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Einzelne Auswertung ansehen (Ab Stufe 2) -->
+    <div id="result-detail-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
+            <div class="flex justify-between items-start border-b border-republicBorder pb-3">
+                <div>
+                    <span id="result-detail-badge" class="text-[10px] border px-2 py-0.5 rounded uppercase font-bold">--</span>
+                    <h3 id="result-detail-title" class="font-orbitron font-bold text-xl text-white mt-1">Auswertung</h3>
+                    <p id="result-detail-meta" class="text-xs text-gray-400 mt-0.5"></p>
+                </div>
+                <button onclick="toggleModal('result-detail-modal', false)" class="text-gray-400 hover:text-white p-1"><i data-lucide="x"></i></button>
+            </div>
+
+            <div id="result-detail-answers" class="overflow-y-auto pr-2 space-y-3 flex-grow my-4 text-xs"></div>
+
+            <div class="flex justify-end pt-3 border-t border-republicBorder">
+                <button onclick="toggleModal('result-detail-modal', false)" class="px-5 py-1.5 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-republicPanel border-t border-shockRed/30 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400">
+            <p class="font-orbitron text-gray-300">Klon Guard — Terminal der Großen Armee der Republik</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAp3If3RjAzS4gG8sfKiwhnBgCOmXsGiEo",
+            authDomain: "klon-guard.firebaseapp.com",
+            projectId: "klon-guard",
+            storageBucket: "klon-guard.firebasestorage.app",
+            messagingSenderId: "8951878701",
+            appId: "1:8951878701:web:c0a44b5a0d98eca23514a4",
+            measurementId: "G-HJR08W0QGF"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
+        let currentUserData = null;
+        let cachedTests = [];
+        let cachedSubmissions = [];
+        let activeTab = 'tests';
+        let activeTakingTestId = null;
+        let builderQuestions = [];
+
+        onAuthStateChanged(auth, (user) => {
+            const loader = document.getElementById('auth-loading-screen');
+            if (user) {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
+                onSnapshot(userDocRef, (snap) => {
+                    if (snap.exists()) {
+                        currentUserData = snap.data();
+                        currentUserData.level = Number(currentUserData.level ?? 0);
+                    } else {
+                        currentUserData = {
+                            uid: user.uid,
+                            email: user.email,
+                            klonId: user.email.split('@')[0],
+                            level: 1
+                        };
+                    }
+                    updatePermissionUI();
+                    startListeners();
+                    if (loader) loader.classList.add('hidden');
+                });
+            } else {
+                setTimeout(() => {
+                    if (!auth.currentUser && window.location.protocol.startsWith('http')) {
+                        window.location.href = "index.html";
+                    }
+                }, 1200);
+            }
+        });
+
+        function updatePermissionUI() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const displayName = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Trooper';
+
+            document.getElementById('user-display-name').innerText = displayName;
+            document.getElementById('user-display-level').innerText = `STUFE ${level}`;
+
+            // Stufe 3+: Tests erstellen
+            const createControls = document.getElementById('create-test-controls');
+            if (level >= 3) createControls.classList.remove('hidden');
+            else createControls.classList.add('hidden');
+
+            // Stufe 2+: Auswertung sichtbar
+            const resultsTabBtn = document.getElementById('tab-btn-results');
+            if (level >= 2) {
+                resultsTabBtn.classList.remove('hidden');
+            } else {
+                resultsTabBtn.classList.add('hidden');
+                if (activeTab === 'results') {
+                    switchTab('tests');
+                }
+            }
+
+            renderCurrentView();
+        }
+
+        function startListeners() {
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'st_tests'), (snap) => {
+                cachedTests = [];
+                snap.forEach(d => cachedTests.push({ id: d.id, ...d.data() }));
+                renderCurrentView();
+            });
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'st_test_submissions'), (snap) => {
+                cachedSubmissions = [];
+                snap.forEach(d => cachedSubmissions.push({ id: d.id, ...d.data() }));
+                if (activeTab === 'results') renderCurrentView();
+            });
+        }
+
+        window.switchTab = function(tab) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (tab === 'results' && level < 2) {
+                showToast("Zugriff auf Auswertung erst ab Sicherheitsstufe 2!");
+                return;
+            }
+
+            activeTab = tab;
+            const btnTests = document.getElementById('tab-btn-tests');
+            const btnResults = document.getElementById('tab-btn-results');
+
+            const activeClass = 'px-4 py-2 rounded-lg font-orbitron font-bold text-xs uppercase flex items-center gap-2 transition border border-shockRed bg-shockRed text-white red-glow';
+            const inactiveClass = 'px-4 py-2 rounded-lg font-orbitron font-bold text-xs uppercase flex items-center gap-2 transition border border-republicBorder bg-black/40 text-gray-400 hover:text-white';
+
+            btnTests.className = tab === 'tests' ? activeClass : inactiveClass;
+            btnResults.className = tab === 'results' ? activeClass : inactiveClass;
+
+            renderCurrentView();
+        };
+
+        window.renderCurrentView = function() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (activeTab === 'results' && level >= 2) {
+                renderResultsList();
+            } else {
+                renderTestsList();
+            }
+        };
+
+        function renderTestsList() {
+            const container = document.getElementById('tests-main-container');
+            container.innerHTML = '';
+            const query = (document.getElementById('tests-search-input').value || '').toLowerCase();
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+
+            const filtered = cachedTests.filter(t =>
+                (t.title && t.title.toLowerCase().includes(query)) ||
+                (t.description && t.description.toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Derzeit sind keine Tests hinterlegt.</p>`;
+                return;
+            }
+
+            filtered.forEach(test => {
+                const isApproved = Boolean(test.approved);
+                const canApprove = level >= 2;
+                const canDelete = level >= 3;
+                const canTake = level >= 1 && isApproved;
+
+                const card = document.createElement('div');
+                card.className = 'bg-black/60 border border-republicBorder hover:border-shockRed/60 rounded-xl p-5 flex flex-col justify-between transition-all duration-300';
+
+                const statusBadge = isApproved
+                    ? `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-400 border-emerald-500/40 bg-emerald-950/30">FREIGEGEBEN</span>`
+                    : `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-amber-400 border-amber-500/40 bg-amber-950/30">GESPERRT</span>`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start gap-2 mb-2">
+                            <h3 class="font-orbitron font-bold text-white text-lg truncate">${test.title}</h3>
+                            ${statusBadge}
+                        </div>
+                        <p class="text-xs font-mono text-gray-400 mb-3 line-clamp-2">${test.description || 'Keine Beschreibung angegeben.'}</p>
+                        <div class="text-[11px] font-mono text-gray-300 space-y-1 bg-black/40 p-2.5 rounded border border-republicBorder/40">
+                            <p><span class="text-gray-500">Fragen:</span> <strong class="text-white">${(test.questions || []).length}</strong></p>
+                            <p><span class="text-gray-500">Bestehensgrenze:</span> <strong class="text-shockRedBright">${test.passPercent ?? 70}%</strong></p>
+                            <p><span class="text-gray-500">Erstellt von:</span> ${test.author || 'Offizier'}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between items-center gap-2 pt-4 border-t border-republicBorder/40 mt-4">
+                        <div class="flex items-center gap-2">
+                            ${canApprove ? `
+                                <button onclick="toggleTestApproval('${test.id}', ${!isApproved})" class="px-2.5 py-1.5 rounded font-orbitron text-[10px] font-bold border transition ${isApproved ? 'bg-amber-950/40 border-amber-500/50 text-amber-300 hover:bg-amber-900/50' : 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/50'}">
+                                    ${isApproved ? 'Sperren' : 'Freigeben'}
+                                </button>
+                            ` : ''}
+                            ${canDelete ? `
+                                <button onclick="deleteTest('${test.id}')" title="Test löschen" class="p-1.5 bg-red-950/30 hover:bg-red-900/50 border border-red-500/30 text-red-400 rounded transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+
+                        ${canTake ? `
+                            <button onclick="openTakeTestModal('${test.id}')" class="px-3.5 py-1.5 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow flex items-center gap-1.5 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i> Starten
+                            </button>
+                        ` : `
+                            <span class="text-[10px] font-mono text-gray-500 italic">
+                                ${level < 1 ? 'Stufe 1 erforderlich' : 'Wartet auf Freigabe (Stufe 2+)'}
+                            </span>
+                        `}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        function renderResultsList() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 2) return;
+
+            const container = document.getElementById('tests-main-container');
+            container.innerHTML = '';
+            const query = (document.getElementById('tests-search-input').value || '').toLowerCase();
+
+            const filtered = cachedSubmissions.filter(s =>
+                (s.testTitle && s.testTitle.toLowerCase().includes(query)) ||
+                (s.participant && s.participant.toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Noch keine Test-Auswertungen vorhanden.</p>`;
+                return;
+            }
+
+            filtered.forEach(sub => {
+                const passed = Number(sub.scorePercent || 0) >= Number(sub.passPercent ?? 70);
+                const card = document.createElement('div');
+                card.className = 'bg-black/60 border border-republicBorder hover:border-shockRed/60 rounded-xl p-5 flex flex-col justify-between cursor-pointer transition';
+                card.onclick = () => openResultDetails(sub.id);
+
+                const badge = passed
+                    ? `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-400 border-emerald-500/40 bg-emerald-950/30 font-bold">BESTANDEN</span>`
+                    : `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-red-400 border-red-500/40 bg-red-950/30 font-bold">NICHT BESTANDEN</span>`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start gap-2 mb-2">
+                            <h3 class="font-orbitron font-bold text-white text-base truncate">${sub.participant || 'Unbekannt'}</h3>
+                            ${badge}
+                        </div>
+                        <p class="text-xs font-mono text-shockRedBright font-bold mb-2 truncate">${sub.testTitle || 'Test'}</p>
+                        <div class="text-xs font-mono text-gray-300 bg-black/40 p-2.5 rounded border border-republicBorder/40 space-y-1">
+                            <p><span class="text-gray-500">Ergebnis:</span> <strong class="text-white">${sub.scorePercent ?? 0}%</strong> (${sub.earnedPoints ?? 0} / ${sub.maxPoints ?? 0} Pkt.)</p>
+                            <p><span class="text-gray-500">Datum:</span> ${sub.submittedAt || '--'}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end items-center text-[10px] text-shockRed font-orbitron font-bold pt-3 border-t border-republicBorder/40 mt-4">
+                        <span>Antworten prüfen <i data-lucide="chevron-right" class="w-3.5 h-3.5 inline"></i></span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        // Builder (Ab Stufe 3)
+        window.openCreateTestModal = function() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Zugriff verweigert: Tests erstellen ist erst ab Stufe 3 erlaubt!");
+                return;
+            }
+            builderQuestions = [];
+            document.getElementById('new-test-title').value = '';
+            document.getElementById('new-test-desc').value = '';
+            document.getElementById('new-test-pass').value = '70';
+            addQuestionBuilderItem('mc');
+            toggleModal('create-test-modal', true);
+        };
+
+        window.addQuestionBuilderItem = function(type = 'mc') {
+            builderQuestions.push({
+                id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                type,
+                prompt: '',
+                points: 1,
+                options: type === 'mc' ? ['Antwort A', 'Antwort B'] : (type === 'yn' ? ['Ja', 'Nein'] : []),
+                correctAnswer: type === 'mc' ? 'Antwort A' : (type === 'yn' ? 'Ja' : '')
+            });
+            renderBuilderQuestions();
+        };
+
+        window.removeBuilderQuestion = function(qId) {
+            builderQuestions = builderQuestions.filter(q => q.id !== qId);
+            renderBuilderQuestions();
+        };
+
+        function renderBuilderQuestions() {
+            const listEl = document.getElementById('builder-questions-list');
+            listEl.innerHTML = '';
+
+            builderQuestions.forEach((q, idx) => {
+                const box = document.createElement('div');
+                box.className = 'bg-black/60 border border-republicBorder rounded-xl p-3.5 space-y-2.5';
+
+                const typeLabel = q.type === 'mc' ? 'Multiple Choice' : (q.type === 'yn' ? 'Ja / Nein' : 'Textfrage');
+
+                let answerConfigHtml = '';
+                if (q.type === 'mc') {
+                    answerConfigHtml = `
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Antwortoptionen (Kommagetrennt)</label>
+                            <input type="text" value="${(q.options || []).join(', ')}" onchange="updateBuilderQuestionOptions('${q.id}', this.value)" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Richtige Antwort (für automatische Auswertung)</label>
+                            <input type="text" value="${q.correctAnswer || ''}" onchange="updateBuilderQuestionCorrect('${q.id}', this.value)" placeholder="Exakter Text einer Option" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
+                        </div>
+                    `;
+                } else if (q.type === 'yn') {
+                    answerConfigHtml = `
+                        <div>
+                            <label class="block text-[10px] text-gray-400 mb-1">Richtige Antwort</label>
+                            <select onchange="updateBuilderQuestionCorrect('${q.id}', this.value)" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
+                                <option value="Ja" ${q.correctAnswer === 'Ja' ? 'selected' : ''}>Ja</option>
+                                <option value="Nein" ${q.correctAnswer === 'Nein' ? 'selected' : ''}>Nein</option>
+                            </select>
+                        </div>
+                    `;
+                } else {
+                    answerConfigHtml = `<p class="text-[10px] text-gray-500 italic">Freitext wird in der Auswertung manuell von Stufe 2+ geprüft.</p>`;
+                }
+
+                box.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-republicBorder/40 pb-1.5">
+                        <span class="font-orbitron text-xs text-shockRed font-bold">Frage #${idx + 1} (${typeLabel})</span>
+                        <div class="flex items-center gap-2">
+                            <label class="text-[10px] text-gray-400">Punkte:</label>
+                            <input type="number" min="1" max="50" value="${q.points || 1}" onchange="updateBuilderQuestionPoints('${q.id}', this.value)" class="w-14 bg-black/80 border border-republicBorder rounded p-1 text-white text-xs text-center">
+                            <button type="button" onclick="removeBuilderQuestion('${q.id}')" class="text-red-400 hover:text-red-300 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 mb-1">Fragestellung</label>
+                        <input type="text" required value="${q.prompt || ''}" onchange="updateBuilderQuestionPrompt('${q.id}', this.value)" placeholder="Frage eingeben..." class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs">
+                    </div>
+                    ${answerConfigHtml}
+                `;
+                listEl.appendChild(box);
+            });
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        window.updateBuilderQuestionPrompt = function(qId, val) {
+            const q = builderQuestions.find(item => item.id === qId);
+            if (q) q.prompt = val;
+        };
+
+        window.updateBuilderQuestionPoints = function(qId, val) {
+            const q = builderQuestions.find(item => item.id === qId);
+            if (q) q.points = Math.max(1, parseInt(val, 10) || 1);
+        };
+
+        window.updateBuilderQuestionOptions = function(qId, val) {
+            const q = builderQuestions.find(item => item.id === qId);
+            if (q) {
+                const opts = val.split(',').map(s => s.trim()).filter(Boolean);
+                q.options = opts.length >= 2 ? opts : ['Option 1', 'Option 2'];
+            }
+        };
+
+        window.updateBuilderQuestionCorrect = function(qId, val) {
+            const q = builderQuestions.find(item => item.id === qId);
+            if (q) q.correctAnswer = val.trim();
+        };
+
+        window.handleSaveNewTest = async function(e) {
+            e.preventDefault();
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Zugriff verweigert: Sicherheitsstufe 3 erforderlich!");
+                return;
+            }
+
+            const title = document.getElementById('new-test-title').value.trim();
+            const description = document.getElementById('new-test-desc').value.trim();
+            const passPercent = Math.max(0, Math.min(100, parseInt(document.getElementById('new-test-pass').value, 10) || 70));
+
+            if (!title || builderQuestions.length === 0) {
+                showToast("Bitte Titel und mindestens eine Frage angeben!");
+                return;
+            }
+
+            const author = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Offizier';
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'st_tests'), {
+                    title,
+                    description,
+                    passPercent,
+                    questions: builderQuestions,
+                    approved: false, // Muss von Stufe 2+ freigegeben werden
+                    author,
+                    createdAt: new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+                });
+
+                toggleModal('create-test-modal', false);
+                showToast("Test gespeichert! Freigabe durch Stufe 2+ erforderlich.");
+            } catch (err) {
+                console.error("Fehler beim Speichern des Tests:", err);
+                showToast("Fehler beim Speichern des Tests!");
+            }
+        };
+
+        // Freigabe / Sperre durch Stufe 2+
+        window.toggleTestApproval = async function(testId, approveState) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 2) {
+                showToast("Zugriff verweigert: Freigabe erst ab Stufe 2!");
+                return;
+            }
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_tests', testId), {
+                    approved: Boolean(approveState)
+                });
+                showToast(approveState ? "Test wurde freigegeben!" : "Test wurde gesperrt!");
+            } catch (err) {
+                console.error("Fehler bei Freigabe:", err);
+            }
+        };
+
+        window.deleteTest = async function(testId) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Zugriff verweigert: Löschen erst ab Stufe 3!");
+                return;
+            }
+            if (!confirm("Diesen Test endgültig löschen?")) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_tests', testId));
+                showToast("Test gelöscht!");
+            } catch (err) {
+                console.error("Fehler beim Löschen:", err);
+            }
+        };
+
+        // Test ausfüllen (Ab Stufe 1, nur wenn freigegeben)
+        window.openTakeTestModal = function(testId) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const test = cachedTests.find(t => t.id === testId);
+            if (!test) return;
+
+            if (level < 1) {
+                showToast("Sicherheitsstufe 1 erforderlich!");
+                return;
+            }
+            if (!test.approved) {
+                showToast("Dieser Test ist aktuell noch nicht freigegeben!");
+                return;
+            }
+
+            activeTakingTestId = testId;
+            document.getElementById('take-test-title').innerText = test.title;
+            document.getElementById('take-test-desc').innerText = test.description || '';
+
+            const qContainer = document.getElementById('take-test-questions');
+            qContainer.innerHTML = '';
+
+            (test.questions || []).forEach((q, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'bg-black/60 border border-republicBorder rounded-xl p-4 space-y-2';
+
+                let inputHtml = '';
+                if (q.type === 'mc') {
+                    inputHtml = (q.options || []).map((opt, oIdx) => `
+                        <label class="flex items-center gap-2 text-xs text-gray-200 cursor-pointer bg-black/40 p-2 rounded border border-republicBorder/40 hover:border-shockRed/50">
+                            <input type="radio" name="ans_${q.id}" value="${opt}" ${oIdx === 0 ? 'required' : ''} class="accent-shockRed">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('');
+                } else if (q.type === 'yn') {
+                    inputHtml = ['Ja', 'Nein'].map((opt, oIdx) => `
+                        <label class="flex items-center gap-2 text-xs text-gray-200 cursor-pointer bg-black/40 p-2 rounded border border-republicBorder/40 hover:border-shockRed/50">
+                            <input type="radio" name="ans_${q.id}" value="${opt}" ${oIdx === 0 ? 'required' : ''} class="accent-shockRed">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('');
+                } else {
+                    inputHtml = `<textarea name="ans_${q.id}" rows="3" required placeholder="Antwort eingeben..." class="w-full bg-black/80 border border-republicBorder rounded p-2 text-white text-xs focus:border-shockRed focus:outline-none"></textarea>`;
+                }
+
+                wrap.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="font-orbitron text-xs text-shockRed font-bold">Frage ${idx + 1}</span>
+                        <span class="text-[10px] text-gray-400">${q.points || 1} Pkt.</span>
+                    </div>
+                    <p class="text-sm text-white font-semibold">${q.prompt}</p>
+                    <div class="space-y-1.5 pt-1">${inputHtml}</div>
+                `;
+                qContainer.appendChild(wrap);
+            });
+
+            toggleModal('take-test-modal', true);
+        };
+
+        window.handleSubmitTestAttempt = async function(e) {
+            e.preventDefault();
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const test = cachedTests.find(t => t.id === activeTakingTestId);
+            if (!test || level < 1 || !test.approved) return;
+
+            const formData = new FormData(e.target);
+            let earnedPoints = 0;
+            let maxPoints = 0;
+
+            const detailedAnswers = (test.questions || []).map(q => {
+                const pts = Number(q.points || 1);
+                const given = (formData.get(`ans_${q.id}`) || '').toString().trim();
+                let isCorrect = null;
+
+                if (q.type === 'mc' || q.type === 'yn') {
+                    maxPoints += pts;
+                    isCorrect = given.toLowerCase() === (q.correctAnswer || '').toString().trim().toLowerCase();
+                    if (isCorrect) earnedPoints += pts;
+                }
+
+                return {
+                    questionId: q.id,
+                    prompt: q.prompt,
+                    type: q.type,
+                    givenAnswer: given,
+                    correctAnswer: q.correctAnswer || '',
+                    isCorrect,
+                    points: pts
+                };
+            });
+
+            const scorePercent = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 100;
+            const participant = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Trooper';
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'st_test_submissions'), {
+                    testId: test.id,
+                    testTitle: test.title,
+                    passPercent: test.passPercent ?? 70,
+                    participant,
+                    participantLevel: level,
+                    earnedPoints,
+                    maxPoints,
+                    scorePercent,
+                    answers: detailedAnswers,
+                    submittedAt: new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+                });
+
+                toggleModal('take-test-modal', false);
+                showToast("Test erfolgreich abgegeben!");
+            } catch (err) {
+                console.error("Fehler beim Absenden des Tests:", err);
+                showToast("Fehler beim Absenden!");
+            }
+        };
+
+        // Auswertung Detail (Ab Stufe 2)
+        window.openResultDetails = function(subId) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 2) {
+                showToast("Zugriff verweigert: Auswertung erst ab Stufe 2!");
+                return;
+            }
+
+            const sub = cachedSubmissions.find(s => s.id === subId);
+            if (!sub) return;
+
+            const passed = Number(sub.scorePercent || 0) >= Number(sub.passPercent ?? 70);
+            const badge = document.getElementById('result-detail-badge');
+            badge.innerText = passed ? `BESTANDEN (${sub.scorePercent}%)` : `NICHT BESTANDEN (${sub.scorePercent}%)`;
+            badge.className = passed
+                ? 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-emerald-400 border-emerald-500/40 bg-emerald-950/30 font-bold'
+                : 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-red-400 border-red-500/40 bg-red-950/30 font-bold';
+
+            document.getElementById('result-detail-title').innerText = `${sub.testTitle} — ${sub.participant}`;
+            document.getElementById('result-detail-meta').innerText = `Punkte: ${sub.earnedPoints ?? 0} / ${sub.maxPoints ?? 0} | Abgegeben: ${sub.submittedAt || '--'}`;
+
+            const ansContainer = document.getElementById('result-detail-answers');
+            ansContainer.innerHTML = '';
+
+            (sub.answers || []).forEach((a, idx) => {
+                const item = document.createElement('div');
+                item.className = 'bg-black/60 border border-republicBorder rounded-xl p-3 space-y-1';
+
+                let statusText = '<span class="text-gray-400">[Manuelle Prüfung]</span>';
+                if (a.isCorrect === true) statusText = '<span class="text-emerald-400 font-bold">[Richtig]</span>';
+                else if (a.isCorrect === false) statusText = '<span class="text-red-400 font-bold">[Falsch]</span>';
+
+                item.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="font-orbitron text-[11px] text-shockRed font-bold">Frage ${idx + 1}</span>
+                        ${statusText}
+                    </div>
+                    <p class="text-white font-semibold">${a.prompt}</p>
+                    <p class="text-gray-300"><span class="text-gray-500">Antwort:</span> ${a.givenAnswer || '-'}</p>
+                    ${(a.type === 'mc' || a.type === 'yn') ? `<p class="text-gray-400 text-[11px]"><span class="text-gray-500">Musterlösung:</span> ${a.correctAnswer || '-'}</p>` : ''}
+                `;
+                ansContainer.appendChild(item);
+            });
+
+            toggleModal('result-detail-modal', true);
+        };
+
+        window.toggleModal = function(id, show) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (show) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            if (toast && msgEl) {
+                msgEl.innerText = msg;
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 3000);
+            }
+        }
+    </script>
+</body>
+</html>
