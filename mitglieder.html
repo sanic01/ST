@@ -471,6 +471,36 @@
             }
         }
 
+        async function sendTrainingWebhook({ status, name, cloneId, rank, subunit, trainingName }) {
+            const passed = status === 'passed';
+            const actor = currentUserData ? (currentUserData.klonId || currentUserData.email || 'Ausbilder') : 'Ausbilder';
+
+            const title = passed
+                ? '🎓 Fortbildung bestanden — Klon Guard'
+                : '❌ Fortbildung nicht bestanden — Klon Guard';
+
+            const description = passed
+                ? `Die Fortbildung **${trainingName}** wurde durchgeführt und **erfolgreich bestanden**.`
+                : `Die Fortbildung **${trainingName}** wurde durchgeführt und **nicht bestanden**.`;
+
+            const color = passed ? 0x22c55e : 0xe61c1c;
+
+            await postDiscordWebhook({
+                title,
+                description,
+                color,
+                fields: [
+                    { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
+                    { name: 'Rang', value: rank || 'Private', inline: true },
+                    { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
+                    { name: 'Fortbildung', value: trainingName, inline: true },
+                    { name: 'Ergebnis', value: passed ? 'Bestanden' : 'Nicht bestanden', inline: true },
+                    { name: 'Durchgeführt von', value: actor, inline: false }
+                ],
+                timestamp: new Date().toISOString()
+            });
+        }
+
         async function sendRankChangeWebhook({ type, name, cloneId, subunit, oldRank, newRank, strikes, reason }) {
             const isPromotion = type === 'promotion';
             const title = isPromotion ? '⬆️ Beförderung — Klon Guard' : '⬇️ Degradierung — Klon Guard';
@@ -687,20 +717,44 @@
             }).join('');
 
             const completedMap = member.completedTrainings || {};
+            const failedMap = member.failedTrainings || {};
             const doneCount = trainingTemplate.filter(item => Boolean(completedMap[item])).length;
 
             const checklistHtml = trainingTemplate.length === 0
                 ? `<p class="text-[11px] text-gray-500 italic">Keine Fortbildungen in der Vorlage hinterlegt.</p>`
                 : trainingTemplate.map((item, idx) => {
                     const checked = Boolean(completedMap[item]);
+                    const failed = !checked && Boolean(failedMap[item]);
                     const safeId = `chk_${member.id}_${idx}`;
+
+                    const rowCls = checked
+                        ? 'bg-emerald-950/25 border-emerald-500/40'
+                        : failed
+                            ? 'bg-red-950/30 border-red-500/50'
+                            : 'bg-black/40 border-republicBorder/40';
+
+                    const textCls = checked
+                        ? 'text-emerald-300 line-through'
+                        : failed
+                            ? 'text-red-300'
+                            : 'text-gray-200';
+
+                    const failBtnCls = failed
+                        ? 'bg-shockRed text-white border-red-300 font-bold'
+                        : 'bg-black/60 hover:bg-red-950/60 text-red-300 border-red-500/30';
+
                     return `
-                        <label for="${safeId}" class="flex items-center justify-between gap-2 text-xs font-mono py-1 px-2 rounded bg-black/40 border border-republicBorder/40 ${canCheckTrainings ? 'cursor-pointer hover:border-shockRed/50' : 'opacity-80 cursor-default'}">
-                            <span class="flex items-center gap-2 min-w-0">
+                        <div class="flex items-center justify-between gap-2 text-xs font-mono py-1 px-2 rounded border ${rowCls} ${canCheckTrainings ? '' : 'opacity-80'}">
+                            <label for="${safeId}" class="flex items-center gap-2 min-w-0 flex-grow ${canCheckTrainings ? 'cursor-pointer' : 'cursor-default'}">
                                 <input id="${safeId}" type="checkbox" ${checked ? 'checked' : ''} ${canCheckTrainings ? '' : 'disabled'} onchange="toggleMemberTraining('${member.id}', ${idx}, this.checked)" class="accent-shockRed shrink-0">
-                                <span class="truncate ${checked ? 'text-emerald-300 line-through' : 'text-gray-200'}">${item}</span>
-                            </span>
-                        </label>
+                                <span class="truncate ${textCls}">${item}</span>
+                            </label>
+                            ${canCheckTrainings ? `
+                                <button type="button" onclick="markTrainingFailed('${member.id}', ${idx})" title="${failed ? 'Nicht-bestanden-Markierung aufheben' : 'Als nicht bestanden markieren'}" class="px-1.5 py-0.5 rounded border text-[10px] shrink-0 transition ${failBtnCls}">
+                                    ${failed ? 'Nicht bestanden ✕' : 'Nicht bestanden'}
+                                </button>
+                            ` : (failed ? `<span class="text-[10px] text-red-400 font-bold shrink-0">Nicht bestanden</span>` : '')}
+                        </div>
                     `;
                 }).join('');
 
@@ -756,7 +810,7 @@
                             <span class="font-orbitron text-gray-300 uppercase">Fortbildungen</span>
                             <span class="text-shockRedBright font-bold">${doneCount} / ${trainingTemplate.length}</span>
                         </div>
-                        <div class="space-y-1 max-h-40 overflow-y-auto pr-0.5">
+                        <div class="space-y-1 max-h-44 overflow-y-auto pr-0.5">
                             ${checklistHtml}
                         </div>
                         ${!canCheckTrainings ? `<p class="text-[10px] font-mono text-gray-500 italic">Abhaken ab Sicherheitsstufe 2</p>` : ''}
@@ -767,6 +821,7 @@
             return card;
         }
 
+        // Fortbildung abhaken -> Bestanden-Benachrichtigung (Ab Stufe 2)
         window.toggleMemberTraining = async function(memberId, templateIndex, isChecked) {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 2) {
@@ -779,15 +834,80 @@
             const member = cachedMembers.find(m => m.id === memberId);
             if (!member || !itemName) return;
 
-            const updated = { ...(member.completedTrainings || {}), [itemName]: Boolean(isChecked) };
+            const nextChecked = Boolean(isChecked);
+            const updatedCompleted = { ...(member.completedTrainings || {}), [itemName]: nextChecked };
+            const updatedFailed = { ...(member.failedTrainings || {}) };
+            if (nextChecked) {
+                updatedFailed[itemName] = false;
+            }
 
             try {
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', memberId), {
-                    completedTrainings: updated
+                    completedTrainings: updatedCompleted,
+                    failedTrainings: updatedFailed
                 });
+
+                if (nextChecked) {
+                    await sendTrainingWebhook({
+                        status: 'passed',
+                        name: member.name || 'Unbekannt',
+                        cloneId: member.cloneId || 'ID-??',
+                        rank: member.rank || 'Private',
+                        subunit: (member.subunit || '').trim(),
+                        trainingName: itemName
+                    });
+                    showToast(`Fortbildung "${itemName}" als bestanden gemeldet!`);
+                }
             } catch (err) {
                 console.error("Fehler beim Speichern der Fortbildung:", err);
                 showToast("Fehler beim Speichern der Fortbildung!");
+            }
+        };
+
+        // Fortbildung als nicht bestanden markieren -> Nicht-bestanden-Benachrichtigung (Ab Stufe 2)
+        window.markTrainingFailed = async function(memberId, templateIndex) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 2) {
+                showToast("Fortbildungen bearbeiten ist erst ab Sicherheitsstufe 2 möglich!");
+                return;
+            }
+
+            const itemName = trainingTemplate[templateIndex];
+            const member = cachedMembers.find(m => m.id === memberId);
+            if (!member || !itemName) return;
+
+            const currentlyFailed = Boolean(member.failedTrainings && member.failedTrainings[itemName]);
+            const nextFailed = !currentlyFailed;
+
+            const updatedCompleted = { ...(member.completedTrainings || {}) };
+            const updatedFailed = { ...(member.failedTrainings || {}), [itemName]: nextFailed };
+
+            if (nextFailed) {
+                updatedCompleted[itemName] = false;
+            }
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', memberId), {
+                    completedTrainings: updatedCompleted,
+                    failedTrainings: updatedFailed
+                });
+
+                if (nextFailed) {
+                    await sendTrainingWebhook({
+                        status: 'failed',
+                        name: member.name || 'Unbekannt',
+                        cloneId: member.cloneId || 'ID-??',
+                        rank: member.rank || 'Private',
+                        subunit: (member.subunit || '').trim(),
+                        trainingName: itemName
+                    });
+                    showToast(`Fortbildung "${itemName}" als nicht bestanden gemeldet!`);
+                } else {
+                    showToast(`Markierung für "${itemName}" aufgehoben.`);
+                }
+            } catch (err) {
+                console.error("Fehler beim Markieren der Fortbildung:", err);
+                showToast("Fehler beim Speichern!");
             }
         };
 
@@ -1022,7 +1142,11 @@
                     showToast("Mitgliederkarte aktualisiert!");
                 } else {
                     const initialTrainings = {};
-                    trainingTemplate.forEach(t => { initialTrainings[t] = false; });
+                    const initialFailed = {};
+                    trainingTemplate.forEach(t => {
+                        initialTrainings[t] = false;
+                        initialFailed[t] = false;
+                    });
 
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'st_members'), {
                         name,
@@ -1033,6 +1157,7 @@
                         strikes,
                         awayNote,
                         completedTrainings: initialTrainings,
+                        failedTrainings: initialFailed,
                         createdAt: new Date().toLocaleDateString('de-DE')
                     });
 
