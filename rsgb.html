@@ -70,945 +70,1289 @@
                 <h2 id="rsgb-banner-title" class="font-orbitron font-bold text-lg text-white uppercase">Ansichtsmodus</h2>
                 <p id="rsgb-banner-desc" class="text-sm text-gray-300 mt-1"></p>
             </div>
-            <div id="rsgb-auth-actions" class="flex items-center gap-2 shrink-0"></div>
+            <div id="rsgb-auth-actions" class="flex flex-wrap items-center gap-2 shrink-0"></div>
+        </div>
+
+        <!-- Exklusiv Stufe 4: Steuerleiste für Blöcke, Abschnitte & Verschieben -->
+        <div id="stufe4-admin-toolbar" class="hidden bg-republicPanel border-2 border-shockRed/60 rounded-xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-republicBorder pb-3">
+                <div>
+                    <span class="text-xs font-mono uppercase text-red-400 font-bold">Stufe-4-Verwaltung (Exklusiv)</span>
+                    <h2 class="font-orbitron font-bold text-lg text-white uppercase">Blöcke &amp; Abschnitte verwalten &amp; verschieben</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openAddBlockModal()" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-3.5 py-2 rounded-lg text-xs uppercase transition flex items-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Neuer Block
+                    </button>
+                    <button type="button" onclick="resetRsgbToDefault()" class="bg-black/70 hover:bg-republicBorder text-gray-200 border border-republicBorder font-orbitron font-bold px-3.5 py-2 rounded-lg text-xs uppercase transition">
+                        Standard wiederherstellen
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-black/50 border border-republicBorder rounded-lg p-4 space-y-3">
+                    <h3 class="font-orbitron font-bold text-sm text-white uppercase">Neuen Abschnitt zu Block hinzufügen</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <select id="sec-target-block" class="bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono"></select>
+                        <input id="sec-nr-input" type="text" placeholder="Nr. / Paragraph (z. B. §8.12 oder 1.20)" class="bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                        <input id="sec-name-input" type="text" placeholder="Abschnittsname / Titel" class="bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-sm text-white">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="sec-mil-input" type="text" placeholder="Militär (z. B. 3 oder —)" class="bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                            <input id="sec-civ-input" type="text" placeholder="Zivil (z. B. 3 oder —)" class="bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                        </div>
+                    </div>
+                    <input id="sec-desc-input" type="text" placeholder="Beschreibung des neuen Abschnitts..." class="w-full bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-sm text-white">
+                    <button type="button" onclick="addSectionToBlock()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase transition">
+                        Abschnitt zu Block hinzufügen
+                    </button>
+                </div>
+
+                <div class="bg-black/50 border border-republicBorder rounded-lg p-4 space-y-3">
+                    <h3 class="font-orbitron font-bold text-sm text-white uppercase">Blöcke verschieben (Reihenfolge)</h3>
+                    <p class="text-xs text-gray-400">Verschiebe Blöcke nach oben oder unten. Innerhalb jedes Blocks sind Einträge &amp; Abschnitte numerisch sortiert (kleinste Nummer zuerst) und lassen sich ebenfalls verschieben.</p>
+                    <div id="block-order-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
         </div>
 
         <div class="bg-republicPanel border border-republicBorder rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex flex-wrap gap-2">
-                <a href="#sec-1" class="px-3 py-1.5 rounded-lg bg-black/60 hover:bg-shockRed/30 border border-republicBorder text-xs font-orbitron font-bold text-gray-200 transition">1 Terminologie</a>
-                <a href="#sec-2" class="px-3 py-1.5 rounded-lg bg-black/60 hover:bg-shockRed/30 border border-republicBorder text-xs font-orbitron font-bold text-gray-200 transition">2 Straflevel</a>
-                <a href="#sec-3" class="px-3 py-1.5 rounded-lg bg-black/60 hover:bg-shockRed/30 border border-republicBorder text-xs font-orbitron font-bold text-gray-200 transition">3 Rechte &amp; Pflichten</a>
-                <a href="#sec-4" class="px-3 py-1.5 rounded-lg bg-black/60 hover:bg-shockRed/30 border border-republicBorder text-xs font-orbitron font-bold text-gray-200 transition">4 Ermächtigungen</a>
-                <a href="#sec-5-12" class="px-3 py-1.5 rounded-lg bg-black/60 hover:bg-shockRed/30 border border-republicBorder text-xs font-orbitron font-bold text-gray-200 transition">5–12 Straftaten &amp; Sonstiges</a>
-            </div>
-            <input id="rsgb-search" type="text" oninput="renderAllRsgbTables()" placeholder="Nummer, Begriff oder Text durchsuchen..." class="w-full lg:w-80 bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg px-3.5 py-2 text-sm text-white font-mono focus:outline-none">
+            <div id="quick-nav-links" class="flex flex-wrap gap-2"></div>
+            <input id="rsgb-search" type="text" oninput="renderAllBlocks()" placeholder="Nummer, Abschnitt, Begriff oder Text durchsuchen..." class="w-full lg:w-80 bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg px-3.5 py-2 text-sm text-white font-mono focus:outline-none">
         </div>
 
-        <section id="sec-1" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-republicBorder pb-3">
-                <h2 class="font-orbitron font-bold text-2xl text-white uppercase">1 Terminologie</h2>
-                <span class="text-xs font-mono text-gray-400">Sortiert: kleinste Nummer zuerst</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
-                            <th class="p-3 w-24">Nr.</th>
-                            <th class="p-3 w-64">Begriff</th>
-                            <th class="p-3">Beschreibung</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-terminologie" class="divide-y divide-republicBorder text-sm text-gray-200"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="sec-2" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-republicBorder pb-3">
-                <h2 class="font-orbitron font-bold text-2xl text-white uppercase">2 Straflevel und Strafmaß</h2>
-                <span class="text-xs font-mono text-gray-400">Sortiert: kleinste Nummer zuerst</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
-                            <th class="p-3 w-24">Nr.</th>
-                            <th class="p-3 w-64">Level der Straftat</th>
-                            <th class="p-3">Bestrafung</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-straflevel" class="divide-y divide-republicBorder text-sm text-gray-200"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="sec-3" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-republicBorder pb-3">
-                <h2 class="font-orbitron font-bold text-2xl text-white uppercase">3 Rechte und Pflichten</h2>
-                <span class="text-xs font-mono text-gray-400">Sortiert: kleinste Nummer zuerst</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
-                            <th class="p-3 w-28">Paragraph</th>
-                            <th class="p-3 w-64">Bezeichnung</th>
-                            <th class="p-3">Beschreibung</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-rechte" class="divide-y divide-republicBorder text-sm text-gray-200"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="sec-4" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-republicBorder pb-3">
-                <h2 class="font-orbitron font-bold text-2xl text-white uppercase">4 Ermächtigungen von zuständigen Instanzen</h2>
-                <span class="text-xs font-mono text-gray-400">Sortiert: kleinste Nummer zuerst</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
-                            <th class="p-3 w-28">Paragraph</th>
-                            <th class="p-3 w-64">Bezeichnung</th>
-                            <th class="p-3">Beschreibung</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-ermaechtigungen" class="divide-y divide-republicBorder text-sm text-gray-200"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="sec-5-12" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-republicBorder pb-3">
-                <h2 class="font-orbitron font-bold text-2xl text-white uppercase">5–12 Straftatenkatalog &amp; Sonstiges</h2>
-                <span class="text-xs font-mono text-gray-400">Sortiert nach Paragraphennummer: kleinste zuerst</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
-                            <th class="p-3 w-28">Paragraph</th>
-                            <th class="p-3 w-52">Abschnitt</th>
-                            <th class="p-3 w-56">Straftat</th>
-                            <th class="p-3">Beschreibung</th>
-                            <th class="p-3 w-24 text-center">Militär</th>
-                            <th class="p-3 w-24 text-center">Zivil</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-straftaten" class="divide-y divide-republicBorder text-sm text-gray-200"></tbody>
-                </table>
-            </div>
-        </section>
+        <div id="rsgb-blocks-container" class="space-y-8"></div>
     </main>
 
+    <!-- Modal: Neuer Block -->
+    <div id="add-block-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-republicPanel border-2 border-shockRed/60 rounded-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-republicBorder pb-2">
+                <h3 class="font-orbitron font-bold text-lg text-white uppercase">Neuen Block erstellen</h3>
+                <button type="button" onclick="closeAddBlockModal()" class="text-gray-400 hover:text-white font-mono text-sm">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Blocknummer</label>
+                    <input id="new-block-num" type="number" min="1" value="13" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Blocktitel</label>
+                    <input id="new-block-title" type="text" placeholder="z. B. 13 Sonderregelungen" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Tabellen-Layout</label>
+                    <select id="new-block-type" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                        <option value="standard">Standard (Nr. / Begriff / Beschreibung)</option>
+                        <option value="catalog">Strafenkatalog (Paragraph / Abschnitt / Straftat / Beschreibung / Militär / Zivil)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAddBlockModal()" class="px-4 py-2 rounded-lg bg-republicBorder text-gray-200 text-xs font-orbitron font-bold uppercase">Abbrechen</button>
+                <button type="button" onclick="createNewBlock()" class="px-4 py-2 rounded-lg bg-shockRed hover:bg-shockRedBright text-white text-xs font-orbitron font-bold uppercase">Block anlegen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Eintrag bearbeiten (Nur Stufe 4) -->
+    <div id="edit-entry-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-republicPanel border-2 border-shockRed/60 rounded-xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-republicBorder pb-2">
+                <h3 class="font-orbitron font-bold text-lg text-white uppercase">Eintrag bearbeiten (Stufe 4)</h3>
+                <button type="button" onclick="closeEditEntryModal()" class="text-gray-400 hover:text-white font-mono text-sm">✕</button>
+            </div>
+            <input type="hidden" id="edit-block-id">
+            <input type="hidden" id="edit-entry-id">
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Nummer / Paragraph</label>
+                        <input id="edit-entry-nr" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Abschnitt</label>
+                        <input id="edit-entry-section" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Begriff / Straftat / Titel</label>
+                    <input id="edit-entry-title" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Beschreibung</label>
+                    <textarea id="edit-entry-desc" rows="4" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white"></textarea>
+                </div>
+                <div id="edit-catalog-levels" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Militär-Level</label>
+                        <input id="edit-entry-mil" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Zivil-Level</label>
+                        <input id="edit-entry-civ" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditEntryModal()" class="px-4 py-2 rounded-lg bg-republicBorder text-gray-200 text-xs font-orbitron font-bold uppercase">Abbrechen</button>
+                <button type="button" onclick="saveEditedEntry()" class="px-4 py-2 rounded-lg bg-shockRed hover:bg-shockRedBright text-white text-xs font-orbitron font-bold uppercase">Änderungen speichern</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        const RSGB_DATA = {
-        "terminologie": [
-                {
-                        "nr": "1.1",
-                        "title": "Notfall",
-                        "desc": "Eine Situation mit drohender Gefahr für Leib, Leben, kritische Ausrüstung oder Infrastruktur, die nur von Notfalldiensten bewältigt werden sollte."
-                },
-                {
-                        "nr": "1.2",
-                        "title": "Notfalldienste",
-                        "desc": "Mitglieder des TEB, der Shock Troopers und des Republic Medical Corps, welche aktiv einem Notfall nachgehen."
-                },
-                {
-                        "nr": "1.3",
-                        "title": "Law Enforcement Officer (LEO)",
-                        "desc": "qualifizierte Mitglieder der Shocktrooper sowie LEOs, welche einer Straftat aktiv nachgehen, deren Verfolgung unterstützen oder als LEOS einen Straffall überprüfen."
-                },
-                {
-                        "nr": "1.4",
-                        "title": "Law Enforcement Officer Supervisor (LEOS)",
-                        "desc": "Ein Klon der ST zur Unterstützung und Überwachung der LEO."
-                },
-                {
-                        "nr": "1.5",
-                        "title": "Außer Dienst",
-                        "desc": "Folgende Bedingungen müssen erfüllt sein, um als Außer Dienst zu gelten: -, muss von einem Offizier+ oder der Navy genehmigt werden -Es darf maximal nur eine DC 17 getragen werden -Rangabzeichen müssen abgelegt werden"
-                },
-                {
-                        "nr": "1.6",
-                        "title": "Private Gebiete",
-                        "desc": "Ein deutlich gekennzeichneter Bereich unter der Gerichtsbarkeit der Republik, über dessen Betreten eine Person oder Personengruppe außerhalb der Sicherheitslevel zu entscheiden hat."
-                },
-                {
-                        "nr": "1.7",
-                        "title": "Soldat",
-                        "desc": "Ein Soldat ist eine Person, welche der Republik angehört und einen Rang besitzt."
-                },
-                {
-                        "nr": "1.8",
-                        "title": "Zivilist",
-                        "desc": "Eine Person, welche kein Soldat ist."
-                },
-                {
-                        "nr": "1.9",
-                        "title": "Kriegsgefangene",
-                        "desc": "Nicht der Republik angehörende Person, die während eines Konfliktes festgenommen wurden"
-                },
-                {
-                        "nr": "1.10",
-                        "title": "Vertrauliche Information",
-                        "desc": "Informationen, die mit einer Freigabestufe Klassifiziert wurden"
-                },
-                {
-                        "nr": "1.11",
-                        "title": "Militärisches Sperrgebiet",
-                        "desc": "Gebiete, die mit einem Sicherheitslevel versehen sind."
-                },
-                {
-                        "nr": "1.12",
-                        "title": "Kontrollposten",
-                        "desc": "Muss deutlich gekennzeichnet sein. auch an Übergängen von Sicherheitsleveln."
-                },
-                {
-                        "nr": "1.13",
-                        "title": "Anwalt",
-                        "desc": "Personen, die durch Prüfung (Navy/ST) ernannt wurden. Übernehmen Verteidigung von Nicht-Klonen."
-                },
-                {
-                        "nr": "1.14",
-                        "title": "Genehmigungspflichtiger Bereich",
-                        "desc": "Bereich, dessen Nutzung Genehmigung erfordert (max. 2 Stunden, max. 2 Bereiche)."
-                },
-                {
-                        "nr": "1.15",
-                        "title": "Tribunal",
-                        "desc": "Eine Veranstaltung, in der die Strafe durch ein Gericht verhandelt wird."
-                },
-                {
-                        "nr": "1.16",
-                        "title": "Vertrag",
-                        "desc": "Einigung über Herbeiführung einer Rechtsfolge (mind. zwei Willenserklärungen)."
-                },
-                {
-                        "nr": "1.17",
-                        "title": "Luft Verkehrsfunk (LFF)",
-                        "desc": "Regelt Luftverkehr; Landeanfragen erfordern Ausweis/ID."
-                },
-                {
-                        "nr": "1.18",
-                        "title": "Befehle",
-                        "desc": "Handlungsanweisung eines Vorgesetzten; verfällt bei Aufhebung durch höheren Rang."
-                },
-                {
-                        "nr": "1.19",
-                        "title": "Grauzone",
-                        "desc": "Ein Sachverhalt, welcher durch bestehende Gesetze nicht eindeutig geregelt oder mehreren Regelungen zugeordnet werden kann."
-                }
-        ],
-        "straflevel": [
-                {
-                        "nr": "2.1",
-                        "title": "Level 1",
-                        "desc": "Schriftliche Verwarnung - 5min"
-                },
-                {
-                        "nr": "2.2",
-                        "title": "Level 2",
-                        "desc": "Schriftliche Verwarnung - 10min"
-                },
-                {
-                        "nr": "2.3",
-                        "title": "Level 3",
-                        "desc": "Schriftliche Verwarnung - 15min"
-                },
-                {
-                        "nr": "2.4",
-                        "title": "Level 4",
-                        "desc": "10min - 20min"
-                },
-                {
-                        "nr": "2.5",
-                        "title": "Level 5",
-                        "desc": "15min - 20min"
-                },
-                {
-                        "nr": "2.6",
-                        "title": "Hinweis: Maximalstrafzeit",
-                        "desc": "Die insgesamte, aufsummierte Maximalstrafzeit für Gefangene je Straffall beträgt 20 Minuten."
-                },
-                {
-                        "nr": "2.7",
-                        "title": "Hinweis: Planung / Versuch / Anstiftung",
-                        "desc": "Das nachweisliche Planen, Versuchen oder das Anstiften eine Straftat zu begehen wird wie die Straftat selbst bestraft"
-                },
-                {
-                        "nr": "2.8",
-                        "title": "Hinweis: Tribunal",
-                        "desc": "Ein Tribunal kann bei einer Level 5 Straftat oder bei unklarheiten / grauzonen durch einen LEO einberufen werden"
-                }
-        ],
-        "rechte_pflichten": [
-                {
-                        "nr": "§3.1",
-                        "title": "Rechtfertigende Notwehr",
-                        "desc": "Wer im Glauben einer gegenwärtigen, nicht anders abwendbaren Gefahr für Leben, Leib, Freiheit, Eigentum eine Tat begeht, um die Gefahr abzuwenden, handelt nicht rechtswidrig."
-                },
-                {
-                        "nr": "§3.2",
-                        "title": "Ungerechtfertigtes Handeln",
-                        "desc": "Einem LEO ist es gestattet, eine Person trotz Notwehr Anspruch festzunehmen, sollte die Person aus Sicht des LEO ungerechtfertigt gehandelt haben."
-                },
-                {
-                        "nr": "§3.3",
-                        "title": "Festsetzung durch Nicht-LEO",
-                        "desc": "Personen können Straftäter an der Flucht hindern, bis LEO eintreffen. Gilt nur wenn eine Straftat vermutet oder beobachtet wurde und der Straftäter sich aktiv dem LEO entzieht."
-                },
-                {
-                        "nr": "§3.4",
-                        "title": "Recht auf Anwalt",
-                        "desc": "Jede Person (außer Klone) hat das Recht auf Strafverteidigung durch einen Anwalt. Zugang zum Gefängnis und privates Gespräch sind zu gewähren."
-                },
-                {
-                        "nr": "§3.5",
-                        "title": "Recht auf Verweigerung der Aussage",
-                        "desc": "Zivilisten dürfen Aussagen, die einen selbst oder den Mandanten belasten, verweigern. Militärangehörige müssen stets eine Aussage tätigen."
-                },
-                {
-                        "nr": "§3.6",
-                        "title": "Recht auf Zeugen",
-                        "desc": "Jeder Angeklagte hat das Recht, Zeugen aufzurufen."
-                },
-                {
-                        "nr": "§3.7",
-                        "title": "Rechte eines Angeklagten",
-                        "desc": "Ein Angeklagter muss über seine Rechte (Anwalt, Aussageverweigerung, Zeugen, Inkenntnisnahme, Supervisor) aufgeklärt werden."
-                },
-                {
-                        "nr": "§3.8",
-                        "title": "Verantwortlichkeit durch Besitz",
-                        "desc": "Besitz macht den Besitzer für die Sache (lebendig oder nicht) verantwortlich und haftbar."
-                },
-                {
-                        "nr": "§3.9",
-                        "title": "Recht auf Inkenntnisnahme",
-                        "desc": "Jeder Angeklagte hat das Recht, eine Person zu nennen, die über die Festnahme informiert wird."
-                },
-                {
-                        "nr": "§3.10",
-                        "title": "Recht auf Anklagepunkte",
-                        "desc": "Jeder Angeklagte muss so schnell wie möglich über seine Anklagepunkte informiert werden"
-                }
-        ],
-        "ermaechtigungen": [
-                {
-                        "nr": "§4.1",
-                        "title": "Recht auf Freiheitsentzug",
-                        "desc": "LEO, RMC (Medics) dürfen in Ausübung ihrer Aufgaben Personen der Freiheit berauben oder Waffengewalt sinngemäß einsetzen."
-                },
-                {
-                        "nr": "§4.3",
-                        "title": "Erlassung von Haftbefehlen",
-                        "desc": "LEO dürfen bei Beweislage Haftbefehle erlassen (inklusive Informationen zu Straftaten)."
-                },
-                {
-                        "nr": "§4.4",
-                        "title": "Recht auf Durchsuchung",
-                        "desc": "LEO und Personal an Kontrollposten dürfen Personen, Gegenstände und Bereiche durchsuchen. Klassifiziertes erfordert Deklassifizierung."
-                },
-                {
-                        "nr": "§4.5",
-                        "title": "Bestrafung",
-                        "desc": "LEO dürfen Personen nach Gesetzbuch bestrafen."
-                },
-                {
-                        "nr": "§4.6",
-                        "title": "Recht auf Verweigerung",
-                        "desc": "Notfalldienste, LEO dürfen zur Pflichterfüllung Befehle verweigern"
-                },
-                {
-                        "nr": "§4.7",
-                        "title": "Recht auf Einspruch/Einsicht",
-                        "desc": "LEO-Supervisor darf Fälle einsehen und Einspruch erheben."
-                },
-                {
-                        "nr": "§4.8",
-                        "title": "Verbot von Doppelbestrafung",
-                        "desc": "Man darf wegen derselben Tat nicht mehrmals bestraft werden. Wenn auf eine Tat mehrere Paragraphen zutreffen, wird nur der schwerwiegendste Paragraph genommen. Es ist jedoch gestattet alle Paragrafen zu vermerken nur dürfen diese nicht in das Strafmaß einfließen"
-                },
-                {
-                        "nr": "§4.9",
-                        "title": "Übertragung der Verantwortung",
-                        "desc": "Soldaten mit Level 1/2 Straftaten Können durch LEO ihrem Einheits SGT+ übergeben werden für Disziplinarmaßnahmen"
-                },
-                {
-                        "nr": "§4.10",
-                        "title": "Recht auf Supervisor",
-                        "desc": "Angeklagter hat Anspruch auf einen LEOS der den Straffall neutral Prüft."
-                },
-                {
-                        "nr": "§4.11",
-                        "title": "Recht auf Einsicht",
-                        "desc": "Ranghöchster der Einheit muss über den Straffall informiert werden."
-                },
-                {
-                        "nr": "§4.13",
-                        "title": "Sperrung von Bereichen",
-                        "desc": "Notfalldienste, Navy dürfen Bereiche Sperren."
-                },
-                {
-                        "nr": "§4.14",
-                        "title": "Recht auf Verwaltung des Militärsperrgebiets",
-                        "desc": "Die Republic Navy hat das Recht, Militärsperrgebiet zu errichten, zu erweitern und zu verkleinern. Sofern kein Mitglied der Navy im Dienst ist, geht das Recht auf den Ranghöchsten über. Dieses Recht entfällt auf Militärsperrgebiet, dass sich direkt in Städten befindet."
-                },
-                {
-                        "nr": "§4.15",
-                        "title": "Rechte auf Verwaltung",
-                        "desc": "Republic Navy darf Genehmigungen für Sperrgebiete ausstellen und diese verwalten."
-                },
-                {
-                        "nr": "§4.16",
-                        "title": "Exekution ohne Tribunal",
-                        "desc": "Bei Nachweis der Notwendigkeit im Einsatz mit Erlaubnis zweier Commander möglich."
-                },
-                {
-                        "nr": "§4.17",
-                        "title": "Beschlagnahmung",
-                        "desc": "Besitztümer können während der Haft von LEO beschlagnahmt werden. Tatwaffen/Illegales wird nicht zurückgegeben."
-                },
-                {
-                        "nr": "§4.18",
-                        "title": "Recht auf Disziplinarmaßnahme",
-                        "desc": "Unteroffiziere oder Höher haben das Recht, Untergeordnete ihrer Einheit für Disziplinarmaßnahmen ihrer Freiheit zu berauben."
-                },
-                {
-                        "nr": "§4.19",
-                        "title": "Einlass an Kontrollposten",
-                        "desc": "Zuständiges Personal der Kontrollposten darf Personen die Kontrolle temporär zwecks Überprüfung passieren lassen."
-                },
-                {
-                        "nr": "§4.20",
-                        "title": "Tribunal",
-                        "desc": "Die Tribunalführer haben freie Wahl bei der Strafe. Wird die Ausführung der Strafe eines Tribunals verweigert, so ist das mit Hochverrat gleichgestellt."
-                },
-                {
-                        "nr": "§4.21",
-                        "title": "LEO",
-                        "desc": "Aktive LEO stehen über jegliche Ränge solange die Aktionen des LEO für den Straffall nötig sind, vorgesetzte der ST behalten Befehlsgewalt. Straffälle gegen einen LEO müssen durch einen vorgesetzten der ST geführt werden"
-                },
-                {
-                        "nr": "§4.22",
-                        "title": "Execution",
-                        "desc": "Eine Execution darf nur durch die ST Ausgeführt werden die Legal durch ein Tribunal angeordnet wurde"
-                }
-        ],
-        "straftaten": [
-                {
-                        "nr": "§5.1",
-                        "section": "5 Identitätsstraftaten",
-                        "title": "Identitätsbetrug",
-                        "desc": "Bewusstes Nutzen falscher ID, Namens oder Ranges.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§5.2",
-                        "section": "5 Identitätsstraftaten",
-                        "title": "Personifikation als Zuständige",
-                        "desc": "Fälschliches Ausgeben als Notfalldienst, LEO.",
-                        "mil": "4",
-                        "civ": "4"
-                },
-                {
-                        "nr": "§5.3",
-                        "section": "5 Identitätsstraftaten",
-                        "title": "Ungültige Identifikation",
-                        "desc": "Fahrlässiges Nutzen von ungültiger Identifikation.",
-                        "mil": "1",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§5.4",
-                        "section": "5 Identitätsstraftaten",
-                        "title": "Identitäts-Kontrollen",
-                        "desc": "Verweigerung der Identifizierung durch zuständiges Personal an Kontrollposten",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§6.1",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Falsche Informationen",
-                        "desc": "Bewusstes Herausgeben falscher Information an einen LEO",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§6.3",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Unterstützung von Straftätern",
-                        "desc": "Aktives Unterstützen von Straftätern.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§6.4",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Widersetzen eines Haftbefehls",
-                        "desc": "Das Bewusste missachten eines Haftbefehls durch den Straftäter oder Soldaten",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§6.5",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Fehlende Kooperation mit zuständigen",
-                        "desc": "Verweigern, mit Notfalldiensten / LEO zu kooperieren.",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§6.6",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Unterlassene Hilfeleistung",
-                        "desc": "Verletzten personen die Hilfe verweigern",
-                        "mil": "2",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§6.7",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Nicht Identifizieren für Zuständigen",
-                        "desc": "Jeder ist verpflichtet sich vor Notfall Soldaten oder LEO zu identifizieren",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§6.9",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Behinderung von Zuständigen",
-                        "desc": "Wenn man einen Notfall Soldaten an seiner Arbeit hindert.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§6.10",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Nicht Melden einer Straftat",
-                        "desc": "Eine Straftat nicht Melden",
-                        "mil": "2",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§6.11",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Verweigerung der Zeugenaussage",
-                        "desc": "Nicht-Erscheinen als aufgerufener Zeuge.",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§6.12",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Rechtsverletzung",
-                        "desc": "Rechte eines Angeklagten verweigern/nicht vorbringen.",
-                        "mil": "3",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§6.13",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Vortäuschung einer Straftat",
-                        "desc": "Wenn man eine Straftat vortäuscht, Bewusst Meldet oder jemandem anhängt",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§6.14",
-                        "section": "6 Kooperation mit Notfalldiensten",
-                        "title": "Verstoß gegen Vorgaben",
-                        "desc": "Aktive LEO können einen Straffall führen wenn Paragrafen aus Absatz 3 und 4 nicht eingehalten werden",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§7.1",
-                        "section": "7 Ausrüstung",
-                        "title": "Verlust von Ausrüstung",
-                        "desc": "Fahrlässiger Verlust / Nichtmelden von Verlust.",
-                        "mil": "2",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§7.2",
-                        "section": "7 Ausrüstung",
-                        "title": "VerkaufWeitergabe /von Ausrüstung",
-                        "desc": "VerkaufWeitergabe /von Waffen/Ausrüstung.",
-                        "mil": "3",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§7.3",
-                        "section": "7 Ausrüstung",
-                        "title": "Nutzung von Ausrüstung",
-                        "desc": "Das ausnutzen bzw. Missbrauchen von Ausrüstung die zugewiesen ist oder nicht",
-                        "mil": "2",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§7.4",
-                        "section": "7 Ausrüstung",
-                        "title": "Besitz nicht zugewiesener Ausrüstung",
-                        "desc": "Der Besitz von Nicht zugewiesener Ausrüstung",
-                        "mil": "2",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§8.1",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Physischer Angriff",
-                        "desc": "Angreifen einer Person mit einer nicht Tödlichen Waffe oder gegenstand",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§8.2",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Angriff mit tödlicher Waffe",
-                        "desc": "Angriff mit scharfer, tödlicher Waffe.",
-                        "mil": "4",
-                        "civ": "4"
-                },
-                {
-                        "nr": "§8.3",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Androhung von Gewalt",
-                        "desc": "Androhen von körperlicher Gewalt.",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§8.4",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Freiheitsberaubung",
-                        "desc": "Physisches Einschränken der Bewegungsfreiheit.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§8.5",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Mord",
-                        "desc": "Töten einer Person aus Affekt oder Vorsatz.",
-                        "mil": "5",
-                        "civ": "5"
-                },
-                {
-                        "nr": "§8.6",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Totschlag",
-                        "desc": "Töten einer Person aufgrund von Fahrlässigkeit.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§8.7",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Fahrlässiger Angriff",
-                        "desc": "Verletzen einer Person aufgrund von Fahrlässigkeit.",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§8.8",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Hochverrat",
-                        "desc": "Desertieren, schwere Befehlsverweigerung, Kampf gegen Republik Durch einen angehörigen der Republik",
-                        "mil": "5",
-                        "civ": "5"
-                },
-                {
-                        "nr": "§8.9",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Leichenschändung",
-                        "desc": "Schändung einer Leiche.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§8.10",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Erpressung",
-                        "desc": "Erpressen von Personen.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§8.11",
-                        "section": "8 Gewaltstraftaten",
-                        "title": "Raub",
-                        "desc": "Diebstahl mit Androhung von Gewalt.",
-                        "mil": "4",
-                        "civ": "4"
-                },
-                {
-                        "nr": "§9.1",
-                        "section": "9 Gewaltfreie Straftaten",
-                        "title": "Ungerechtfertigte Bewegung",
-                        "desc": "Unprofessionelle, nicht notwendige Bewegung.",
-                        "mil": "1",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§9.2",
-                        "section": "9 Gewaltfreie Straftaten",
-                        "title": "Missachten eines Befehls",
-                        "desc": "Befehlsmissachtung während des Dienstes.",
-                        "mil": "3",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§9.3",
-                        "section": "9 Gewaltfreie Straftaten",
-                        "title": "Demonstrieren",
-                        "desc": "Teilnehmen/Leiten ungenehmigter Demos auf Sperrgebiet.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§9.4",
-                        "section": "9 Gewaltfreie Straftaten",
-                        "title": "Belästigung/Beleidigung",
-                        "desc": "Belästigen oder Beleidigen in irgendeiner Form.",
-                        "mil": "1",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§9.5",
-                        "section": "9 Gewaltfreie Straftaten",
-                        "title": "Verlassen von Militärischem Sperrgebiet",
-                        "desc": "Verlassen einer Basis ohne Genehmigung ausnahme Notfall Soldat, Offiziere",
-                        "mil": "2",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§9.6",
-                        "section": "9 Gewaltfreie Straftaten",
-                        "title": "Eindringen in Militärisches Sperrgebiet",
-                        "desc": "Eindringen/Aufenthalt ohne Erlaubnis.",
-                        "mil": "—",
-                        "civ": "4"
-                },
-                {
-                        "nr": "§9.7",
-                        "section": "9 Gewaltfreie Straftaten",
-                        "title": "Missachten einer Anweisung",
-                        "desc": "Missachten von Anweisungen von Militärpersonal auf Sperrgebiet.",
-                        "mil": "—",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§10.1",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Vandalismus",
-                        "desc": "Bewusstes Beschädigen fremden Eigentums",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§10.2",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Widerrechtliches Betreten",
-                        "desc": "Betreten privater/erhöhter Sicherheitsbereiche.",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§10.3",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Diebstahl",
-                        "desc": "Nehmen von fremdem Eigentum ohne Erlaubnis.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§10.4",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Brandstiftung",
-                        "desc": "Sinnlose Verbreitung von Feuer",
-                        "mil": "4",
-                        "civ": "4"
-                },
-                {
-                        "nr": "§10.5",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Unerlaubte Bereichsnutzung",
-                        "desc": "Nutzen genehmigungspflichtiger Bereiche ohne Freigabe.",
-                        "mil": "1",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§10.6",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Leinenpflicht",
-                        "desc": "Gefährliche Tiere müssen an der Leine geführt werden",
-                        "mil": "1",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§10.7",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Umgang mit vertraulich informationen",
-                        "desc": "Unbefugte BeschaffungWeitergabe/ vertraulicher Infos.",
-                        "mil": "5",
-                        "civ": "5"
-                },
-                {
-                        "nr": "§10.8",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Verschweigung von Informationen",
-                        "desc": "Nichtmelden bei Besitz vertraulicher Infos.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§10.9",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Schmuggel",
-                        "desc": "Umgehen von Güterkontrollen / verstecken von Illegalen gegenständen",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§10.10",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Betrug",
-                        "desc": "Täuschung für Vorteil in einem Vertrag.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§10.12",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Militär Fremde Gegenstände",
-                        "desc": "Mitführen von gegenständen die dem Militär nicht zugewiesen wurden",
-                        "mil": "2",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§10.13",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Militärische Gegenstände",
-                        "desc": "Ziviler Besitz von militärischen Gütern.",
-                        "mil": "—",
-                        "civ": "4"
-                },
-                {
-                        "nr": "§10.14",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Illegale Gegenstände",
-                        "desc": "Besitz illegaler Gegenstände.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§10.15",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Rauschmittel",
-                        "desc": "Drogenbesitz/-konsum (Ausnahme:Kaffee und Alkohol außer Dienst).",
-                        "mil": "3",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§10.16",
-                        "section": "10 Besitztums Straftaten",
-                        "title": "Sachbeschädigung",
-                        "desc": "Fahrlässige Beschädigung.",
-                        "mil": "1",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§11.1",
-                        "section": "11 Fahrzeuge",
-                        "title": "Nutzungsberechtigung",
-                        "desc": "Fahren/Fliegen ohne Lizenz.",
-                        "mil": "3",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§11.2",
-                        "section": "11 Fahrzeuge",
-                        "title": "Parken",
-                        "desc": "Falschparken außerhalb von Parkplätzen",
-                        "mil": "1",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§11.3",
-                        "section": "11 Fahrzeuge",
-                        "title": "Fahrerflucht",
-                        "desc": "Unfallort verlassen / Notfalldienste nicht verständigen.",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§11.4",
-                        "section": "11 Fahrzeuge",
-                        "title": "Instandhaltung",
-                        "desc": "Nicht-Prüfen des Fahrzeugzustands / führen eines Fahr/Flug Objekts das Kritische Beschädigungen aufweist",
-                        "mil": "1",
-                        "civ": "1"
-                },
-                {
-                        "nr": "§11.5",
-                        "section": "11 Fahrzeuge",
-                        "title": "Rücksichtslose Nutzung",
-                        "desc": "Nutzung eines Fahr/Flug Objekts auf eine Art die andere gefährden",
-                        "mil": "3",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§11.6",
-                        "section": "11 Fahrzeuge",
-                        "title": "Rauschmittel am Steuer",
-                        "desc": "Fahren unter Drogen/Alkohol ist verboten",
-                        "mil": "4",
-                        "civ": "3"
-                },
-                {
-                        "nr": "§11.7",
-                        "section": "11 Fahrzeuge",
-                        "title": "Luftverkehrsfunk",
-                        "desc": "Jeder ist verpflichtet beim Fliegen im Luftverkehrsfunk anwesend zu sein.",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§11.8",
-                        "section": "11 Fahrzeuge",
-                        "title": "Starten/Landen ohne Erlaubnis",
-                        "desc": "Start/Landung im Millitärischem Sperrgebiet ohne ATC-Genehmigung oder Basis Höchst.",
-                        "mil": "2",
-                        "civ": "2"
-                },
-                {
-                        "nr": "§12.1",
-                        "section": "12 Sonstiges",
-                        "title": "Zivilisten",
-                        "desc": "Zivilisten werden nach Zivile Level bestraft. Sobald Militärangehörige beteiligt sind wird nach Militär bestraft",
-                        "mil": "—",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§12.2",
-                        "section": "12 Sonstiges",
-                        "title": "Kriegsgefangene",
-                        "desc": "Unterliegen dem Schutz der ST und verwaltung der ST",
-                        "mil": "—",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§12.3",
-                        "section": "12 Sonstiges",
-                        "title": "Verwaltung der Jedi",
-                        "desc": "Level 1-2 Straftaten: Übergabe an Tempelwachen/Rat. Level 3+: LEO übernehmen.",
-                        "mil": "—",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§12.4",
-                        "section": "12 Sonstiges",
-                        "title": "Autonome Gebiete",
-                        "desc": "Jedi-Tempel gilt als autonom. LEO-Rechte dort nur gültig, /Rat fehlen oder Kooperation verweigern.",
-                        "mil": "—",
-                        "civ": "—"
-                },
-                {
-                        "nr": "§12.5",
-                        "section": "12 Sonstiges",
-                        "title": "Übergabe",
-                        "desc": "Bei Übergaben nach §4.9 oder §12.3 muss eine Verwarnung in der Akte hinterlegt werden.",
-                        "mil": "—",
-                        "civ": "—"
-                }
-        ]
-};
+        const DEFAULT_BLOCKS = [
+        {
+                "id": "block-1",
+                "num": 1,
+                "title": "1 Terminologie",
+                "type": "standard",
+                "entries": [
+                        {
+                                "id": "e-1-1",
+                                "nr": "1.1",
+                                "section": "1 Terminologie",
+                                "title": "Notfall",
+                                "desc": "Eine Situation mit drohender Gefahr für Leib, Leben, kritische Ausrüstung oder Infrastruktur, die nur von Notfalldiensten bewältigt werden sollte.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-2",
+                                "nr": "1.2",
+                                "section": "1 Terminologie",
+                                "title": "Notfalldienste",
+                                "desc": "Mitglieder des TEB, der Shock Troopers und des Republic Medical Corps, welche aktiv einem Notfall nachgehen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-3",
+                                "nr": "1.3",
+                                "section": "1 Terminologie",
+                                "title": "Law Enforcement Officer (LEO)",
+                                "desc": "qualifizierte Mitglieder der Shocktrooper sowie LEOs, welche einer Straftat aktiv nachgehen, deren Verfolgung unterstützen oder als LEOS einen Straffall überprüfen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-4",
+                                "nr": "1.4",
+                                "section": "1 Terminologie",
+                                "title": "Law Enforcement Officer Supervisor (LEOS)",
+                                "desc": "Ein Klon der ST zur Unterstützung und Überwachung der LEO.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-5",
+                                "nr": "1.5",
+                                "section": "1 Terminologie",
+                                "title": "Außer Dienst",
+                                "desc": "Folgende Bedingungen müssen erfüllt sein, um als Außer Dienst zu gelten: -, muss von einem Offizier+ oder der Navy genehmigt werden -Es darf maximal nur eine DC 17 getragen werden -Rangabzeichen müssen abgelegt werden",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-6",
+                                "nr": "1.6",
+                                "section": "1 Terminologie",
+                                "title": "Private Gebiete",
+                                "desc": "Ein deutlich gekennzeichneter Bereich unter der Gerichtsbarkeit der Republik, über dessen Betreten eine Person oder Personengruppe außerhalb der Sicherheitslevel zu entscheiden hat.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-7",
+                                "nr": "1.7",
+                                "section": "1 Terminologie",
+                                "title": "Soldat",
+                                "desc": "Ein Soldat ist eine Person, welche der Republik angehört und einen Rang besitzt.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-8",
+                                "nr": "1.8",
+                                "section": "1 Terminologie",
+                                "title": "Zivilist",
+                                "desc": "Eine Person, welche kein Soldat ist.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-9",
+                                "nr": "1.9",
+                                "section": "1 Terminologie",
+                                "title": "Kriegsgefangene",
+                                "desc": "Nicht der Republik angehörende Person, die während eines Konfliktes festgenommen wurden",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-10",
+                                "nr": "1.10",
+                                "section": "1 Terminologie",
+                                "title": "Vertrauliche Information",
+                                "desc": "Informationen, die mit einer Freigabestufe Klassifiziert wurden",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-11",
+                                "nr": "1.11",
+                                "section": "1 Terminologie",
+                                "title": "Militärisches Sperrgebiet",
+                                "desc": "Gebiete, die mit einem Sicherheitslevel versehen sind.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-12",
+                                "nr": "1.12",
+                                "section": "1 Terminologie",
+                                "title": "Kontrollposten",
+                                "desc": "Muss deutlich gekennzeichnet sein. auch an Übergängen von Sicherheitsleveln.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-13",
+                                "nr": "1.13",
+                                "section": "1 Terminologie",
+                                "title": "Anwalt",
+                                "desc": "Personen, die durch Prüfung (Navy/ST) ernannt wurden. Übernehmen Verteidigung von Nicht-Klonen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-14",
+                                "nr": "1.14",
+                                "section": "1 Terminologie",
+                                "title": "Genehmigungspflichtiger Bereich",
+                                "desc": "Bereich, dessen Nutzung Genehmigung erfordert (max. 2 Stunden, max. 2 Bereiche).",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-15",
+                                "nr": "1.15",
+                                "section": "1 Terminologie",
+                                "title": "Tribunal",
+                                "desc": "Eine Veranstaltung, in der die Strafe durch ein Gericht verhandelt wird.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-16",
+                                "nr": "1.16",
+                                "section": "1 Terminologie",
+                                "title": "Vertrag",
+                                "desc": "Einigung über Herbeiführung einer Rechtsfolge (mind. zwei Willenserklärungen).",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-17",
+                                "nr": "1.17",
+                                "section": "1 Terminologie",
+                                "title": "Luft Verkehrsfunk (LFF)",
+                                "desc": "Regelt Luftverkehr; Landeanfragen erfordern Ausweis/ID.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-18",
+                                "nr": "1.18",
+                                "section": "1 Terminologie",
+                                "title": "Befehle",
+                                "desc": "Handlungsanweisung eines Vorgesetzten; verfällt bei Aufhebung durch höheren Rang.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-1-19",
+                                "nr": "1.19",
+                                "section": "1 Terminologie",
+                                "title": "Grauzone",
+                                "desc": "Ein Sachverhalt, welcher durch bestehende Gesetze nicht eindeutig geregelt oder mehreren Regelungen zugeordnet werden kann.",
+                                "mil": "—",
+                                "civ": "—"
+                        }
+                ]
+        },
+        {
+                "id": "block-2",
+                "num": 2,
+                "title": "2 Straflevel und Strafmaß",
+                "type": "standard",
+                "entries": [
+                        {
+                                "id": "e-2-1",
+                                "nr": "2.1",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Level 1",
+                                "desc": "Schriftliche Verwarnung - 5min",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-2-2",
+                                "nr": "2.2",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Level 2",
+                                "desc": "Schriftliche Verwarnung - 10min",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-2-3",
+                                "nr": "2.3",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Level 3",
+                                "desc": "Schriftliche Verwarnung - 15min",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-2-4",
+                                "nr": "2.4",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Level 4",
+                                "desc": "10min - 20min",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-2-5",
+                                "nr": "2.5",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Level 5",
+                                "desc": "15min - 20min",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-2-6",
+                                "nr": "2.6",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Hinweis: Maximalstrafzeit",
+                                "desc": "Die insgesamte, aufsummierte Maximalstrafzeit für Gefangene je Straffall beträgt 20 Minuten.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-2-7",
+                                "nr": "2.7",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Hinweis: Planung / Versuch / Anstiftung",
+                                "desc": "Das nachweisliche Planen, Versuchen oder das Anstiften eine Straftat zu begehen wird wie die Straftat selbst bestraft",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-2-8",
+                                "nr": "2.8",
+                                "section": "2 Straflevel und Strafmaß",
+                                "title": "Hinweis: Tribunal",
+                                "desc": "Ein Tribunal kann bei einer Level 5 Straftat oder bei unklarheiten / grauzonen durch einen LEO einberufen werden",
+                                "mil": "—",
+                                "civ": "—"
+                        }
+                ]
+        },
+        {
+                "id": "block-3",
+                "num": 3,
+                "title": "3 Rechte und Pflichten",
+                "type": "standard",
+                "entries": [
+                        {
+                                "id": "e-3-1",
+                                "nr": "§3.1",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Rechtfertigende Notwehr",
+                                "desc": "Wer im Glauben einer gegenwärtigen, nicht anders abwendbaren Gefahr für Leben, Leib, Freiheit, Eigentum eine Tat begeht, um die Gefahr abzuwenden, handelt nicht rechtswidrig.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-2",
+                                "nr": "§3.2",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Ungerechtfertigtes Handeln",
+                                "desc": "Einem LEO ist es gestattet, eine Person trotz Notwehr Anspruch festzunehmen, sollte die Person aus Sicht des LEO ungerechtfertigt gehandelt haben.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-3",
+                                "nr": "§3.3",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Festsetzung durch Nicht-LEO",
+                                "desc": "Personen können Straftäter an der Flucht hindern, bis LEO eintreffen. Gilt nur wenn eine Straftat vermutet oder beobachtet wurde und der Straftäter sich aktiv dem LEO entzieht.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-4",
+                                "nr": "§3.4",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Recht auf Anwalt",
+                                "desc": "Jede Person (außer Klone) hat das Recht auf Strafverteidigung durch einen Anwalt. Zugang zum Gefängnis und privates Gespräch sind zu gewähren.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-5",
+                                "nr": "§3.5",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Recht auf Verweigerung der Aussage",
+                                "desc": "Zivilisten dürfen Aussagen, die einen selbst oder den Mandanten belasten, verweigern. Militärangehörige müssen stets eine Aussage tätigen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-6",
+                                "nr": "§3.6",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Recht auf Zeugen",
+                                "desc": "Jeder Angeklagte hat das Recht, Zeugen aufzurufen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-7",
+                                "nr": "§3.7",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Rechte eines Angeklagten",
+                                "desc": "Ein Angeklagter muss über seine Rechte (Anwalt, Aussageverweigerung, Zeugen, Inkenntnisnahme, Supervisor) aufgeklärt werden.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-8",
+                                "nr": "§3.8",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Verantwortlichkeit durch Besitz",
+                                "desc": "Besitz macht den Besitzer für die Sache (lebendig oder nicht) verantwortlich und haftbar.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-9",
+                                "nr": "§3.9",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Recht auf Inkenntnisnahme",
+                                "desc": "Jeder Angeklagte hat das Recht, eine Person zu nennen, die über die Festnahme informiert wird.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-3-10",
+                                "nr": "§3.10",
+                                "section": "3 Rechte und Pflichten",
+                                "title": "Recht auf Anklagepunkte",
+                                "desc": "Jeder Angeklagte muss so schnell wie möglich über seine Anklagepunkte informiert werden",
+                                "mil": "—",
+                                "civ": "—"
+                        }
+                ]
+        },
+        {
+                "id": "block-4",
+                "num": 4,
+                "title": "4 Ermächtigungen von zuständigen Instanzen",
+                "type": "standard",
+                "entries": [
+                        {
+                                "id": "e-4-1",
+                                "nr": "§4.1",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Freiheitsentzug",
+                                "desc": "LEO, RMC (Medics) dürfen in Ausübung ihrer Aufgaben Personen der Freiheit berauben oder Waffengewalt sinngemäß einsetzen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-2",
+                                "nr": "§4.3",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Erlassung von Haftbefehlen",
+                                "desc": "LEO dürfen bei Beweislage Haftbefehle erlassen (inklusive Informationen zu Straftaten).",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-3",
+                                "nr": "§4.4",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Durchsuchung",
+                                "desc": "LEO und Personal an Kontrollposten dürfen Personen, Gegenstände und Bereiche durchsuchen. Klassifiziertes erfordert Deklassifizierung.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-4",
+                                "nr": "§4.5",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Bestrafung",
+                                "desc": "LEO dürfen Personen nach Gesetzbuch bestrafen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-5",
+                                "nr": "§4.6",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Verweigerung",
+                                "desc": "Notfalldienste, LEO dürfen zur Pflichterfüllung Befehle verweigern",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-6",
+                                "nr": "§4.7",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Einspruch/Einsicht",
+                                "desc": "LEO-Supervisor darf Fälle einsehen und Einspruch erheben.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-7",
+                                "nr": "§4.8",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Verbot von Doppelbestrafung",
+                                "desc": "Man darf wegen derselben Tat nicht mehrmals bestraft werden. Wenn auf eine Tat mehrere Paragraphen zutreffen, wird nur der schwerwiegendste Paragraph genommen. Es ist jedoch gestattet alle Paragrafen zu vermerken nur dürfen diese nicht in das Strafmaß einfließen",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-8",
+                                "nr": "§4.9",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Übertragung der Verantwortung",
+                                "desc": "Soldaten mit Level 1/2 Straftaten Können durch LEO ihrem Einheits SGT+ übergeben werden für Disziplinarmaßnahmen",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-9",
+                                "nr": "§4.10",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Supervisor",
+                                "desc": "Angeklagter hat Anspruch auf einen LEOS der den Straffall neutral Prüft.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-10",
+                                "nr": "§4.11",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Einsicht",
+                                "desc": "Ranghöchster der Einheit muss über den Straffall informiert werden.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-11",
+                                "nr": "§4.13",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Sperrung von Bereichen",
+                                "desc": "Notfalldienste, Navy dürfen Bereiche Sperren.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-12",
+                                "nr": "§4.14",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Verwaltung des Militärsperrgebiets",
+                                "desc": "Die Republic Navy hat das Recht, Militärsperrgebiet zu errichten, zu erweitern und zu verkleinern. Sofern kein Mitglied der Navy im Dienst ist, geht das Recht auf den Ranghöchsten über. Dieses Recht entfällt auf Militärsperrgebiet, dass sich direkt in Städten befindet.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-13",
+                                "nr": "§4.15",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Rechte auf Verwaltung",
+                                "desc": "Republic Navy darf Genehmigungen für Sperrgebiete ausstellen und diese verwalten.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-14",
+                                "nr": "§4.16",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Exekution ohne Tribunal",
+                                "desc": "Bei Nachweis der Notwendigkeit im Einsatz mit Erlaubnis zweier Commander möglich.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-15",
+                                "nr": "§4.17",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Beschlagnahmung",
+                                "desc": "Besitztümer können während der Haft von LEO beschlagnahmt werden. Tatwaffen/Illegales wird nicht zurückgegeben.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-16",
+                                "nr": "§4.18",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Recht auf Disziplinarmaßnahme",
+                                "desc": "Unteroffiziere oder Höher haben das Recht, Untergeordnete ihrer Einheit für Disziplinarmaßnahmen ihrer Freiheit zu berauben.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-17",
+                                "nr": "§4.19",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Einlass an Kontrollposten",
+                                "desc": "Zuständiges Personal der Kontrollposten darf Personen die Kontrolle temporär zwecks Überprüfung passieren lassen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-18",
+                                "nr": "§4.20",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Tribunal",
+                                "desc": "Die Tribunalführer haben freie Wahl bei der Strafe. Wird die Ausführung der Strafe eines Tribunals verweigert, so ist das mit Hochverrat gleichgestellt.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-19",
+                                "nr": "§4.21",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "LEO",
+                                "desc": "Aktive LEO stehen über jegliche Ränge solange die Aktionen des LEO für den Straffall nötig sind, vorgesetzte der ST behalten Befehlsgewalt. Straffälle gegen einen LEO müssen durch einen vorgesetzten der ST geführt werden",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-4-20",
+                                "nr": "§4.22",
+                                "section": "4 Ermächtigungen von zuständigen Instanzen",
+                                "title": "Execution",
+                                "desc": "Eine Execution darf nur durch die ST Ausgeführt werden die Legal durch ein Tribunal angeordnet wurde",
+                                "mil": "—",
+                                "civ": "—"
+                        }
+                ]
+        },
+        {
+                "id": "block-5-12",
+                "num": 5,
+                "title": "5–12 Straftatenkatalog & Sonstiges",
+                "type": "catalog",
+                "entries": [
+                        {
+                                "id": "e-cat-1",
+                                "nr": "§5.1",
+                                "section": "5 Identitätsstraftaten",
+                                "title": "Identitätsbetrug",
+                                "desc": "Bewusstes Nutzen falscher ID, Namens oder Ranges.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-2",
+                                "nr": "§5.2",
+                                "section": "5 Identitätsstraftaten",
+                                "title": "Personifikation als Zuständige",
+                                "desc": "Fälschliches Ausgeben als Notfalldienst, LEO.",
+                                "mil": "4",
+                                "civ": "4"
+                        },
+                        {
+                                "id": "e-cat-3",
+                                "nr": "§5.3",
+                                "section": "5 Identitätsstraftaten",
+                                "title": "Ungültige Identifikation",
+                                "desc": "Fahrlässiges Nutzen von ungültiger Identifikation.",
+                                "mil": "1",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-4",
+                                "nr": "§5.4",
+                                "section": "5 Identitätsstraftaten",
+                                "title": "Identitäts-Kontrollen",
+                                "desc": "Verweigerung der Identifizierung durch zuständiges Personal an Kontrollposten",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-5",
+                                "nr": "§6.1",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Falsche Informationen",
+                                "desc": "Bewusstes Herausgeben falscher Information an einen LEO",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-6",
+                                "nr": "§6.3",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Unterstützung von Straftätern",
+                                "desc": "Aktives Unterstützen von Straftätern.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-7",
+                                "nr": "§6.4",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Widersetzen eines Haftbefehls",
+                                "desc": "Das Bewusste missachten eines Haftbefehls durch den Straftäter oder Soldaten",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-8",
+                                "nr": "§6.5",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Fehlende Kooperation mit zuständigen",
+                                "desc": "Verweigern, mit Notfalldiensten / LEO zu kooperieren.",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-9",
+                                "nr": "§6.6",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Unterlassene Hilfeleistung",
+                                "desc": "Verletzten personen die Hilfe verweigern",
+                                "mil": "2",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-10",
+                                "nr": "§6.7",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Nicht Identifizieren für Zuständigen",
+                                "desc": "Jeder ist verpflichtet sich vor Notfall Soldaten oder LEO zu identifizieren",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-11",
+                                "nr": "§6.9",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Behinderung von Zuständigen",
+                                "desc": "Wenn man einen Notfall Soldaten an seiner Arbeit hindert.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-12",
+                                "nr": "§6.10",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Nicht Melden einer Straftat",
+                                "desc": "Eine Straftat nicht Melden",
+                                "mil": "2",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-13",
+                                "nr": "§6.11",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Verweigerung der Zeugenaussage",
+                                "desc": "Nicht-Erscheinen als aufgerufener Zeuge.",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-14",
+                                "nr": "§6.12",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Rechtsverletzung",
+                                "desc": "Rechte eines Angeklagten verweigern/nicht vorbringen.",
+                                "mil": "3",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-15",
+                                "nr": "§6.13",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Vortäuschung einer Straftat",
+                                "desc": "Wenn man eine Straftat vortäuscht, Bewusst Meldet oder jemandem anhängt",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-16",
+                                "nr": "§6.14",
+                                "section": "6 Kooperation mit Notfalldiensten",
+                                "title": "Verstoß gegen Vorgaben",
+                                "desc": "Aktive LEO können einen Straffall führen wenn Paragrafen aus Absatz 3 und 4 nicht eingehalten werden",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-17",
+                                "nr": "§7.1",
+                                "section": "7 Ausrüstung",
+                                "title": "Verlust von Ausrüstung",
+                                "desc": "Fahrlässiger Verlust / Nichtmelden von Verlust.",
+                                "mil": "2",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-18",
+                                "nr": "§7.2",
+                                "section": "7 Ausrüstung",
+                                "title": "VerkaufWeitergabe /von Ausrüstung",
+                                "desc": "VerkaufWeitergabe /von Waffen/Ausrüstung.",
+                                "mil": "3",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-19",
+                                "nr": "§7.3",
+                                "section": "7 Ausrüstung",
+                                "title": "Nutzung von Ausrüstung",
+                                "desc": "Das ausnutzen bzw. Missbrauchen von Ausrüstung die zugewiesen ist oder nicht",
+                                "mil": "2",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-20",
+                                "nr": "§7.4",
+                                "section": "7 Ausrüstung",
+                                "title": "Besitz nicht zugewiesener Ausrüstung",
+                                "desc": "Der Besitz von Nicht zugewiesener Ausrüstung",
+                                "mil": "2",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-21",
+                                "nr": "§8.1",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Physischer Angriff",
+                                "desc": "Angreifen einer Person mit einer nicht Tödlichen Waffe oder gegenstand",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-22",
+                                "nr": "§8.2",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Angriff mit tödlicher Waffe",
+                                "desc": "Angriff mit scharfer, tödlicher Waffe.",
+                                "mil": "4",
+                                "civ": "4"
+                        },
+                        {
+                                "id": "e-cat-23",
+                                "nr": "§8.3",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Androhung von Gewalt",
+                                "desc": "Androhen von körperlicher Gewalt.",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-24",
+                                "nr": "§8.4",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Freiheitsberaubung",
+                                "desc": "Physisches Einschränken der Bewegungsfreiheit.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-25",
+                                "nr": "§8.5",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Mord",
+                                "desc": "Töten einer Person aus Affekt oder Vorsatz.",
+                                "mil": "5",
+                                "civ": "5"
+                        },
+                        {
+                                "id": "e-cat-26",
+                                "nr": "§8.6",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Totschlag",
+                                "desc": "Töten einer Person aufgrund von Fahrlässigkeit.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-27",
+                                "nr": "§8.7",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Fahrlässiger Angriff",
+                                "desc": "Verletzen einer Person aufgrund von Fahrlässigkeit.",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-28",
+                                "nr": "§8.8",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Hochverrat",
+                                "desc": "Desertieren, schwere Befehlsverweigerung, Kampf gegen Republik Durch einen angehörigen der Republik",
+                                "mil": "5",
+                                "civ": "5"
+                        },
+                        {
+                                "id": "e-cat-29",
+                                "nr": "§8.9",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Leichenschändung",
+                                "desc": "Schändung einer Leiche.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-30",
+                                "nr": "§8.10",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Erpressung",
+                                "desc": "Erpressen von Personen.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-31",
+                                "nr": "§8.11",
+                                "section": "8 Gewaltstraftaten",
+                                "title": "Raub",
+                                "desc": "Diebstahl mit Androhung von Gewalt.",
+                                "mil": "4",
+                                "civ": "4"
+                        },
+                        {
+                                "id": "e-cat-32",
+                                "nr": "§9.1",
+                                "section": "9 Gewaltfreie Straftaten",
+                                "title": "Ungerechtfertigte Bewegung",
+                                "desc": "Unprofessionelle, nicht notwendige Bewegung.",
+                                "mil": "1",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-33",
+                                "nr": "§9.2",
+                                "section": "9 Gewaltfreie Straftaten",
+                                "title": "Missachten eines Befehls",
+                                "desc": "Befehlsmissachtung während des Dienstes.",
+                                "mil": "3",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-34",
+                                "nr": "§9.3",
+                                "section": "9 Gewaltfreie Straftaten",
+                                "title": "Demonstrieren",
+                                "desc": "Teilnehmen/Leiten ungenehmigter Demos auf Sperrgebiet.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-35",
+                                "nr": "§9.4",
+                                "section": "9 Gewaltfreie Straftaten",
+                                "title": "Belästigung/Beleidigung",
+                                "desc": "Belästigen oder Beleidigen in irgendeiner Form.",
+                                "mil": "1",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-36",
+                                "nr": "§9.5",
+                                "section": "9 Gewaltfreie Straftaten",
+                                "title": "Verlassen von Militärischem Sperrgebiet",
+                                "desc": "Verlassen einer Basis ohne Genehmigung ausnahme Notfall Soldat, Offiziere",
+                                "mil": "2",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-37",
+                                "nr": "§9.6",
+                                "section": "9 Gewaltfreie Straftaten",
+                                "title": "Eindringen in Militärisches Sperrgebiet",
+                                "desc": "Eindringen/Aufenthalt ohne Erlaubnis.",
+                                "mil": "—",
+                                "civ": "4"
+                        },
+                        {
+                                "id": "e-cat-38",
+                                "nr": "§9.7",
+                                "section": "9 Gewaltfreie Straftaten",
+                                "title": "Missachten einer Anweisung",
+                                "desc": "Missachten von Anweisungen von Militärpersonal auf Sperrgebiet.",
+                                "mil": "—",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-39",
+                                "nr": "§10.1",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Vandalismus",
+                                "desc": "Bewusstes Beschädigen fremden Eigentums",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-40",
+                                "nr": "§10.2",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Widerrechtliches Betreten",
+                                "desc": "Betreten privater/erhöhter Sicherheitsbereiche.",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-41",
+                                "nr": "§10.3",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Diebstahl",
+                                "desc": "Nehmen von fremdem Eigentum ohne Erlaubnis.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-42",
+                                "nr": "§10.4",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Brandstiftung",
+                                "desc": "Sinnlose Verbreitung von Feuer",
+                                "mil": "4",
+                                "civ": "4"
+                        },
+                        {
+                                "id": "e-cat-43",
+                                "nr": "§10.5",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Unerlaubte Bereichsnutzung",
+                                "desc": "Nutzen genehmigungspflichtiger Bereiche ohne Freigabe.",
+                                "mil": "1",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-44",
+                                "nr": "§10.6",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Leinenpflicht",
+                                "desc": "Gefährliche Tiere müssen an der Leine geführt werden",
+                                "mil": "1",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-45",
+                                "nr": "§10.7",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Umgang mit vertraulich informationen",
+                                "desc": "Unbefugte BeschaffungWeitergabe/ vertraulicher Infos.",
+                                "mil": "5",
+                                "civ": "5"
+                        },
+                        {
+                                "id": "e-cat-46",
+                                "nr": "§10.8",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Verschweigung von Informationen",
+                                "desc": "Nichtmelden bei Besitz vertraulicher Infos.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-47",
+                                "nr": "§10.9",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Schmuggel",
+                                "desc": "Umgehen von Güterkontrollen / verstecken von Illegalen gegenständen",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-48",
+                                "nr": "§10.10",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Betrug",
+                                "desc": "Täuschung für Vorteil in einem Vertrag.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-49",
+                                "nr": "§10.12",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Militär Fremde Gegenstände",
+                                "desc": "Mitführen von gegenständen die dem Militär nicht zugewiesen wurden",
+                                "mil": "2",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-50",
+                                "nr": "§10.13",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Militärische Gegenstände",
+                                "desc": "Ziviler Besitz von militärischen Gütern.",
+                                "mil": "—",
+                                "civ": "4"
+                        },
+                        {
+                                "id": "e-cat-51",
+                                "nr": "§10.14",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Illegale Gegenstände",
+                                "desc": "Besitz illegaler Gegenstände.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-52",
+                                "nr": "§10.15",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Rauschmittel",
+                                "desc": "Drogenbesitz/-konsum (Ausnahme:Kaffee und Alkohol außer Dienst).",
+                                "mil": "3",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-53",
+                                "nr": "§10.16",
+                                "section": "10 Besitztums Straftaten",
+                                "title": "Sachbeschädigung",
+                                "desc": "Fahrlässige Beschädigung.",
+                                "mil": "1",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-54",
+                                "nr": "§11.1",
+                                "section": "11 Fahrzeuge",
+                                "title": "Nutzungsberechtigung",
+                                "desc": "Fahren/Fliegen ohne Lizenz.",
+                                "mil": "3",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-55",
+                                "nr": "§11.2",
+                                "section": "11 Fahrzeuge",
+                                "title": "Parken",
+                                "desc": "Falschparken außerhalb von Parkplätzen",
+                                "mil": "1",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-56",
+                                "nr": "§11.3",
+                                "section": "11 Fahrzeuge",
+                                "title": "Fahrerflucht",
+                                "desc": "Unfallort verlassen / Notfalldienste nicht verständigen.",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-57",
+                                "nr": "§11.4",
+                                "section": "11 Fahrzeuge",
+                                "title": "Instandhaltung",
+                                "desc": "Nicht-Prüfen des Fahrzeugzustands / führen eines Fahr/Flug Objekts das Kritische Beschädigungen aufweist",
+                                "mil": "1",
+                                "civ": "1"
+                        },
+                        {
+                                "id": "e-cat-58",
+                                "nr": "§11.5",
+                                "section": "11 Fahrzeuge",
+                                "title": "Rücksichtslose Nutzung",
+                                "desc": "Nutzung eines Fahr/Flug Objekts auf eine Art die andere gefährden",
+                                "mil": "3",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-59",
+                                "nr": "§11.6",
+                                "section": "11 Fahrzeuge",
+                                "title": "Rauschmittel am Steuer",
+                                "desc": "Fahren unter Drogen/Alkohol ist verboten",
+                                "mil": "4",
+                                "civ": "3"
+                        },
+                        {
+                                "id": "e-cat-60",
+                                "nr": "§11.7",
+                                "section": "11 Fahrzeuge",
+                                "title": "Luftverkehrsfunk",
+                                "desc": "Jeder ist verpflichtet beim Fliegen im Luftverkehrsfunk anwesend zu sein.",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-61",
+                                "nr": "§11.8",
+                                "section": "11 Fahrzeuge",
+                                "title": "Starten/Landen ohne Erlaubnis",
+                                "desc": "Start/Landung im Millitärischem Sperrgebiet ohne ATC-Genehmigung oder Basis Höchst.",
+                                "mil": "2",
+                                "civ": "2"
+                        },
+                        {
+                                "id": "e-cat-62",
+                                "nr": "§12.1",
+                                "section": "12 Sonstiges",
+                                "title": "Zivilisten",
+                                "desc": "Zivilisten werden nach Zivile Level bestraft. Sobald Militärangehörige beteiligt sind wird nach Militär bestraft",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-63",
+                                "nr": "§12.2",
+                                "section": "12 Sonstiges",
+                                "title": "Kriegsgefangene",
+                                "desc": "Unterliegen dem Schutz der ST und verwaltung der ST",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-64",
+                                "nr": "§12.3",
+                                "section": "12 Sonstiges",
+                                "title": "Verwaltung der Jedi",
+                                "desc": "Level 1-2 Straftaten: Übergabe an Tempelwachen/Rat. Level 3+: LEO übernehmen.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-65",
+                                "nr": "§12.4",
+                                "section": "12 Sonstiges",
+                                "title": "Autonome Gebiete",
+                                "desc": "Jedi-Tempel gilt als autonom. LEO-Rechte dort nur gültig, /Rat fehlen oder Kooperation verweigern.",
+                                "mil": "—",
+                                "civ": "—"
+                        },
+                        {
+                                "id": "e-cat-66",
+                                "nr": "§12.5",
+                                "section": "12 Sonstiges",
+                                "title": "Übergabe",
+                                "desc": "Bei Übergaben nach §4.9 oder §12.3 muss eine Verwarnung in der Akte hinterlegt werden.",
+                                "mil": "—",
+                                "civ": "—"
+                        }
+                ]
+        }
+];
+        const STORAGE_KEY = 'rsgb_stufe4_blocks_v1';
+        let rsgbBlocks = [];
 
         function parseNumOrder(codeStr) {
             const matches = String(codeStr || '').match(/\d+/g);
@@ -1038,19 +1382,212 @@
                 if (raw) stored = JSON.parse(raw);
             } catch (e) {}
 
+            const level = stored ? Number(stored.level || 0) : 0;
             const isAuthenticatedFromPortal = Boolean(
                 stored &&
                 stored.source === 'st_portal' &&
                 stored.authenticated === true &&
-                Number(stored.level || 0) > 0 &&
+                level > 0 &&
                 (fromPortalParam || document.referrer.includes('index'))
             );
 
             return {
                 isNormalMode: isAuthenticatedFromPortal,
+                isLevel4: isAuthenticatedFromPortal && level === 4,
                 klonId: stored && stored.klonId ? stored.klonId : 'Trooper',
-                level: stored ? Number(stored.level || 0) : 0
+                level: level
             };
+        }
+
+        function loadBlocks() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_BLOCKS));
+        }
+
+        function saveBlocks() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rsgbBlocks));
+            } catch (e) {}
+        }
+
+        function resetRsgbToDefault() {
+            if (!getSessionState().isLevel4) return;
+            rsgbBlocks = JSON.parse(JSON.stringify(DEFAULT_BLOCKS));
+            saveBlocks();
+            renderAllBlocks();
+        }
+
+        function moveBlock(blockId, direction) {
+            if (!getSessionState().isLevel4) return;
+            const idx = rsgbBlocks.findIndex(b => b.id === blockId);
+            if (idx === -1) return;
+            const targetIdx = idx + direction;
+            if (targetIdx < 0 || targetIdx >= rsgbBlocks.length) return;
+
+            const temp = rsgbBlocks[idx];
+            rsgbBlocks[idx] = rsgbBlocks[targetIdx];
+            rsgbBlocks[targetIdx] = temp;
+
+            saveBlocks();
+            renderAllBlocks();
+        }
+
+        function moveEntryInBlock(blockId, entryId, direction) {
+            if (!getSessionState().isLevel4) return;
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block) return;
+
+            block.entries.sort((a, b) => compareNumOrder(a.nr, b.nr));
+
+            const idx = block.entries.findIndex(e => e.id === entryId);
+            if (idx === -1) return;
+            const targetIdx = idx + direction;
+            if (targetIdx < 0 || targetIdx >= block.entries.length) return;
+
+            const currentNum = block.entries[idx].nr;
+            const neighborNum = block.entries[targetIdx].nr;
+
+            if (currentNum !== neighborNum) {
+                block.entries[idx].nr = neighborNum;
+                block.entries[targetIdx].nr = currentNum;
+            }
+
+            const temp = block.entries[idx];
+            block.entries[idx] = block.entries[targetIdx];
+            block.entries[targetIdx] = temp;
+
+            saveBlocks();
+            renderAllBlocks();
+        }
+
+        function openAddBlockModal() {
+            if (!getSessionState().isLevel4) return;
+            const nextNum = rsgbBlocks.reduce((max, b) => Math.max(max, Number(b.num || 0)), 0) + 1;
+            document.getElementById('new-block-num').value = nextNum;
+            document.getElementById('new-block-title').value = '';
+            document.getElementById('new-block-type').value = 'standard';
+            const modal = document.getElementById('add-block-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddBlockModal() {
+            const modal = document.getElementById('add-block-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function createNewBlock() {
+            if (!getSessionState().isLevel4) return;
+            const numVal = Number(document.getElementById('new-block-num').value || 99);
+            const titleVal = (document.getElementById('new-block-title').value || '').trim();
+            const typeVal = document.getElementById('new-block-type').value || 'standard';
+            if (!titleVal) return;
+
+            const newBlock = {
+                id: 'block-' + Date.now(),
+                num: numVal,
+                title: titleVal,
+                type: typeVal,
+                entries: []
+            };
+            rsgbBlocks.push(newBlock);
+            saveBlocks();
+            closeAddBlockModal();
+            renderAllBlocks();
+        }
+
+        function addSectionToBlock() {
+            if (!getSessionState().isLevel4) return;
+            const blockId = document.getElementById('sec-target-block').value;
+            const nr = (document.getElementById('sec-nr-input').value || '').trim();
+            const title = (document.getElementById('sec-name-input').value || '').trim();
+            const desc = (document.getElementById('sec-desc-input').value || '').trim();
+            const mil = (document.getElementById('sec-mil-input').value || '—').trim() || '—';
+            const civ = (document.getElementById('sec-civ-input').value || '—').trim() || '—';
+
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block || !title) return;
+
+            block.entries.push({
+                id: 'entry-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                nr: nr || '—',
+                section: block.title,
+                title: title,
+                desc: desc,
+                mil: mil,
+                civ: civ
+            });
+
+            document.getElementById('sec-nr-input').value = '';
+            document.getElementById('sec-name-input').value = '';
+            document.getElementById('sec-desc-input').value = '';
+
+            saveBlocks();
+            renderAllBlocks();
+        }
+
+        function openEditEntryModal(blockId, entryId) {
+            if (!getSessionState().isLevel4) return;
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block) return;
+            const entry = block.entries.find(e => e.id === entryId);
+            if (!entry) return;
+
+            document.getElementById('edit-block-id').value = blockId;
+            document.getElementById('edit-entry-id').value = entryId;
+            document.getElementById('edit-entry-nr').value = entry.nr || '';
+            document.getElementById('edit-entry-section').value = entry.section || block.title;
+            document.getElementById('edit-entry-title').value = entry.title || '';
+            document.getElementById('edit-entry-desc').value = entry.desc || '';
+            document.getElementById('edit-entry-mil').value = entry.mil || '—';
+            document.getElementById('edit-entry-civ').value = entry.civ || '—';
+
+            const catalogLevels = document.getElementById('edit-catalog-levels');
+            if (block.type === 'catalog') {
+                catalogLevels.classList.remove('hidden');
+            } else {
+                catalogLevels.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('edit-entry-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditEntryModal() {
+            const modal = document.getElementById('edit-entry-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEditedEntry() {
+            if (!getSessionState().isLevel4) return;
+            const blockId = document.getElementById('edit-block-id').value;
+            const entryId = document.getElementById('edit-entry-id').value;
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block) return;
+            const entry = block.entries.find(e => e.id === entryId);
+            if (!entry) return;
+
+            entry.nr = (document.getElementById('edit-entry-nr').value || '').trim();
+            entry.section = (document.getElementById('edit-entry-section').value || '').trim();
+            entry.title = (document.getElementById('edit-entry-title').value || '').trim();
+            entry.desc = (document.getElementById('edit-entry-desc').value || '').trim();
+            entry.mil = (document.getElementById('edit-entry-mil').value || '—').trim() || '—';
+            entry.civ = (document.getElementById('edit-entry-civ').value || '—').trim() || '—';
+
+            saveBlocks();
+            closeEditEntryModal();
+            renderAllBlocks();
         }
 
         function matchesQuery(q, ...parts) {
@@ -1058,79 +1595,162 @@
             return parts.some(p => String(p || '').toLowerCase().includes(q));
         }
 
-        function renderAllRsgbTables() {
+        function renderAllBlocks() {
+            const state = getSessionState();
+            const isLevel4 = state.isLevel4;
             const q = (document.getElementById('rsgb-search').value || '').trim().toLowerCase();
 
-            const termRows = [...RSGB_DATA.terminologie]
-                .sort((a, b) => compareNumOrder(a.nr, b.nr))
-                .filter(r => matchesQuery(q, r.nr, r.title, r.desc));
-            document.getElementById('tbody-terminologie').innerHTML = termRows.length
-                ? termRows.map(r => `
-                    <tr class="hover:bg-black/40 transition">
-                        <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${r.nr}</td>
-                        <td class="p-3 font-bold text-white">${r.title}</td>
-                        <td class="p-3 text-gray-300 whitespace-pre-line">${r.desc}</td>
-                    </tr>
-                `).join('')
-                : '<tr><td colspan="3" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>';
+            const toolbar = document.getElementById('stufe4-admin-toolbar');
+            if (isLevel4) {
+                toolbar.classList.remove('hidden');
+            } else {
+                toolbar.classList.add('hidden');
+            }
 
-            const levelRows = [...RSGB_DATA.straflevel]
-                .sort((a, b) => compareNumOrder(a.nr, b.nr))
-                .filter(r => matchesQuery(q, r.nr, r.title, r.desc));
-            document.getElementById('tbody-straflevel').innerHTML = levelRows.length
-                ? levelRows.map(r => `
-                    <tr class="hover:bg-black/40 transition">
-                        <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${r.nr}</td>
-                        <td class="p-3 font-bold text-white">${r.title}</td>
-                        <td class="p-3 text-gray-300">${r.desc}</td>
-                    </tr>
-                `).join('')
-                : '<tr><td colspan="3" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>';
+            const targetSelect = document.getElementById('sec-target-block');
+            targetSelect.innerHTML = rsgbBlocks
+                .map(b => `<option value="${b.id}">${b.title}</option>`)
+                .join('');
 
-            const rechteRows = [...RSGB_DATA.rechte_pflichten]
-                .sort((a, b) => compareNumOrder(a.nr, b.nr))
-                .filter(r => matchesQuery(q, r.nr, r.title, r.desc));
-            document.getElementById('tbody-rechte').innerHTML = rechteRows.length
-                ? rechteRows.map(r => `
-                    <tr class="hover:bg-black/40 transition">
-                        <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${r.nr}</td>
-                        <td class="p-3 font-bold text-white">${r.title}</td>
-                        <td class="p-3 text-gray-300">${r.desc}</td>
-                    </tr>
-                `).join('')
-                : '<tr><td colspan="3" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>';
+            const orderList = document.getElementById('block-order-list');
+            orderList.innerHTML = rsgbBlocks
+                .map((b, idx) => `
+                    <div class="flex items-center justify-between bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-xs">
+                        <span class="font-mono text-white truncate pr-2">${idx + 1}. ${b.title}</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="moveBlock('${b.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded bg-black/70 border border-republicBorder text-gray-200 disabled:opacity-30 hover:border-shockRed">↑</button>
+                            <button type="button" onclick="moveBlock('${b.id}', 1)" ${idx === rsgbBlocks.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded bg-black/70 border border-republicBorder text-gray-200 disabled:opacity-30 hover:border-shockRed">↓</button>
+                        </div>
+                    </div>
+                `)
+                .join('');
 
-            const ermRows = [...RSGB_DATA.ermaechtigungen]
-                .sort((a, b) => compareNumOrder(a.nr, b.nr))
-                .filter(r => matchesQuery(q, r.nr, r.title, r.desc));
-            document.getElementById('tbody-ermaechtigungen').innerHTML = ermRows.length
-                ? ermRows.map(r => `
-                    <tr class="hover:bg-black/40 transition">
-                        <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${r.nr}</td>
-                        <td class="p-3 font-bold text-white">${r.title}</td>
-                        <td class="p-3 text-gray-300">${r.desc}</td>
-                    </tr>
-                `).join('')
-                : '<tr><td colspan="3" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>';
+            const navLinks = document.getElementById('quick-nav-links');
+            navLinks.innerHTML = rsgbBlocks
+                .map(b => `<a href="#${b.id}" class="px-3 py-1.5 rounded-lg bg-black/60 hover:bg-shockRed/30 border border-republicBorder text-xs font-orbitron font-bold text-gray-200 transition">${b.title}</a>`)
+                .join('');
 
-            const strafRows = [...RSGB_DATA.straftaten]
-                .sort((a, b) => compareNumOrder(a.nr, b.nr))
-                .filter(r => matchesQuery(q, r.nr, r.section, r.title, r.desc, r.mil, r.civ));
-            document.getElementById('tbody-straftaten').innerHTML = strafRows.length
-                ? strafRows.map(r => `
-                    <tr class="hover:bg-black/40 transition">
-                        <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${r.nr}</td>
-                        <td class="p-3 text-xs font-mono text-gray-400">${r.section}</td>
-                        <td class="p-3 font-bold text-white">${r.title}</td>
-                        <td class="p-3 text-gray-300">${r.desc}</td>
-                        <td class="p-3 font-mono font-bold text-center text-white">${r.mil}</td>
-                        <td class="p-3 font-mono font-bold text-center text-white">${r.civ}</td>
-                    </tr>
-                `).join('')
-                : '<tr><td colspan="6" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>';
+            const container = document.getElementById('rsgb-blocks-container');
+            container.innerHTML = rsgbBlocks.map((block, bIdx) => {
+                const sortedEntries = [...block.entries]
+                    .sort((a, b) => compareNumOrder(a.nr, b.nr))
+                    .filter(e => matchesQuery(q, e.nr, e.section, e.title, e.desc, e.mil, e.civ));
+
+                const blockMoveButtons = isLevel4 ? `
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="moveBlock('${block.id}', -1)" ${bIdx === 0 ? 'disabled' : ''} title="Block nach oben" class="px-2.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-white disabled:opacity-30 hover:border-shockRed">↑ Block</button>
+                        <button type="button" onclick="moveBlock('${block.id}', 1)" ${bIdx === rsgbBlocks.length - 1 ? 'disabled' : ''} title="Block nach unten" class="px-2.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-white disabled:opacity-30 hover:border-shockRed">↓ Block</button>
+                    </div>
+                ` : '';
+
+                if (block.type === 'catalog') {
+                    const rowsHtml = sortedEntries.length
+                        ? sortedEntries.map((e, eIdx) => {
+                            const actionsCell = isLevel4 ? `
+                                <td class="p-3 whitespace-nowrap text-right">
+                                    <div class="inline-flex items-center gap-1">
+                                        <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', -1)" ${eIdx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt hoch">↑</button>
+                                        <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', 1)" ${eIdx === sortedEntries.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt runter">↓</button>
+                                        <button type="button" onclick="openEditEntryModal('${block.id}', '${e.id}')" class="px-2 py-1 rounded bg-shockRed/80 hover:bg-shockRed text-white text-xs font-orbitron font-bold">Bearbeiten</button>
+                                    </div>
+                                </td>
+                            ` : '';
+                            return `
+                                <tr class="hover:bg-black/40 transition">
+                                    <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${e.nr}</td>
+                                    <td class="p-3 text-xs font-mono text-gray-400">${e.section}</td>
+                                    <td class="p-3 font-bold text-white">${e.title}</td>
+                                    <td class="p-3 text-gray-300">${e.desc}</td>
+                                    <td class="p-3 font-mono font-bold text-center text-white">${e.mil}</td>
+                                    <td class="p-3 font-mono font-bold text-center text-white">${e.civ}</td>
+                                    ${actionsCell}
+                                </tr>
+                            `;
+                        }).join('')
+                        : `<tr><td colspan="${isLevel4 ? 7 : 6}" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>`;
+
+                    return `
+                        <section id="${block.id}" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-republicBorder pb-3">
+                                <h2 class="font-orbitron font-bold text-2xl text-white uppercase">${block.title}</h2>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xs font-mono text-gray-400">Sortiert: kleinste Nummer zuerst</span>
+                                    ${blockMoveButtons}
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
+                                            <th class="p-3 w-28">Paragraph</th>
+                                            <th class="p-3 w-52">Abschnitt</th>
+                                            <th class="p-3 w-56">Straftat</th>
+                                            <th class="p-3">Beschreibung</th>
+                                            <th class="p-3 w-24 text-center">Militär</th>
+                                            <th class="p-3 w-24 text-center">Zivil</th>
+                                            ${isLevel4 ? '<th class="p-3 w-36 text-right">Aktionen</th>' : ''}
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-republicBorder text-sm text-gray-200">${rowsHtml}</tbody>
+                                </table>
+                            </div>
+                        </section>
+                    `;
+                } else {
+                    const rowsHtml = sortedEntries.length
+                        ? sortedEntries.map((e, eIdx) => {
+                            const actionsCell = isLevel4 ? `
+                                <td class="p-3 whitespace-nowrap text-right">
+                                    <div class="inline-flex items-center gap-1">
+                                        <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', -1)" ${eIdx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt hoch">↑</button>
+                                        <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', 1)" ${eIdx === sortedEntries.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt runter">↓</button>
+                                        <button type="button" onclick="openEditEntryModal('${block.id}', '${e.id}')" class="px-2 py-1 rounded bg-shockRed/80 hover:bg-shockRed text-white text-xs font-orbitron font-bold">Bearbeiten</button>
+                                    </div>
+                                </td>
+                            ` : '';
+                            return `
+                                <tr class="hover:bg-black/40 transition">
+                                    <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${e.nr}</td>
+                                    <td class="p-3 font-bold text-white">${e.title}</td>
+                                    <td class="p-3 text-gray-300 whitespace-pre-line">${e.desc}</td>
+                                    ${actionsCell}
+                                </tr>
+                            `;
+                        }).join('')
+                        : `<tr><td colspan="${isLevel4 ? 4 : 3}" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>`;
+
+                    return `
+                        <section id="${block.id}" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-republicBorder pb-3">
+                                <h2 class="font-orbitron font-bold text-2xl text-white uppercase">${block.title}</h2>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xs font-mono text-gray-400">Sortiert: kleinste Nummer zuerst</span>
+                                    ${blockMoveButtons}
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
+                                            <th class="p-3 w-28">Nr. / §</th>
+                                            <th class="p-3 w-64">Bezeichnung</th>
+                                            <th class="p-3">Beschreibung</th>
+                                            ${isLevel4 ? '<th class="p-3 w-36 text-right">Aktionen</th>' : ''}
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-republicBorder text-sm text-gray-200">${rowsHtml}</tbody>
+                                </table>
+                            </div>
+                        </section>
+                    `;
+                }
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
         }
 
         function initRsgbPage() {
+            rsgbBlocks = loadBlocks();
             const state = getSessionState();
             const badge = document.getElementById('rsgb-mode-badge');
             const subtitle = document.getElementById('rsgb-session-subtitle');
@@ -1138,24 +1758,30 @@
             const bannerDesc = document.getElementById('rsgb-banner-desc');
             const actions = document.getElementById('rsgb-auth-actions');
 
-            if (state.isNormalMode) {
-                badge.textContent = 'Normalansicht (ST Angemeldet)';
+            if (state.isLevel4) {
+                badge.textContent = 'Stufe 4 — Vollzugriff (Bearbeiten & Verschieben)';
+                badge.className = 'px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold uppercase border bg-red-950/70 border-shockRed text-red-300';
+                subtitle.textContent = `Angemeldet als ${state.klonId} (Stufe 4)`;
+                bannerTitle.textContent = 'Stufe-4-Bearbeitungsmodus aktiv';
+                bannerDesc.textContent = 'Du kannst alle aktuellen Einträge bearbeiten, Abschnitte zu Blöcken hinzufügen, neue Blöcke anlegen sowie Blöcke und Abschnitte verschieben.';
+                actions.innerHTML = '';
+            } else if (state.isNormalMode) {
+                badge.textContent = `Normalansicht (Stufe ${state.level} — Nur Lesen)`;
                 badge.className = 'px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold uppercase border bg-emerald-950/60 border-emerald-500 text-emerald-300';
                 subtitle.textContent = `Angemeldet über ST-Portal als ${state.klonId} (Stufe ${state.level})`;
-                bannerTitle.textContent = 'Normalmodus aktiv — Original RSGB geladen';
-                bannerDesc.textContent = 'Das Republikanische Strafgesetzbuch ist vollständig eingetragen und nach Nummern (kleinste zuerst) sortiert.';
+                bannerTitle.textContent = 'Ansichtsmodus (Nur Lesen)';
+                bannerDesc.textContent = 'Das Bearbeiten von Einträgen, Hinzufügen von Blöcken/Abschnitten und Verschieben ist exklusiv für Stufe 4 freigeschaltet.';
                 actions.innerHTML = '';
             } else {
                 badge.textContent = 'Nur-Lese-Modus';
                 badge.className = 'px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold uppercase border bg-amber-950/60 border-amber-500 text-amber-300';
                 subtitle.textContent = 'Externer / nicht authentifizierter Aufruf';
                 bannerTitle.textContent = 'Nur-Lese-Modus aktiv';
-                bannerDesc.textContent = 'Das RSGB wird angezeigt. Für die reguläre ST-Sitzungsansicht öffne die Seite über das ST-Portal im angemeldeten Zustand.';
+                bannerDesc.textContent = 'Das RSGB wird angezeigt. Bearbeitungs- und Verschiebefunktionen stehen ausschließlich Stufe 4 zur Verfügung.';
                 actions.innerHTML = '<a href="index.html" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-3.5 py-2 rounded-lg text-xs uppercase transition">Im ST-Portal anmelden</a>';
             }
 
-            renderAllRsgbTables();
-            if (window.lucide) lucide.createIcons();
+            renderAllBlocks();
         }
 
         document.addEventListener('DOMContentLoaded', initRsgbPage);
