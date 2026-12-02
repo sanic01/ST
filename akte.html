@@ -158,12 +158,12 @@
         </div>
     </main>
 
-    <!-- Modal: Neuer Offener Fall / Direkte Inhaftierung -->
+    <!-- Modal: Neuer Offener Fall / Direkte Inhaftierung / Verwarnung -->
     <div id="create-case-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="max-w-lg w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
                 <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
-                    <i data-lucide="shield-alert" class="text-shockRed"></i> Fall / Inhaftierung Erstellen
+                    <i data-lucide="shield-alert" class="text-shockRed"></i> Fall / Eintrag Erstellen
                 </h3>
                 <button onclick="toggleModal('create-case-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
             </div>
@@ -174,16 +174,27 @@
                     <div id="name-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-republicPanel border border-shockRed/60 rounded-lg shadow-xl z-50 max-h-40 overflow-y-auto"></div>
                 </div>
 
-                <!-- Option: Direkt inhaftieren -->
-                <div class="bg-red-950/25 border border-shockRed/40 rounded-lg p-3">
-                    <label class="flex items-center gap-2.5 cursor-pointer select-none">
-                        <input type="checkbox" id="case-direct-arrest" onchange="toggleDirectArrestFields(this.checked)" class="w-4 h-4 accent-shockRed rounded cursor-pointer">
-                        <span class="font-orbitron text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                            <i data-lucide="lock" class="w-3.5 h-3.5 text-shockRed"></i> Direkt inhaftieren (ohne offenen Fall)
-                        </span>
+                <!-- Maßnahme / Eintragstyp -->
+                <div class="bg-black/50 border border-shockRed/40 rounded-lg p-3 space-y-3">
+                    <label class="block font-orbitron text-xs font-bold text-white uppercase tracking-wider">
+                        Eintrags- / Maßnahmenart
                     </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <label class="flex items-center gap-2 bg-black/70 border border-republicBorder has-[:checked]:border-shockRed has-[:checked]:bg-shockRed/20 rounded-lg p-2 cursor-pointer transition">
+                            <input type="radio" name="case-action-mode" id="mode-open-case" value="open_case" checked onchange="updateCreateModalMode()" class="accent-shockRed cursor-pointer">
+                            <span class="text-[11px] font-orbitron font-bold text-white">Offener Fall</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-black/70 border border-republicBorder has-[:checked]:border-shockRed has-[:checked]:bg-red-950/40 rounded-lg p-2 cursor-pointer transition">
+                            <input type="radio" name="case-action-mode" id="mode-direct-arrest" value="direct_arrest" onchange="updateCreateModalMode()" class="accent-shockRed cursor-pointer">
+                            <span class="text-[11px] font-orbitron font-bold text-red-300">Inhaftieren</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-black/70 border border-republicBorder has-[:checked]:border-amber-400 has-[:checked]:bg-amber-950/30 rounded-lg p-2 cursor-pointer transition">
+                            <input type="radio" name="case-action-mode" id="mode-warning" value="warning" onchange="updateCreateModalMode()" class="accent-amber-400 cursor-pointer">
+                            <span class="text-[11px] font-orbitron font-bold text-amber-300">Verwarnung</span>
+                        </label>
+                    </div>
                     
-                    <div id="direct-arrest-fields" class="hidden grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-shockRed/30">
+                    <div id="direct-arrest-fields" class="hidden grid grid-cols-2 gap-3 pt-2 border-t border-shockRed/30">
                         <div>
                             <label class="block font-orbitron text-[10px] text-gray-400 mb-1">Haftzeit (Minuten)</label>
                             <input type="number" id="case-arrest-duration" min="1" value="10" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-shockRed focus:outline-none">
@@ -192,6 +203,11 @@
                             <label class="block font-orbitron text-[10px] text-gray-400 mb-1">Zelle</label>
                             <input type="text" id="case-arrest-cell" value="Standard-Zelle" placeholder="z. B. Zelle 1" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-shockRed focus:outline-none">
                         </div>
+                    </div>
+
+                    <div id="warning-fields" class="hidden pt-2 border-t border-amber-500/30">
+                        <label class="block font-orbitron text-[10px] text-amber-300 mb-1">Verwarnungsstufe / Auflage (Optional)</label>
+                        <input type="text" id="case-warning-details" placeholder="z. B. Mündliche/Schriftliche Verwarnung, Platzverweis..." class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-amber-400 focus:outline-none">
                     </div>
                 </div>
                 
@@ -216,8 +232,8 @@
                 </div>
 
                 <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Straftat / Anschuldigung</label>
-                    <input type="text" id="case-crime" required placeholder="z. B. §12 Hochverrat / Sabotage am Reaktor" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Straftat / Verstoß / Anschuldigung</label>
+                    <input type="text" id="case-crime" required placeholder="z. B. §12 Hochverrat / Ruhestörung / Missachtung von Anweisungen" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
                 </div>
 
                 <div>
@@ -227,7 +243,7 @@
 
                 <div>
                     <label class="block font-orbitron text-xs text-gray-400 mb-1">Sachverhalt / Beschreibung</label>
-                    <textarea id="case-notes" rows="2" placeholder="Sichtungsort, Tathergang..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></textarea>
+                    <textarea id="case-notes" rows="2" placeholder="Sichtungsort, Tathergang, Begründung..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></textarea>
                 </div>
 
                 <!-- Optionaler Beweise-Bereich -->
@@ -474,11 +490,11 @@
                         </form>
                     </div>
 
-                    <!-- AKTEN / STRAFFÄLLE HISTORIE -->
+                    <!-- AKTEN / STRAFFÄLLE & VERWARNUNGEN HISTORIE -->
                     <div>
                         <div class="flex justify-between items-center mb-2">
                             <h4 class="font-orbitron font-bold text-sm text-gray-300 flex items-center gap-2">
-                                <i data-lucide="file-text" class="w-4 h-4 text-shockRed"></i> Erfasste Straffälle & Haftvermerke
+                                <i data-lucide="file-text" class="w-4 h-4 text-shockRed"></i> Erfasste Straffälle, Verwarnungen & Haftvermerke
                             </h4>
                             <span id="person-modal-count" class="text-xs text-white font-bold">0 Einträge</span>
                         </div>
@@ -737,12 +753,10 @@
             ctx.fillStyle = '#05070A';
             ctx.fillRect(0, 0, size, size);
 
-            // Basis-Skalierung (Cover), damit das Bild bei 100% sauber den Rahmen füllt
             const baseScale = Math.max(size / editorSourceImg.width, size / editorSourceImg.height);
             const drawW = editorSourceImg.width * baseScale * avatarZoom;
             const drawH = editorSourceImg.height * baseScale * avatarZoom;
 
-            // Sliders sind relativ zur 160px Vorschau -> auf Canvas-Größe skalieren
             const visualRatio = size / 112;
             const drawX = (size - drawW) / 2 + (avatarOffsetX * visualRatio);
             const drawY = (size - drawH) / 2 + (avatarOffsetY * visualRatio);
@@ -912,30 +926,46 @@
             }
         };
 
-        window.openCreateModal = function() {
-            resetEvidenceInputs();
-            const directCheckbox = document.getElementById('case-direct-arrest');
-            if (directCheckbox) {
-                directCheckbox.checked = (activeTab === 'open');
-                toggleDirectArrestFields(directCheckbox.checked);
-            }
-            toggleModal('create-case-modal', true);
-        };
+        function getSelectedActionMode() {
+            const selected = document.querySelector('input[name="case-action-mode"]:checked');
+            return selected ? selected.value : 'open_case';
+        }
 
-        window.toggleDirectArrestFields = function(isDirect) {
+        window.updateCreateModalMode = function() {
+            const mode = getSelectedActionMode();
             const arrestFields = document.getElementById('direct-arrest-fields');
+            const warningFields = document.getElementById('warning-fields');
             const metaFields = document.getElementById('open-case-meta-fields');
             const submitBtn = document.getElementById('case-submit-btn');
 
-            if (isDirect) {
+            arrestFields.classList.add('hidden');
+            warningFields.classList.add('hidden');
+            metaFields.classList.add('hidden');
+
+            if (mode === 'direct_arrest') {
                 arrestFields.classList.remove('hidden');
-                metaFields.classList.add('hidden');
                 submitBtn.innerText = 'Direkt Inhaftieren';
+            } else if (mode === 'warning') {
+                warningFields.classList.remove('hidden');
+                submitBtn.innerText = 'Verwarnung Speichern';
             } else {
-                arrestFields.classList.add('hidden');
                 metaFields.classList.remove('hidden');
                 submitBtn.innerText = 'Fall Anlegen';
             }
+        };
+
+        window.openCreateModal = function() {
+            resetEvidenceInputs();
+            const warningDetails = document.getElementById('case-warning-details');
+            if (warningDetails) warningDetails.value = '';
+
+            if (activeTab === 'open') {
+                document.getElementById('mode-direct-arrest').checked = true;
+            } else {
+                document.getElementById('mode-open-case').checked = true;
+            }
+            updateCreateModalMode();
+            toggleModal('create-case-modal', true);
         };
 
         function getAllKnownNames() {
@@ -1122,11 +1152,16 @@
                 personNames.forEach(name => {
                     const entries = personGroups[name];
                     const isInhaftiert = entries.some(e => e.status === 'INHAFTIERT');
+                    const warningCount = entries.filter(e => e.status === 'VERWARNT').length;
                     const lastEntry = entries.length > 0 ? entries[entries.length - 1] : null;
                     const profile = cachedProfiles[name] || {};
 
                     let statusBadge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-400 border-emerald-400/40 bg-emerald-950/30">FREI / ARCHIV</span>`;
-                    if (isInhaftiert) statusBadge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-red-400 border-red-400/40 bg-red-950/30">INHAFTIERT</span>`;
+                    if (isInhaftiert) {
+                        statusBadge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-red-400 border-red-400/40 bg-red-950/30">INHAFTIERT</span>`;
+                    } else if (warningCount > 0) {
+                        statusBadge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-amber-300 border-amber-400/40 bg-amber-950/30">VERWARNT (${warningCount})</span>`;
+                    }
 
                     const card = document.createElement('div');
                     card.className = 'bg-black/60 border border-republicBorder hover:border-shockRed/60 rounded-xl p-5 flex flex-col justify-between transition-all duration-300 hover:shadow-[0_0_15px_rgba(230,28,28,0.2)] cursor-pointer group relative';
@@ -1146,7 +1181,7 @@
                             </div>
                             <div class="space-y-1.5 text-xs font-mono text-gray-300">
                                 <p><span class="text-gray-500">Spezies:</span> ${profile.species || 'Unbekannt'} | <span class="text-gray-500">Gefahr:</span> <span class="text-shockRedBright font-bold">${profile.danger || 'Gering'}</span></p>
-                                <p class="text-gray-400"><i data-lucide="file-text" class="w-3.5 h-3.5 inline mr-1 text-shockRed"></i> Erfasste Fälle: <strong class="text-white">${entries.length}</strong></p>
+                                <p class="text-gray-400"><i data-lucide="file-text" class="w-3.5 h-3.5 inline mr-1 text-shockRed"></i> Erfasste Einträge: <strong class="text-white">${entries.length}</strong>${warningCount > 0 ? ` <span class="text-amber-300">(${warningCount} Verwarnung${warningCount > 1 ? 'en' : ''})</span>` : ''}</p>
                                 ${lastEntry ? `<p class="truncate"><span class="text-gray-500">Letzter Vermerk:</span> ${lastEntry.reason || 'Keine Angabe'}</p>` : ''}
                             </div>
                         </div>
@@ -1230,7 +1265,8 @@
             renderPersonProfileData(personName);
 
             const entries = cachedAkten.filter(a => (a.target || '').trim().toLowerCase() === personName.trim().toLowerCase());
-            document.getElementById('person-modal-count').innerText = `${entries.length} Fälle / Vermerke`;
+            const warningCount = entries.filter(e => e.status === 'VERWARNT').length;
+            document.getElementById('person-modal-count').innerText = `${entries.length} Einträge (${warningCount} Verwarnungen)`;
 
             const isInhaftiert = entries.some(e => e.status === 'INHAFTIERT');
             const statusEl = document.getElementById('person-modal-status');
@@ -1238,6 +1274,9 @@
             if (isInhaftiert) {
                 statusEl.innerText = 'INHAFTIERT';
                 statusEl.className = 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-red-400 border-red-400/40 bg-red-950/30';
+            } else if (warningCount > 0) {
+                statusEl.innerText = `IN FREIHEIT • VERWARNT (${warningCount})`;
+                statusEl.className = 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-amber-300 border-amber-400/40 bg-amber-950/30';
             } else {
                 statusEl.innerText = 'IN FREIHEIT';
                 statusEl.className = 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-emerald-400 border-emerald-400/40 bg-emerald-950/30';
@@ -1248,7 +1287,7 @@
             const canDelete = level >= 3;
 
             if (entries.length === 0) {
-                container.innerHTML = `<p class="text-xs text-gray-500 italic p-3 text-center border border-republicBorder/30 rounded-lg">Keine registrierten Straftaten oder Vorfälle vorhanden.</p>`;
+                container.innerHTML = `<p class="text-xs text-gray-500 italic p-3 text-center border border-republicBorder/30 rounded-lg">Keine registrierten Straftaten, Verwarnungen oder Vorfälle vorhanden.</p>`;
             } else {
                 entries.forEach((e, idx) => {
                     const entryBox = document.createElement('div');
@@ -1256,14 +1295,15 @@
 
                     let badgeStyle = 'text-gray-400 border-gray-600 bg-gray-900/40';
                     if (e.status === 'INHAFTIERT') badgeStyle = 'text-red-400 border-red-500/40 bg-red-950/30';
-                    else if (e.status === 'FALL AUFGEHOBEN') badgeStyle = 'text-amber-400 border-amber-500/40 bg-amber-950/30';
+                    else if (e.status === 'VERWARNT') badgeStyle = 'text-amber-300 border-amber-400/50 bg-amber-950/35';
+                    else if (e.status === 'FALL AUFGEHOBEN') badgeStyle = 'text-sky-300 border-sky-500/40 bg-sky-950/30';
                     else if (e.status === 'ENTLASSEN') badgeStyle = 'text-emerald-400 border-emerald-500/40 bg-emerald-950/30';
 
                     const hasEvidence = Boolean(e.evidenceText || e.evidenceImage);
 
                     entryBox.innerHTML = `
                         <div class="flex justify-between items-start border-b border-republicBorder/40 pb-2">
-                            <span class="text-xs font-orbitron text-shockRed font-bold">Fall #${entries.length - idx}</span>
+                            <span class="text-xs font-orbitron text-shockRed font-bold">Eintrag #${entries.length - idx}</span>
                             <div class="flex items-center gap-2">
                                 <span class="text-[9px] font-mono border px-1.5 py-0.5 rounded ${badgeStyle}">${e.status}</span>
                                 ${canDelete ? `<button onclick="deleteAkte('${e.id}')" class="text-red-400 hover:text-red-300 p-0.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
@@ -1272,7 +1312,7 @@
                         <div class="text-xs font-mono space-y-1">
                             <p><span class="text-gray-500">Vorfall / Straftat:</span> <strong class="text-white">${e.reason}</strong></p>
                             ${e.witnesses ? `<p><span class="text-gray-500">Zeugen:</span> ${e.witnesses}</p>` : ''}
-                            ${e.penalty ? `<p><span class="text-gray-500">Strafe / Ausgang:</span> ${e.penalty}</p>` : ''}
+                            ${e.penalty ? `<p><span class="text-gray-500">Maßnahme / Ausgang:</span> <span class="${e.status === 'VERWARNT' ? 'text-amber-300 font-bold' : 'text-gray-200'}">${e.penalty}</span></p>` : ''}
                             ${e.notes ? `<p class="text-gray-300 italic bg-black/40 p-2 rounded mt-1 border border-republicBorder/30 break-words whitespace-pre-wrap font-mono">"${e.notes}"</p>` : ''}
                             ${hasEvidence ? `
                                 <div class="mt-2 bg-black/60 border border-shockRed/35 rounded-lg p-2.5 space-y-2">
@@ -1328,15 +1368,18 @@
 
             let casesHtml = '';
             if (entries.length === 0) {
-                casesHtml = `<div style="padding: 12px; border: 1px dashed #333; text-align: center; color: #888;">Keine registrierten Straffälle in der Datenbank vorhanden.</div>`;
+                casesHtml = `<div style="padding: 12px; border: 1px dashed #333; text-align: center; color: #888;">Keine registrierten Straffälle oder Verwarnungen in der Datenbank vorhanden.</div>`;
             } else {
                 entries.forEach((e, idx) => {
                     const hasEvidence = Boolean(e.evidenceText || e.evidenceImage);
+                    const isWarning = e.status === 'VERWARNT';
+                    const statusBadgeColor = isWarning ? '#FBBF24' : '#FF4D4D';
+                    const statusBadgeBg = isWarning ? '#2A1F04' : '#2A0808';
                     casesHtml += `
-                        <div style="margin-bottom: 15px; border: 1px solid #E61C1C; background: #141822; padding: 12px; border-radius: 4px; page-break-inside: avoid; box-sizing: border-box;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E61C1C; padding-bottom: 5px; margin-bottom: 8px;">
-                                <strong style="color: #E61C1C; font-size: 13px;">FALL #${entries.length - idx} — VERMERK</strong>
-                                <span style="background: #2A0808; color: #FF4D4D; padding: 2px 6px; border-radius: 3px; font-size: 10px; border: 1px solid #E61C1C;">STATUS: ${e.status || 'ERFASST'}</span>
+                        <div style="margin-bottom: 15px; border: 1px solid ${isWarning ? '#FBBF24' : '#E61C1C'}; background: #141822; padding: 12px; border-radius: 4px; page-break-inside: avoid; box-sizing: border-box;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ${isWarning ? '#FBBF24' : '#E61C1C'}; padding-bottom: 5px; margin-bottom: 8px;">
+                                <strong style="color: ${isWarning ? '#FBBF24' : '#E61C1C'}; font-size: 13px;">EINTRAG #${entries.length - idx} — ${isWarning ? 'VERWARNUNG' : 'VERMERK'}</strong>
+                                <span style="background: ${statusBadgeBg}; color: ${statusBadgeColor}; padding: 2px 6px; border-radius: 3px; font-size: 10px; border: 1px solid ${isWarning ? '#FBBF24' : '#E61C1C'};">STATUS: ${e.status || 'ERFASST'}</span>
                             </div>
                             <table style="width: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed;">
                                 <tr>
@@ -1350,7 +1393,7 @@
                                 </tr>` : ''}
                                 ${e.penalty ? `
                                 <tr>
-                                    <td style="color: #888; padding: 3px 0; vertical-align: top;">Strafmaß/Ausgang:</td>
+                                    <td style="color: #888; padding: 3px 0; vertical-align: top;">Maßnahme/Ausgang:</td>
                                     <td style="color: #FFD700; padding: 3px 0; word-break: break-word; white-space: pre-wrap;">${e.penalty}</td>
                                 </tr>` : ''}
                                 ${e.notes ? `
@@ -1446,7 +1489,7 @@
                     <!-- HISTORIE PROTOKOLLE -->
                     <div style="margin-bottom: 10px;">
                         <h3 style="color: #E61C1C; font-size: 14px; margin: 0 0 10px 0; border-bottom: 1px solid #222; padding-bottom: 5px; font-family: sans-serif; text-transform: uppercase;">
-                            2. ERFASSTE STRAFFÄLLE & HAFTVERMERKE (${entries.length})
+                            2. ERFASSTE STRAFFÄLLE, VERWARNUNGEN & HAFTVERMERKE (${entries.length})
                         </h3>
                         ${casesHtml}
                     </div>
@@ -1626,6 +1669,7 @@
             const canEdit = currentUserData && Number(currentUserData.level || 0) >= 1;
             btnArea.innerHTML = canEdit ? `
                 <button onclick="closeCaseAndArrest('${c.id}')" class="w-full py-1.5 bg-red-600/30 hover:bg-red-600/60 border border-red-500 text-red-200 rounded font-orbitron text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Festnehmen & Inhaftieren</button>
+                <button onclick="closeCaseWithWarning('${c.id}')" class="w-full py-1.5 bg-amber-500/20 hover:bg-amber-500/40 border border-amber-400/60 text-amber-200 rounded font-orbitron text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Verwarnung Erteilen</button>
                 <button onclick="closeCaseOnly('${c.id}')" class="w-full py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs flex items-center justify-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Fall Abschließen</button>
             ` : '';
 
@@ -1682,7 +1726,7 @@
         window.handleCreateCase = async function(e) {
             e.preventDefault();
             const target = document.getElementById('case-target').value.trim();
-            const isDirectArrest = document.getElementById('case-direct-arrest').checked;
+            const actionMode = getSelectedActionMode();
             const crime = document.getElementById('case-crime').value.trim();
             const witnesses = document.getElementById('case-witnesses').value.trim();
             const notes = document.getElementById('case-notes').value.trim();
@@ -1693,7 +1737,7 @@
             const timestamp = new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute:'2-digit'});
 
             try {
-                if (isDirectArrest) {
+                if (actionMode === 'direct_arrest') {
                     const durationMin = parseInt(document.getElementById('case-arrest-duration').value) || 10;
                     const cell = document.getElementById('case-arrest-cell').value.trim() || 'Standard-Zelle';
                     const releaseTime = new Date().getTime() + (durationMin * 60 * 1000);
@@ -1718,8 +1762,31 @@
                     toggleModal('create-case-modal', false);
                     e.target.reset();
                     resetEvidenceInputs();
-                    toggleDirectArrestFields(false);
+                    updateCreateModalMode();
                     showToast(`${target} wurde direkt inhaftiert!`);
+                } else if (actionMode === 'warning') {
+                    const warningDetails = (document.getElementById('case-warning-details').value || '').trim();
+                    const penaltyText = warningDetails ? `Verwarnung (${warningDetails})` : 'Verwarnung erteilt';
+
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
+                        target,
+                        reason: crime,
+                        witnesses,
+                        penalty: penaltyText,
+                        status: 'VERWARNT',
+                        notes,
+                        evidenceText,
+                        evidenceImage,
+                        author,
+                        timestamp
+                    });
+
+                    document.getElementById('name-suggestions').classList.add('hidden');
+                    toggleModal('create-case-modal', false);
+                    e.target.reset();
+                    resetEvidenceInputs();
+                    updateCreateModalMode();
+                    showToast(`Verwarnung für ${target} in der Akte gespeichert!`);
                 } else {
                     const type = document.getElementById('case-type').value;
                     const level = parseInt(document.getElementById('case-level').value);
@@ -1744,6 +1811,7 @@
                     toggleModal('create-case-modal', false);
                     e.target.reset();
                     resetEvidenceInputs();
+                    updateCreateModalMode();
                     showToast("Offener Fall erfolgreich angelegt!");
                 }
             } catch (err) {
@@ -1791,6 +1859,51 @@
                 showToast("Subjekt inhaftiert & Fall abgeschlossen!");
             } catch (err) {
                 console.error("Fehler beim Überführen:", err);
+            }
+        };
+
+        window.closeCaseWithWarning = async function(caseId) {
+            const c = cachedCases.find(item => item.id === caseId);
+            if (!c) return;
+
+            const warningNote = prompt("Fall mit Verwarnung abschließen.\nOptional: Vermerk / Auflage angeben (oder leer lassen):", "");
+            if (warningNote === null) return;
+
+            try {
+                let caseDescription = c.initialNotes || '';
+                if (!caseDescription && Array.isArray(c.comments) && c.comments.length > 0) {
+                    caseDescription = c.comments[0].text.replace(/^Erstnotiz:\s*/i, '');
+                }
+
+                const trimmedWarning = warningNote.trim();
+                let finalNotes = caseDescription;
+                if (trimmedWarning) {
+                    finalNotes = finalNotes
+                        ? `${finalNotes}\n\n[Verwarnung]: ${trimmedWarning}`
+                        : `[Verwarnung]: ${trimmedWarning}`;
+                }
+
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
+                    target: c.target,
+                    reason: c.crime,
+                    witnesses: c.witnesses || '',
+                    penalty: trimmedWarning ? `Verwarnung (${trimmedWarning})` : 'Verwarnung erteilt',
+                    status: 'VERWARNT',
+                    notes: finalNotes,
+                    evidenceText: c.evidenceText || '',
+                    evidenceImage: c.evidenceImage || '',
+                    author: currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Officer',
+                    timestamp: new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute:'2-digit'})
+                });
+
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'open_cases', caseId), {
+                    status: 'ABGESCHLOSSEN'
+                });
+
+                toggleModal('case-detail-modal', false);
+                showToast("Verwarnung erteilt & in Personenakte gespeichert!");
+            } catch (err) {
+                console.error("Fehler beim Erteilen der Verwarnung:", err);
             }
         };
 
