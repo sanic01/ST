@@ -365,7 +365,12 @@
                 snap.forEach(d => cachedSubmissions.push({ id: d.id, ...d.data() }));
                 if (activeTab === 'results') renderCurrentView();
                 if (activeResultSubId && !document.getElementById('result-detail-modal').classList.contains('hidden')) {
-                    openResultDetails(activeResultSubId);
+                    const stillExists = cachedSubmissions.some(s => s.id === activeResultSubId);
+                    if (stillExists) openResultDetails(activeResultSubId);
+                    else {
+                        activeResultSubId = null;
+                        toggleModal('result-detail-modal', false);
+                    }
                 }
             });
         }
@@ -429,13 +434,15 @@
             const query = (document.getElementById('tests-search-input').value || '').toLowerCase();
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
 
-            const filtered = cachedTests.filter(t =>
-                (t.title && t.title.toLowerCase().includes(query)) ||
-                (t.description && t.description.toLowerCase().includes(query))
-            );
+            const filtered = cachedTests.filter(t => {
+                // Nutzer unter Stufe 2 sehen ausschließlich freigegebene Tests
+                if (level < 2 && !t.approved) return false;
+                return (t.title && t.title.toLowerCase().includes(query)) ||
+                    (t.description && t.description.toLowerCase().includes(query));
+            });
 
             if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Derzeit sind keine Tests hinterlegt.</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">${level < 2 ? 'Derzeit sind keine freigegebenen Tests verfügbar.' : 'Derzeit sind keine Tests hinterlegt.'}</p>`;
                 return;
             }
 
@@ -508,6 +515,7 @@
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 2) return;
 
+            const canDeleteLevel4 = level >= 4;
             const container = document.getElementById('tests-main-container');
             container.innerHTML = '';
             const query = (document.getElementById('tests-search-input').value || '').toLowerCase();
@@ -555,7 +563,14 @@
                                 <i data-lucide="folder" class="w-6 h-6 text-shockRed shrink-0 group-hover:scale-110 transition-transform"></i>
                                 <h3 class="font-orbitron font-bold text-white text-lg truncate">${name}</h3>
                             </div>
-                            ${statusBadge}
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${statusBadge}
+                                ${canDeleteLevel4 ? `
+                                    <button type="button" onclick="event.stopPropagation(); deleteParticipantFolder('${encodeURIComponent(name)}')" title="Ordner & alle Tests löschen (Stufe 4)" class="p-1.5 bg-red-950/40 hover:bg-red-900/70 border border-red-500/40 text-red-400 rounded transition">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
                         </div>
                         <div class="text-xs font-mono text-gray-300 bg-black/40 p-2.5 rounded border border-republicBorder/40 space-y-1">
                             <p><span class="text-gray-500">Abgegebene Tests:</span> <strong class="text-white">${totalTests}</strong></p>
@@ -577,6 +592,7 @@
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 2) return;
 
+            const canDeleteLevel4 = level >= 4;
             const container = document.getElementById('tests-main-container');
             container.innerHTML = '';
             const query = (document.getElementById('tests-search-input').value || '').toLowerCase();
@@ -613,7 +629,14 @@
                     <div>
                         <div class="flex justify-between items-start gap-2 mb-2">
                             <h3 class="font-orbitron font-bold text-white text-base truncate">${sub.testTitle || 'Test'}</h3>
-                            ${badge}
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${badge}
+                                ${canDeleteLevel4 ? `
+                                    <button type="button" onclick="event.stopPropagation(); deleteSubmission('${sub.id}')" title="Testabgabe löschen (Stufe 4)" class="p-1.5 bg-red-950/40 hover:bg-red-900/70 border border-red-500/40 text-red-400 rounded transition">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
                         </div>
                         <div class="text-xs font-mono text-gray-300 bg-black/40 p-2.5 rounded border border-republicBorder/40 space-y-1">
                             <p><span class="text-gray-500">Ergebnis:</span> <strong class="text-white">${sub.scorePercent ?? 0}%</strong> (${sub.earnedPoints ?? 0} / ${sub.maxPoints ?? 0} Pkt.)</p>
@@ -629,6 +652,50 @@
 
             if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         }
+
+        // Einzelne Testabgabe löschen (Nur Stufe 4)
+        window.deleteSubmission = async function(subId) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 4) {
+                showToast("Zugriff verweigert: Löschen in der Auswertung ist nur für Stufe 4 erlaubt!");
+                return;
+            }
+            if (!confirm("Diese Testabgabe endgültig löschen?")) return;
+
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_test_submissions', subId));
+                showToast("Testabgabe gelöscht!");
+            } catch (err) {
+                console.error("Fehler beim Löschen der Testabgabe:", err);
+                showToast("Fehler beim Löschen!");
+            }
+        };
+
+        // Ganzen Teilnehmer-Ordner inkl. aller Abgaben löschen (Nur Stufe 4)
+        window.deleteParticipantFolder = async function(encodedName) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 4) {
+                showToast("Zugriff verweigert: Ordner löschen ist nur für Stufe 4 erlaubt!");
+                return;
+            }
+
+            const participantName = decodeURIComponent(encodedName);
+            const matchingSubs = cachedSubmissions.filter(s => ((s.participant || 'Unbekannt').trim() || 'Unbekannt') === participantName);
+            if (!confirm(`Ordner von "${participantName}" inklusive ${matchingSubs.length} Testabgabe(n) endgültig löschen?`)) return;
+
+            try {
+                await Promise.all(
+                    matchingSubs.map(s => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_test_submissions', s.id)))
+                );
+                if (selectedParticipantFolder === participantName) {
+                    selectedParticipantFolder = null;
+                }
+                showToast(`Ordner von "${participantName}" gelöscht!`);
+            } catch (err) {
+                console.error("Fehler beim Löschen des Ordners:", err);
+                showToast("Fehler beim Löschen des Ordners!");
+            }
+        };
 
         // Builder & Editor (Ab Stufe 3)
         window.openTestEditorModal = function(testId = null) {
