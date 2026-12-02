@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klon Guard - Republikanisches Strafgesetzbuch (RSGB)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        shockRed: '#E61C1C',
+                        shockRedBright: '#FF2A2A',
+                        shockRedDark: '#6A0505',
+                        republicDark: '#080A0E',
+                        republicPanel: '#0F131C',
+                        republicBorder: '#232A3B',
+                        republicText: '#C8D1E0'
+                    },
+                    fontFamily: {
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        rajdhani: ['Rajdhani', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080A0E;
+            color: #C8D1E0;
+            font-family: 'Rajdhani', sans-serif;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(230, 28, 28, 0.22), transparent 60%),
+                radial-gradient(circle at 10% 90%, rgba(230, 28, 28, 0.08), transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .red-glow {
+            box-shadow: 0 0 25px rgba(230, 28, 28, 0.6), 0 0 5px rgba(255, 42, 42, 0.8);
+        }
+
+        .red-border-glow {
+            border-color: #E61C1C;
+            box-shadow: 0 0 20px rgba(230, 28, 28, 0.4);
+        }
+
+        .text-red-glow {
+            text-shadow: 0 0 12px rgba(230, 28, 28, 0.9), 0 0 25px rgba(230, 28, 28, 0.5);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #080A0E;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E61C1C;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-shockRed selection:text-white">
+
+    <!-- Ladebildschirm -->
+    <div id="auth-loading-screen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
+        <div class="w-16 h-16 bg-shockRed rounded-xl flex items-center justify-center font-orbitron font-black text-white text-2xl animate-pulse mb-4 red-glow">
+            ST
+        </div>
+        <p class="font-orbitron text-sm text-white tracking-widest uppercase">Lade RSGB-Archiv...</p>
+        <p class="text-xs text-red-400 font-mono mt-2">Synchronisiere Strafgesetzbuch...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-republicPanel/90 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20 gap-3">
+                <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <a id="hq-back-link" href="index.html" class="flex items-center gap-2 bg-black/60 hover:bg-shockRed/30 border border-shockRed/40 px-3 py-2 rounded-lg text-xs font-orbitron font-bold text-white transition red-glow shrink-0">
+                        <i data-lucide="arrow-left" class="w-4 h-4 text-shockRed"></i> <span class="hidden sm:inline">Hauptquartier</span>
+                    </a>
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 bg-shockRed rounded-lg flex items-center justify-center font-orbitron font-black text-white text-xl shadow-lg red-glow border border-red-400 shrink-0">
+                            ST
+                        </div>
+                        <div class="min-w-0">
+                            <h1 class="font-orbitron font-bold text-sm sm:text-lg text-white tracking-wider uppercase truncate">
+                                Republikanisches Strafgesetzbuch
+                            </h1>
+                            <p class="text-[11px] sm:text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow truncate">
+                                RSGB • Klon Guard Rechtskodex
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button type="button" onclick="copyGuestLink()" class="flex items-center gap-2 bg-black/70 hover:bg-shockRed/25 border border-shockRed/60 px-3 py-2 rounded-lg text-xs font-orbitron font-bold text-white transition">
+                        <i data-lucide="link-2" class="w-4 h-4 text-emerald-400"></i>
+                        <span class="hidden md:inline">Gast-Link Kopieren</span>
+                    </button>
+
+                    <div id="user-status-pill" class="flex items-center gap-2.5 bg-black/60 border border-shockRed/40 px-3 py-1.5 rounded-lg red-glow">
+                        <div class="flex flex-col items-end min-w-0">
+                            <span id="user-display-name" class="font-orbitron font-bold text-xs sm:text-sm text-white truncate max-w-[120px]">GAST-LESER</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="user-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span id="user-display-level" class="text-[11px] sm:text-xs font-mono font-bold text-emerald-300">NUR LESEZUGRIFF</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Benachrichtigung -->
+    <div id="toast-notification" class="hidden fixed top-24 right-6 z-50 bg-republicPanel border-2 border-shockRed px-4 py-3 rounded-xl shadow-2xl red-glow flex items-center gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-shockRed"></i>
+        <span id="toast-message" class="text-xs font-mono text-white">Aktion erfolgreich.</span>
+    </div>
+
+    <!-- Hauptbereich -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-6">
+
+        <!-- Info-Banner für Gast-Link / Lesezugriff -->
+        <div id="access-mode-banner" class="bg-republicPanel/90 border border-republicBorder rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+            <div class="flex items-center gap-2.5">
+                <i id="access-mode-icon" data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span id="access-mode-text" class="text-gray-200">
+                    Öffentlicher Lese-Modus aktiv — das RSGB kann ohne Anmeldung eingesehen werden. Bearbeiten ist exklusiv <strong class="text-shockRedBright">Stufe 4</strong> vorbehalten.
+                </span>
+            </div>
+            <span id="access-badge" class="px-2.5 py-0.5 rounded border text-[11px] font-bold uppercase bg-emerald-950/40 border-emerald-500/40 text-emerald-300">
+                Lese-Modus
+            </span>
+        </div>
+
+        <!-- Hauptkarte des Gesetzbuchs -->
+        <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 red-border-glow space-y-6">
+
+            <!-- Toolbar: Abschnitts-Tabs + Stufe-4-Aktionen -->
+            <div class="flex flex-wrap justify-between items-start gap-4 pb-4 border-b border-republicBorder">
+                <div class="flex flex-wrap items-center gap-2" id="section-filter-buttons"></div>
+
+                <div id="stage4-actions" class="hidden flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openSectionModal(null)" class="px-3.5 py-2 bg-black/75 hover:bg-shockRed/25 border border-shockRed/60 text-white font-orbitron font-bold rounded-lg text-xs uppercase flex items-center gap-2 transition">
+                        <i data-lucide="folder-plus" class="w-4 h-4 text-shockRed"></i> + Abschnitt
+                    </button>
+                    <button type="button" onclick="openEntryModal(null)" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
+                        <i data-lucide="file-plus-2" class="w-4 h-4"></i> + Eintrag
+                    </button>
+                    <button type="button" onclick="resetDefaultCodex()" class="px-3 py-2 bg-black/60 hover:bg-red-950/50 border border-republicBorder text-gray-300 font-orbitron text-[11px] rounded-lg transition">
+                        Standard laden
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suchfeld & Schnellfilter -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="relative md:col-span-8">
+                    <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
+                    <input type="text" id="rsgb-search-input" oninput="renderCodex()" placeholder="Suche nach Paragraph (z. B. §8.5), Begriff, Straftat, Beschreibung oder Straflevel..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+                </div>
+                <div class="md:col-span-4 flex items-center gap-2">
+                    <select id="level-filter-select" onchange="renderCodex()" class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 px-3 text-white text-xs font-mono focus:outline-none">
+                        <option value="ALL">Alle Straflevel (Militär / Zivil)</option>
+                        <option value="1">Level 1</option>
+                        <option value="2">Level 2</option>
+                        <option value="3">Level 3</option>
+                        <option value="4">Level 4</option>
+                        <option value="5">Level 5</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Dynamischer Gesetzbuch-Inhalt -->
+            <div id="rsgb-codex-container" class="space-y-8">
+                <p class="text-sm text-gray-500 font-mono italic">Lade Gesetzbuch...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Abschnitt hinzufügen / bearbeiten (Nur Stufe 4) -->
+    <div id="section-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-lg w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow font-mono space-y-4">
+            <div class="flex justify-between items-center border-b border-republicBorder pb-3">
+                <h3 id="section-modal-title" class="font-orbitron font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="folder-plus" class="text-shockRed"></i> Neuer Abschnitt
+                </h3>
+                <button type="button" onclick="toggleModal('section-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveSection(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Nummer</label>
+                        <input type="text" id="section-number" required placeholder="z. B. 13" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Abschnittstitel</label>
+                        <input type="text" id="section-title" required placeholder="z. B. Cyber- & Funkvergehen" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Tabellen-Layout</label>
+                    <select id="section-layout" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none">
+                        <option value="offense">Straftaten-Tabelle (Paragraph / Straftat • Beschreibung • Militär • Zivil)</option>
+                        <option value="paragraph">Rechte / Ermächtigungen (Paragraph • Beschreibung)</option>
+                        <option value="term">Terminologie (Begriff • Beschreibung)</option>
+                        <option value="penalty">Strafmaß (Level der Straftat • Bestrafung)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Zusätzliche Hinweise (eine Zeile pro Punkt, optional)</label>
+                    <textarea id="section-notes" rows="3" placeholder="z. B. Bei Wiederholungstätern prüft ein LEO-Supervisor..." class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-xs focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-republicBorder">
+                    <button type="button" onclick="toggleModal('section-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Abschnitt Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Eintrag hinzufügen / bearbeiten (Nur Stufe 4) -->
+    <div id="entry-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
+            <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
+                <h3 id="entry-modal-title" class="font-orbitron font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="file-plus-2" class="text-shockRed"></i> Neuer RSGB-Eintrag
+                </h3>
+                <button type="button" onclick="toggleModal('entry-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveEntry(event)" class="overflow-y-auto pr-1 space-y-4 flex-grow">
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Ziel-Abschnitt</label>
+                    <select id="entry-section-select" onchange="syncEntryFormFields()" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none"></select>
+                </div>
+
+                <div id="entry-code-wrap">
+                    <label id="entry-code-label" class="block font-orbitron text-xs text-gray-400 mb-1">Paragraph / Kennung</label>
+                    <input type="text" id="entry-code" placeholder="z. B. §8.12 oder Begriff" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none">
+                </div>
+
+                <div id="entry-title-wrap">
+                    <label id="entry-title-label" class="block font-orbitron text-xs text-gray-400 mb-1">Straftat / Bezeichnung</label>
+                    <input type="text" id="entry-title" placeholder="z. B. Schwerer Landfriedensbruch" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none">
+                </div>
+
+                <div>
+                    <label id="entry-desc-label" class="block font-orbitron text-xs text-gray-400 mb-1">Beschreibung / Bestrafung</label>
+                    <textarea id="entry-desc" rows="3" required placeholder="Genaue Regelung oder Tatbestand beschreiben..." class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none"></textarea>
+                </div>
+
+                <div id="entry-levels-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Militär Straflevel</label>
+                        <select id="entry-military-level" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none">
+                            <option value="">— (Nicht anwendbar / leer)</option>
+                            <option value="1">Level 1</option>
+                            <option value="2">Level 2</option>
+                            <option value="3">Level 3</option>
+                            <option value="4">Level 4</option>
+                            <option value="5">Level 5</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Zivil Straflevel</label>
+                        <select id="entry-civil-level" class="w-full bg-black/75 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-sm focus:outline-none">
+                            <option value="">— (Nicht anwendbar / leer)</option>
+                            <option value="1">Level 1</option>
+                            <option value="2">Level 2</option>
+                            <option value="3">Level 3</option>
+                            <option value="4">Level 4</option>
+                            <option value="5">Level 5</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-4 border-t border-republicBorder">
+                    <button type="button" onclick="toggleModal('entry-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Eintrag Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-republicPanel border-t border-shockRed/30 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400">
+            <p class="font-orbitron text-gray-300">Klon Guard — Republikanisches Strafgesetzbuch (RSGB)</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAp3If3RjAzS4gG8sfKiwhnBgCOmXsGiEo",
+            authDomain: "klon-guard.firebaseapp.com",
+            projectId: "klon-guard",
+            storageBucket: "klon-guard.firebasestorage.app",
+            messagingSenderId: "8951878701",
+            appId: "1:8951878701:web:c0a44b5a0d98eca23514a4",
+            measurementId: "G-HJR08W0QGF"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
+        const CODEX_DOC_REF = doc(db, 'artifacts', appId, 'public', 'data', 'st_rsgb_codex', 'main');
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const isGuestLinkMode = ['1', 'true', 'guest', 'readonly', 'view'].includes((urlParams.get('guest') || urlParams.get('rsgb') || '').toLowerCase());
+
+        const DEFAULT_CODEX_SECTIONS = [
+            {
+                id: "sec-1",
+                number: "1",
+                title: "Terminologie",
+                layout: "term",
+                notes: [],
+                entries: [
+                    { id: "e-1-1", code: "Notfall", title: "", description: "Eine Situation mit drohender Gefahr für Leib, Leben, kritische Ausrüstung oder Infrastruktur, die nur von Notfalldiensten bewältigt werden sollte.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-2", code: "Notfalldienste", title: "", description: "Mitglieder des TEB, der Shock Troopers und des Republic Medical Corps, welche aktiv einem Notfall nachgehen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-3", code: "Law Enforcement Officer (LEO)", title: "", description: "Qualifizierte Mitglieder der Shocktrooper sowie LEOs, welche einer Straftat aktiv nachgehen, deren Verfolgung unterstützen oder als LEOS einen Straffall überprüfen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-4", code: "Law Enforcement Officer Supervisor (LEOS)", title: "", description: "Ein Klon der ST zur Unterstützung und Überwachung der LEO.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-5", code: "Außer Dienst", title: "", description: "Folgende Bedingungen müssen erfüllt sein, um als Außendienst zu gelten: • Muss von einem Offizier+ oder der Navy genehmigt werden • Es darf maximal nur eine DC 17 getragen werden • Rangabzeichen müssen abgelegt werden", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-6", code: "Private Gebiete", title: "", description: "Ein deutlich gekennzeichneter Bereich unter der Gerichtsbarkeit der Republik, über dessen Betreten eine Person oder Personengruppe außerhalb der Sicherheitslevel zu entscheiden hat.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-7", code: "Soldat", title: "", description: "Ein Soldat ist eine Person, welche der Republik angehört und einen Rang besitzt.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-8", code: "Zivilist", title: "", description: "Eine Person, welche kein Soldat ist.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-9", code: "Kriegsgefangene", title: "", description: "Nicht der Republik angehörende Person, die während eines Konfliktes festgenommen wurden.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-10", code: "Vertrauliche Information", title: "", description: "Informationen, die mit einer Freigabestufe klassifiziert wurden.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-11", code: "Militärisches Sperrgebiet", title: "", description: "Gebiete, die mit einem Sicherheitslevel versehen sind.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-12", code: "Kontrollposten", title: "", description: "Muss deutlich gekennzeichnet sein – auch an Übergängen von Sicherheitsleveln.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-13", code: "Anwalt", title: "", description: "Personen, die durch Prüfung (Navy/ST) ernannt wurden. Übernehmen Verteidigung von Nicht-Klonen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-14", code: "Genehmigungspflichtiger Bereich", title: "", description: "Bereich, dessen Nutzung Genehmigung erfordert (max. 2 Stunden, max. 2 Bereiche).", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-15", code: "Tribunal", title: "", description: "Eine Veranstaltung, in der die Strafe durch ein Gericht verhandelt wird.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-16", code: "Vertrag", title: "", description: "Einigung über Herbeiführung einer Rechtsfolge (mind. zwei Willenserklärungen).", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-17", code: "Luft Verkehrsfunk (LFF)", title: "", description: "Regelt Luftverkehr; Landeanfragen erfordern Ausweis/ID.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-18", code: "Befehle", title: "", description: "Handlungsanweisung eines Vorgesetzten; verfällt bei Aufhebung durch höheren Rang.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-1-19", code: "Grauzone", title: "", description: "Ein Sachverhalt, welcher durch bestehende Gesetze nicht eindeutig geregelt oder mehreren Regelungen zugeordnet werden kann.", militaryLevel: "", civilLevel: "" }
+                ]
+            },
+            {
+                id: "sec-2",
+                number: "2",
+                title: "Straflevel und Strafmaß",
+                layout: "penalty",
+                notes: [
+                    "Die insgesamte, aufsummierte Maximalstrafzeit für Gefangene je Straffall beträgt 20 Minuten.",
+                    "Das nachweisliche Planen, Versuchen oder das Anstiften eine Straftat zu begehen wird wie die Straftat selbst bestraft.",
+                    "Ein Tribunal kann bei einer Level 5 Straftat oder bei Unklarheiten / Grauzonen durch einen LEO einberufen werden."
+                ],
+                entries: [
+                    { id: "e-2-1", code: "Level 1", title: "", description: "Schriftliche Verwarnung - 5min", militaryLevel: "1", civilLevel: "1" },
+                    { id: "e-2-2", code: "Level 2", title: "", description: "Schriftliche Verwarnung - 10min", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-2-3", code: "Level 3", title: "", description: "Schriftliche Verwarnung - 15min", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-2-4", code: "Level 4", title: "", description: "10min - 20min", militaryLevel: "4", civilLevel: "4" },
+                    { id: "e-2-5", code: "Level 5", title: "", description: "15min - 20min", militaryLevel: "5", civilLevel: "5" }
+                ]
+            },
+            {
+                id: "sec-3",
+                number: "3",
+                title: "Rechte und Pflichten",
+                layout: "paragraph",
+                notes: [],
+                entries: [
+                    { id: "e-3-1", code: "§3.1 Rechtfertigende Notwehr", title: "", description: "Wer im Glauben einer gegenwärtigen, nicht anders abwendbaren Gefahr für Leben, Leib, Freiheit, Eigentum eine Tat begeht, um die Gefahr abzuwenden, handelt nicht rechtswidrig.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-2", code: "§3.2 Ungerechtfertigtes Handeln", title: "", description: "Einem LEO ist es gestattet, eine Person trotz Notwehr-Anspruch festzunehmen, sollte die Person aus Sicht des LEO ungerechtfertigt gehandelt haben.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-3", code: "§3.3 Festsetzung durch Nicht-LEO", title: "", description: "Personen können Straftäter an der Flucht hindern, bis LEO eintreffen. Gilt nur wenn eine Straftat vermutet oder beobachtet wurde und der Straftäter sich aktiv dem LEO entzieht.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-4", code: "§3.4 Recht auf Anwalt", title: "", description: "Jede Person (außer Klone) hat das Recht auf Strafverteidigung durch einen Anwalt. Zugang zum Gefängnis und privates Gespräch sind zu gewähren.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-5", code: "§3.5 Recht auf Verweigerung der Aussage", title: "", description: "Zivilisten dürfen Aussagen, die einen selbst oder den Mandanten belasten, verweigern. Militärangehörige müssen stets eine Aussage tätigen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-6", code: "§3.6 Recht auf Zeugen", title: "", description: "Jeder Angeklagte hat das Recht, Zeugen aufzurufen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-7", code: "§3.7 Rechte eines Angeklagten", title: "", description: "Ein Angeklagter muss über seine Rechte (Anwalt, Aussageverweigerung, Zeugen, Inkenntnisnahme, Supervisor) aufgeklärt werden.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-8", code: "§3.8 Verantwortlichkeit durch Besitz", title: "", description: "Besitz macht den Besitzer für die Sache (lebendig oder nicht) verantwortlich und haftbar.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-9", code: "§3.9 Recht auf Inkenntnisnahme", title: "", description: "Jeder Angeklagte hat das Recht, eine Person zu nennen, die über die Festnahme informiert wird.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-3-10", code: "§3.10 Recht auf Anklagepunkte", title: "", description: "Jeder Angeklagte muss so schnell wie möglich über seine Anklagepunkte informiert werden.", militaryLevel: "", civilLevel: "" }
+                ]
+            },
+            {
+                id: "sec-4",
+                number: "4",
+                title: "Ermächtigungen von zuständigen Instanzen",
+                layout: "paragraph",
+                notes: [],
+                entries: [
+                    { id: "e-4-1", code: "§4.1 Recht auf Freiheitsentzug", title: "", description: "LEO, RMC (Medics) dürfen in Ausübung ihrer Aufgaben Personen der Freiheit berauben oder Waffengewalt sinngemäß einsetzen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-3", code: "§4.3 Erlassung von Haftbefehlen", title: "", description: "LEO dürfen bei Beweislage Haftbefehle erlassen (inklusive Informationen zu Straftaten).", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-4", code: "§4.4 Recht auf Durchsuchung", title: "", description: "LEO und Personal an Kontrollposten dürfen Personen, Gegenstände und Bereiche durchsuchen. Klassifiziertes erfordert Deklassifizierung.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-5", code: "§4.5 Bestrafung", title: "", description: "LEO dürfen Personen nach Gesetzbuch bestrafen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-6", code: "§4.6 Recht auf Verweigerung", title: "", description: "Notfalldienste, LEO dürfen zur Pflichterfüllung Befehle verweigern.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-7", code: "§4.7 Recht auf Einspruch/Einsicht", title: "", description: "LEO-Supervisor darf Fälle einsehen und Einspruch erheben.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-8", code: "§4.8 Verbot von Doppelbestrafung", title: "", description: "Man darf wegen derselben Tat nicht mehrmals bestraft werden. Wenn auf eine Tat mehrere Paragraphen zutreffen, wird nur der schwerwiegendste Paragraph genommen. Es ist jedoch gestattet alle Paragraphen zu vermerken nur dürfen diese nicht in das Strafmaß einfließen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-9", code: "§4.9 Übertragung der Verantwortung", title: "", description: "Soldaten mit Level 1/2 Straftaten können durch LEO ihrem Einheits SGT+ übergeben werden für Disziplinarmaßnahmen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-10", code: "§4.10 Recht auf Supervisor", title: "", description: "Angeklagter hat Anspruch auf einen LEOS der den Straffall neutral prüft.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-11", code: "§4.11 Recht auf Einsicht", title: "", description: "Ranghöchster der Einheit muss über den Straffall informiert werden.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-13", code: "§4.13 Sperrung von Bereichen", title: "", description: "Notfalldienste, Navy dürfen Bereiche sperren.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-14", code: "§4.14 Recht auf Verwaltung des Militärsperrgebiets", title: "", description: "Die Republic Navy hat das Recht, Militärsperrgebiet zu errichten, zu erweitern und zu verkleinern. Sofern kein Mitglied der Navy im Dienst ist, geht das Recht auf den Ranghöchsten über. Dieses Recht entfällt auf Militärsperrgebiet, dass sich direkt in Städten befindet.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-15", code: "§4.15 Rechte auf Verwaltung", title: "", description: "Republic Navy darf Genehmigungen für Sperrgebiete ausstellen und diese verwalten.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-16", code: "§4.16 Exekution ohne Tribunal", title: "", description: "Bei Nachweis der Notwendigkeit im Einsatz mit Erlaubnis zweier Commander möglich.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-17", code: "§4.17 Beschlagnahmung", title: "", description: "Besitztümer können während der Haft von LEO beschlagnahmt werden. Tatwaffen/Illegales wird nicht zurückgegeben.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-18", code: "§4.18 Recht auf Disziplinarmaßnahme", title: "", description: "Unteroffiziere oder Höher haben das Recht, Untergeordnete ihrer Einheit für Disziplinarmaßnahmen ihrer Freiheit zu berauben.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-19", code: "§4.19 Einlass an Kontrollposten", title: "", description: "Zuständiges Personal der Kontrollposten darf Personen die Kontrolle temporär zwecks Überprüfung passieren lassen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-20", code: "§4.20 Tribunal", title: "", description: "Die Tribunalführer haben freie Wahl bei der Strafe. Wird die Ausführung der Strafe eines Tribunals verweigert, so ist das mit Hochverrat gleichgestellt.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-21", code: "§4.21 LEO", title: "", description: "Aktive LEO stehen über jegliche Ränge solange die Aktionen des LEO für den Straffall nötig sind, Vorgesetzte der ST behalten Befehlsgewalt. Straffälle gegen einen LEO müssen durch einen Vorgesetzten der ST geführt werden.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-4-22", code: "§4.22 Execution", title: "", description: "Eine Execution darf nur durch die ST ausgeführt werden, die legal durch ein Tribunal angeordnet wurde.", militaryLevel: "", civilLevel: "" }
+                ]
+            },
+            {
+                id: "sec-5",
+                number: "5",
+                title: "Identitätsstraftaten",
+                layout: "offense",
+                notes: [],
+                entries: [
+                    { id: "e-5-1", code: "§5.1", title: "Identitätsbetrug", description: "Bewusstes Nutzen falscher ID, Namens oder Ranges.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-5-2", code: "§5.2", title: "Personifikation als Zuständige", description: "Fälschliches Ausgeben als Notfalldienst, LEO.", militaryLevel: "4", civilLevel: "4" },
+                    { id: "e-5-3", code: "§5.3", title: "Ungültige Identifikation", description: "Fahrlässiges Nutzen von ungültiger Identifikation.", militaryLevel: "1", civilLevel: "1" },
+                    { id: "e-5-4", code: "§5.4", title: "Identitäts-Kontrollen", description: "Verweigerung der Identifizierung durch zuständiges Personal an Kontrollposten.", militaryLevel: "3", civilLevel: "3" }
+                ]
+            },
+            {
+                id: "sec-6",
+                number: "6",
+                title: "Kooperation mit Notfalldiensten",
+                layout: "offense",
+                notes: [],
+                entries: [
+                    { id: "e-6-1", code: "§6.1", title: "Falsche Informationen", description: "Bewusstes Herausgeben falscher Information an einen LEO.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-6-3", code: "§6.3", title: "Unterstützung von Straftätern", description: "Aktives Unterstützen von Straftätern.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-6-4", code: "§6.4", title: "Widersetzen eines Haftbefehls", description: "Das bewusste Missachten eines Haftbefehls durch den Straftäter oder Soldaten.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-6-5", code: "§6.5", title: "Fehlende Kooperation mit zuständigen", description: "Verweigern, mit Notfalldiensten / LEO zu kooperieren.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-6-6", code: "§6.6", title: "Unterlassene Hilfeleistung", description: "Verletzten Personen die Hilfe verweigern.", militaryLevel: "2", civilLevel: "1" },
+                    { id: "e-6-7", code: "§6.7", title: "Nicht Identifizieren für Zuständigen", description: "Jeder ist verpflichtet sich vor Notfall-Soldaten oder LEO zu identifizieren.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-6-9", code: "§6.9", title: "Behinderung von Zuständigen", description: "Wenn man einen Notfall-Soldaten an seiner Arbeit hindert.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-6-10", code: "§6.10", title: "Nicht Melden einer Straftat", description: "Eine Straftat nicht melden.", militaryLevel: "2", civilLevel: "1" },
+                    { id: "e-6-11", code: "§6.11", title: "Verweigerung der Zeugenaussage", description: "Nicht-Erscheinen als aufgerufener Zeuge.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-6-12", code: "§6.12", title: "Rechtsverletzung", description: "Rechte eines Angeklagten verweigern/nicht vorbringen.", militaryLevel: "3", civilLevel: "" },
+                    { id: "e-6-13", code: "§6.13", title: "Vortäuschung einer Straftat", description: "Wenn man eine Straftat vortäuscht, bewusst meldet oder jemandem anhängt.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-6-14", code: "§6.14", title: "Verstoß gegen Vorgaben", description: "Aktive LEO können einen Straffall führen wenn Paragrafen aus Absatz 3 und 4 nicht eingehalten werden.", militaryLevel: "2", civilLevel: "2" }
+                ]
+            },
+            {
+                id: "sec-7",
+                number: "7",
+                title: "Ausrüstung",
+                layout: "offense",
+                notes: [],
+                entries: [
+                    { id: "e-7-1", code: "§7.1", title: "Verlust von Ausrüstung", description: "Fahrlässiger Verlust / Nichtmelden von Verlust.", militaryLevel: "2", civilLevel: "" },
+                    { id: "e-7-2", code: "§7.2", title: "Verkauf/Weitergabe von Ausrüstung", description: "Verkauf/Weitergabe von Waffen/Ausrüstung.", militaryLevel: "3", civilLevel: "" },
+                    { id: "e-7-3", code: "§7.3", title: "Nutzung von Ausrüstung", description: "Das Ausnutzen bzw. Missbrauchen von Ausrüstung die zugewiesen ist oder nicht.", militaryLevel: "2", civilLevel: "" },
+                    { id: "e-7-4", code: "§7.4", title: "Besitz nicht zugewiesener Ausrüstung", description: "Der Besitz von nicht zugewiesener Ausrüstung.", militaryLevel: "2", civilLevel: "" }
+                ]
+            },
+            {
+                id: "sec-8",
+                number: "8",
+                title: "Gewaltstraftaten",
+                layout: "offense",
+                notes: [],
+                entries: [
+                    { id: "e-8-1", code: "§8.1", title: "Physischer Angriff", description: "Angreifen einer Person mit einer nicht tödlichen Waffe oder Gegenstand.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-8-2", code: "§8.2", title: "Angriff mit tödlicher Waffe", description: "Angriff mit scharfer, tödlicher Waffe.", militaryLevel: "4", civilLevel: "4" },
+                    { id: "e-8-3", code: "§8.3", title: "Androhung von Gewalt", description: "Androhen von körperlicher Gewalt.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-8-4", code: "§8.4", title: "Freiheitsberaubung", description: "Physisches Einschränken der Bewegungsfreiheit.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-8-5", code: "§8.5", title: "Mord", description: "Töten einer Person aus Affekt oder Vorsatz.", militaryLevel: "5", civilLevel: "5" },
+                    { id: "e-8-6", code: "§8.6", title: "Totschlag", description: "Töten einer Person aufgrund von Fahrlässigkeit.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-8-7", code: "§8.7", title: "Fahrlässiger Angriff", description: "Verletzen einer Person aufgrund von Fahrlässigkeit.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-8-8", code: "§8.8", title: "Hochverrat", description: "Desertieren, schwere Befehlsverweigerung, Kampf gegen Republik durch einen Angehörigen der Republik.", militaryLevel: "5", civilLevel: "5" },
+                    { id: "e-8-9", code: "§8.9", title: "Leichenschändung", description: "Schändung einer Leiche.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-8-10", code: "§8.10", title: "Erpressung", description: "Erpressen von Personen.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-8-11", code: "§8.11", title: "Raub", description: "Diebstahl mit Androhung von Gewalt.", militaryLevel: "4", civilLevel: "4" }
+                ]
+            },
+            {
+                id: "sec-9",
+                number: "9",
+                title: "Gewaltfreie Straftaten",
+                layout: "offense",
+                notes: [],
+                entries: [
+                    { id: "e-9-1", code: "§9.1", title: "Ungerechtfertigte Bewegung", description: "Unprofessionelle, nicht notwendige Bewegung.", militaryLevel: "1", civilLevel: "" },
+                    { id: "e-9-2", code: "§9.2", title: "Missachten eines Befehls", description: "Befehlsmissachtung während des Dienstes.", militaryLevel: "3", civilLevel: "" },
+                    { id: "e-9-3", code: "§9.3", title: "Demonstrieren", description: "Teilnehmen/Leiten ungenehmigter Demos auf Sperrgebiet.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-9-4", code: "§9.4", title: "Belästigung/Beleidigung", description: "Belästigen oder Beleidigen in irgendeiner Form.", militaryLevel: "1", civilLevel: "1" },
+                    { id: "e-9-5", code: "§9.5", title: "Verlassen von Militärischem Sperrgebiet", description: "Verlassen einer Basis ohne Genehmigung (Ausnahme: Notfall-Soldat, Offiziere).", militaryLevel: "2", civilLevel: "" },
+                    { id: "e-9-6", code: "§9.6", title: "Eindringen in Militärisches Sperrgebiet", description: "Eindringen/Aufenthalt ohne Erlaubnis.", militaryLevel: "", civilLevel: "4" },
+                    { id: "e-9-7", code: "§9.7", title: "Missachten einer Anweisung", description: "Missachten von Anweisungen von Militärpersonal auf Sperrgebiet.", militaryLevel: "", civilLevel: "1" }
+                ]
+            },
+            {
+                id: "sec-10",
+                number: "10",
+                title: "Besitztums Straftaten",
+                layout: "offense",
+                notes: [],
+                entries: [
+                    { id: "e-10-1", code: "§10.1", title: "Vandalismus", description: "Bewusstes Beschädigen fremden Eigentums.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-10-2", code: "§10.2", title: "Widerrechtliches Betreten", description: "Betreten privater/erhöhter Sicherheitsbereiche.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-10-3", code: "§10.3", title: "Diebstahl", description: "Nehmen von fremdem Eigentum ohne Erlaubnis.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-10-4", code: "§10.4", title: "Brandstiftung", description: "Sinnlose Verbreitung von Feuer.", militaryLevel: "4", civilLevel: "4" },
+                    { id: "e-10-5", code: "§10.5", title: "Unerlaubte Bereichsnutzung", description: "Nutzen genehmigungspflichtiger Bereiche ohne Freigabe.", militaryLevel: "1", civilLevel: "" },
+                    { id: "e-10-6", code: "§10.6", title: "Leinenpflicht", description: "Gefährliche Tiere müssen an der Leine geführt werden.", militaryLevel: "1", civilLevel: "1" },
+                    { id: "e-10-7", code: "§10.7", title: "Umgang mit vertraulichen Informationen", description: "Unbefugte Beschaffung/Weitergabe vertraulicher Infos.", militaryLevel: "5", civilLevel: "5" },
+                    { id: "e-10-8", code: "§10.8", title: "Verschweigung von Informationen", description: "Nichtmelden bei Besitz vertraulicher Infos.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-10-9", code: "§10.9", title: "Schmuggel", description: "Umgehen von Güterkontrollen / Verstecken von illegalen Gegenständen.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-10-10", code: "§10.10", title: "Betrug", description: "Täuschung für Vorteil in einem Vertrag.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-10-12", code: "§10.12", title: "Militärfremde Gegenstände", description: "Mitführen von Gegenständen die dem Militär nicht zugewiesen wurden.", militaryLevel: "2", civilLevel: "" },
+                    { id: "e-10-13", code: "§10.13", title: "Militärische Gegenstände", description: "Ziviler Besitz von militärischen Gütern.", militaryLevel: "", civilLevel: "4" },
+                    { id: "e-10-14", code: "§10.14", title: "Illegale Gegenstände", description: "Besitz illegaler Gegenstände.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-10-15", code: "§10.15", title: "Rauschmittel", description: "Drogenbesitz/-konsum (Ausnahme: Kaffee und Alkohol außer Dienst).", militaryLevel: "3", civilLevel: "2" },
+                    { id: "e-10-16", code: "§10.16", title: "Sachbeschädigung", description: "Fahrlässige Beschädigung.", militaryLevel: "1", civilLevel: "1" }
+                ]
+            },
+            {
+                id: "sec-11",
+                number: "11",
+                title: "Fahrzeuge",
+                layout: "offense",
+                notes: [],
+                entries: [
+                    { id: "e-11-1", code: "§11.1", title: "Nutzungsberechtigung", description: "Fahren/Fliegen ohne Lizenz.", militaryLevel: "3", civilLevel: "2" },
+                    { id: "e-11-2", code: "§11.2", title: "Parken", description: "Falschparken außerhalb von Parkplätzen.", militaryLevel: "1", civilLevel: "1" },
+                    { id: "e-11-3", code: "§11.3", title: "Fahrerflucht", description: "Unfallort verlassen / Notfalldienste nicht verständigen.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-11-4", code: "§11.4", title: "Instandhaltung", description: "Nicht-Prüfen des Fahrzeugzustands / Führen eines Fahr-/Flugobjekts das kritische Beschädigungen aufweist.", militaryLevel: "1", civilLevel: "1" },
+                    { id: "e-11-5", code: "§11.5", title: "Rücksichtslose Nutzung", description: "Nutzung eines Fahr-/Flugobjekts auf eine Art die andere gefährden.", militaryLevel: "3", civilLevel: "3" },
+                    { id: "e-11-6", code: "§11.6", title: "Rauschmittel am Steuer", description: "Fahren unter Drogen/Alkohol ist verboten.", militaryLevel: "4", civilLevel: "3" },
+                    { id: "e-11-7", code: "§11.7", title: "Luftverkehrsfunk", description: "Jeder ist verpflichtet beim Fliegen im Luftverkehrsfunk anwesend zu sein.", militaryLevel: "2", civilLevel: "2" },
+                    { id: "e-11-8", code: "§11.8", title: "Starten/Landen ohne Erlaubnis", description: "Start/Landung im Militärischen Sperrgebiet ohne ATC-Genehmigung oder Basis-Höchst.", militaryLevel: "2", civilLevel: "2" }
+                ]
+            },
+            {
+                id: "sec-12",
+                number: "12",
+                title: "Sonstiges",
+                layout: "paragraph",
+                notes: [],
+                entries: [
+                    { id: "e-12-1", code: "§12.1 Zivilisten", title: "", description: "Zivilisten werden nach zivile Level bestraft. Sobald Militärangehörige beteiligt sind wird nach Militär bestraft.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-12-2", code: "§12.2 Kriegsgefangene", title: "", description: "Unterliegen dem Schutz der ST und Verwaltung der ST.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-12-3", code: "§12.3 Verwaltung der Jedi", title: "", description: "Level 1-2 Straftaten: Übergabe an Tempelwachen/Rat. Level 3+: LEO übernehmen.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-12-4", code: "§12.4 Autonome Gebiete", title: "", description: "Jedi-Tempel gilt als autonom. LEO-Rechte dort nur gültig, falls Rat fehlt oder Kooperation verweigert.", militaryLevel: "", civilLevel: "" },
+                    { id: "e-12-5", code: "§12.5 Übergabe", title: "", description: "Bei Übergaben nach §4.9 oder §12.3 muss eine Verwarnung in der Akte hinterlegt werden.", militaryLevel: "", civilLevel: "" }
+                ]
+            }
+        ];
+
+        function cloneDefaultCodex() {
+            return JSON.parse(JSON.stringify(DEFAULT_CODEX_SECTIONS));
+        }
+
+        let codexSections = cloneDefaultCodex();
+        let currentUserData = null;
+        let activeSectionFilter = 'ALL';
+        let editingSectionId = null;
+        let editingEntryContext = null; // { sectionId, entryId }
+
+        renderSectionFilterBar();
+        renderCodex();
+        updateHeaderAndAccessUI();
+
+        // Firestore Echtzeit-Listener für das RSGB (funktioniert auch ohne Login bei öffentlichem Lesezugriff)
+        onSnapshot(
+            CODEX_DOC_REF,
+            (snap) => {
+                if (snap.exists() && Array.isArray(snap.data().sections) && snap.data().sections.length > 0) {
+                    codexSections = snap.data().sections;
+                } else {
+                    codexSections = cloneDefaultCodex();
+                }
+                if (activeSectionFilter !== 'ALL' && !codexSections.some(s => s.id === activeSectionFilter)) {
+                    activeSectionFilter = 'ALL';
+                }
+                renderSectionFilterBar();
+                renderCodex();
+            },
+            (err) => {
+                console.warn("Firestore RSGB-Lesefehler (nutze Standard-Kodex):", err);
+                codexSections = cloneDefaultCodex();
+                renderSectionFilterBar();
+                renderCodex();
+            }
+        );
+
+        // Auth-Status prüfen — im Gast-Link-Modus wird NICHT auf index.html umgeleitet
+        onAuthStateChanged(auth, (user) => {
+            const loader = document.getElementById('auth-loading-screen');
+            if (user) {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
+                onSnapshot(
+                    userDocRef,
+                    (snap) => {
+                        if (snap.exists()) {
+                            currentUserData = snap.data();
+                            currentUserData.level = Number(currentUserData.level ?? 1);
+                        } else {
+                            currentUserData = {
+                                uid: user.uid,
+                                email: user.email || '',
+                                klonId: (user.email || 'Trooper').split('@')[0],
+                                level: 1
+                            };
+                        }
+                        updateHeaderAndAccessUI();
+                        renderCodex();
+                        if (loader) loader.classList.add('hidden');
+                    },
+                    () => {
+                        currentUserData = { klonId: (user.email || 'Trooper').split('@')[0], level: 1 };
+                        updateHeaderAndAccessUI();
+                        renderCodex();
+                        if (loader) loader.classList.add('hidden');
+                    }
+                );
+            } else {
+                currentUserData = null;
+                updateHeaderAndAccessUI();
+                renderCodex();
+                if (loader) loader.classList.add('hidden');
+            }
+        });
+
+        function canEditCodex() {
+            if (isGuestLinkMode) return false;
+            const lvl = currentUserData ? Number(currentUserData.level || 0) : 0;
+            return lvl >= 4;
+        }
+
+        function updateHeaderAndAccessUI() {
+            const nameEl = document.getElementById('user-display-name');
+            const levelEl = document.getElementById('user-display-level');
+            const dotEl = document.getElementById('user-status-dot');
+            const stage4Wrap = document.getElementById('stage4-actions');
+            const bannerText = document.getElementById('access-mode-text');
+            const bannerBadge = document.getElementById('access-badge');
+
+            if (isGuestLinkMode) {
+                nameEl.innerText = 'GAST-LINK';
+                levelEl.innerText = 'NUR LESEN';
+                levelEl.className = 'text-[11px] sm:text-xs font-mono font-bold text-emerald-300';
+                dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                stage4Wrap.classList.add('hidden');
+                bannerText.innerHTML = 'Öffentlicher <strong class="text-emerald-300">Gast-Lese-Link</strong> aktiv — keine Anmeldung erforderlich. Bearbeiten ist exklusiv <strong class="text-shockRedBright">Stufe 4</strong> vorbehalten.';
+                bannerBadge.innerText = 'Gast-Lesezugriff';
+                bannerBadge.className = 'px-2.5 py-0.5 rounded border text-[11px] font-bold uppercase bg-emerald-950/40 border-emerald-500/40 text-emerald-300';
+            } else if (currentUserData) {
+                const lvl = Number(currentUserData.level || 1);
+                const labelName = currentUserData.klonId || (currentUserData.email ? currentUserData.email.split('@')[0] : 'Trooper');
+                nameEl.innerText = labelName;
+                levelEl.innerText = `STUFE ${lvl}`;
+
+                if (lvl >= 4) {
+                    levelEl.className = 'text-[11px] sm:text-xs font-mono font-bold text-red-400 text-red-glow';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-shockRedBright animate-ping';
+                    stage4Wrap.classList.remove('hidden');
+                    bannerText.innerHTML = '<strong class="text-shockRedBright">Sicherheitsstufe 4 aktiv</strong> — Du kannst Abschnitte hinzufügen, sortieren sowie Einträge erstellen, bearbeiten und löschen.';
+                    bannerBadge.innerText = 'Stufe 4 • Editor';
+                    bannerBadge.className = 'px-2.5 py-0.5 rounded border text-[11px] font-bold uppercase bg-shockRed/25 border-shockRed text-white';
+                } else {
+                    levelEl.className = 'text-[11px] sm:text-xs font-mono font-bold text-emerald-300';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    stage4Wrap.classList.add('hidden');
+                    bannerText.innerHTML = `Angemeldet als <strong>${labelName}</strong> (Stufe ${lvl}) — Lesezugriff auf das RSGB. Bearbeiten ist exklusiv <strong class="text-shockRedBright">Stufe 4</strong> vorbehalten.`;
+                    bannerBadge.innerText = `Stufe ${lvl} • Nur Lesen`;
+                    bannerBadge.className = 'px-2.5 py-0.5 rounded border text-[11px] font-bold uppercase bg-emerald-950/40 border-emerald-500/40 text-emerald-300';
+                }
+            } else {
+                nameEl.innerText = 'GAST';
+                levelEl.innerText = 'NUR LESEN';
+                levelEl.className = 'text-[11px] sm:text-xs font-mono font-bold text-emerald-300';
+                dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                stage4Wrap.classList.add('hidden');
+                bannerText.innerHTML = 'Nicht angemeldet — Lesezugriff auf das RSGB aktiv. Bearbeiten ist exklusiv <strong class="text-shockRedBright">Stufe 4</strong> vorbehalten.';
+                bannerBadge.innerText = 'Nur Lesen';
+                bannerBadge.className = 'px-2.5 py-0.5 rounded border text-[11px] font-bold uppercase bg-emerald-950/40 border-emerald-500/40 text-emerald-300';
+            }
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        function renderSectionFilterBar() {
+            const bar = document.getElementById('section-filter-buttons');
+            if (!bar) return;
+
+            const makeBtn = (id, text) => {
+                const active = activeSectionFilter === id;
+                const cls = active
+                    ? 'px-3 py-1.5 rounded-lg font-orbitron font-bold text-[11px] uppercase border border-shockRed bg-shockRed text-white red-glow transition'
+                    : 'px-3 py-1.5 rounded-lg font-orbitron font-bold text-[11px] uppercase border border-republicBorder bg-black/45 text-gray-300 hover:text-white hover:border-shockRed/50 transition';
+                return `<button type="button" onclick="setSectionFilter('${id}')" class="${cls}">${text}</button>`;
+            };
+
+            const sectionTabs = codexSections
+                .map(sec => makeBtn(sec.id, `${sec.number}. ${sec.title}`))
+                .join('');
+
+            bar.innerHTML = `${makeBtn('ALL', 'Alle Abschnitte')}${sectionTabs}`;
+        }
+
+        window.setSectionFilter = function(sectionId) {
+            activeSectionFilter = sectionId;
+            renderSectionFilterBar();
+            renderCodex();
+        };
+
+        function getLevelBadgeHtml(levelVal) {
+            const clean = String(levelVal || '').trim();
+            if (!clean) {
+                return `<span class="text-gray-600 font-mono text-xs">—</span>`;
+            }
+            const num = parseInt(clean.replace(/\D/g, ''), 10);
+            let cls = 'bg-shockRed/20 border-shockRed/60 text-white';
+            if (num >= 5) {
+                cls = 'bg-red-600/35 border-red-400 text-red-200 shadow-[0_0_12px_rgba(239,68,68,0.65)]';
+            } else if (num === 4) {
+                cls = 'bg-shockRed/30 border-shockRedBright text-shockRedBright';
+            } else if (num === 3) {
+                cls = 'bg-amber-500/20 border-amber-400/60 text-amber-200';
+            } else if (num === 2) {
+                cls = 'bg-sky-500/20 border-sky-400/60 text-sky-200';
+            } else if (num === 1) {
+                cls = 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200';
+            }
+            const displayLabel = /^level\s*/i.test(clean) ? clean : `Level ${clean}`;
+            return `<span class="inline-block px-2.5 py-0.5 rounded border text-xs font-mono font-bold ${cls}">${displayLabel}</span>`;
+        }
+
+        function matchesSearchAndLevel(entry, section, query, levelFilter) {
+            if (levelFilter !== 'ALL') {
+                const mMatch = String(entry.militaryLevel || '').includes(levelFilter);
+                const cMatch = String(entry.civilLevel || '').includes(levelFilter);
+                if (!mMatch && !cMatch) return false;
+            }
+            if (!query) return true;
+            const hay = [
+                entry.code || '',
+                entry.title || '',
+                entry.description || '',
+                entry.militaryLevel ? `level ${entry.militaryLevel}` : '',
+                entry.civilLevel ? `level ${entry.civilLevel}` : '',
+                section.number || '',
+                section.title || ''
+            ].join(' ').toLowerCase();
+            return hay.includes(query);
+        }
+
+        window.renderCodex = function() {
+            const container = document.getElementById('rsgb-codex-container');
+            if (!container) return;
+
+            const editable = canEditCodex();
+            const query = (document.getElementById('rsgb-search-input')?.value || '').trim().toLowerCase();
+            const levelFilter = document.getElementById('level-filter-select')?.value || 'ALL';
+
+            const visibleSections = codexSections.filter(sec => {
+                if (activeSectionFilter !== 'ALL' && sec.id !== activeSectionFilter) return false;
+                const hasMatchingEntries = (sec.entries || []).some(e => matchesSearchAndLevel(e, sec, query, levelFilter));
+                const sectionMatchesQuery = !query || levelFilter !== 'ALL'
+                    ? true
+                    : (`${sec.number} ${sec.title}`).toLowerCase().includes(query);
+                return hasMatchingEntries || (sectionMatchesQuery && (!query && levelFilter === 'ALL'));
+            });
+
+            if (visibleSections.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-black/45 border border-republicBorder rounded-xl p-8 text-center font-mono">
+                        <p class="text-sm text-gray-400">Keine passenden RSGB-Einträge für den aktuellen Filter gefunden.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = visibleSections.map((section) => {
+                const secIdx = codexSections.findIndex(s => s.id === section.id);
+                const entries = (section.entries || []).filter(e => matchesSearchAndLevel(e, section, query, levelFilter));
+                const layout = section.layout || 'offense';
+
+                const notesHtml = Array.isArray(section.notes) && section.notes.length > 0
+                    ? `
+                        <div class="bg-shockRed/10 border border-shockRed/40 rounded-lg p-3 space-y-1 font-mono text-xs text-gray-200">
+                            ${section.notes.map(n => `<p class="flex items-start gap-2"><span class="text-shockRedBright font-bold">→</span><span>${n}</span></p>`).join('')}
+                        </div>
+                    `
+                    : '';
+
+                let tableHeadHtml = '';
+                if (layout === 'term') {
+                    tableHeadHtml = `
+                        <tr class="bg-black/80 border-b border-shockRed/40 text-shockRedBright font-orbitron text-[11px] uppercase tracking-wider">
+                            <th class="py-3 px-4 text-left w-1/4">Begriff</th>
+                            <th class="py-3 px-4 text-left">Beschreibung</th>
+                            ${editable ? `<th class="py-3 px-3 text-right w-24">Aktion</th>` : ''}
+                        </tr>
+                    `;
+                } else if (layout === 'penalty') {
+                    tableHeadHtml = `
+                        <tr class="bg-black/80 border-b border-shockRed/40 text-shockRedBright font-orbitron text-[11px] uppercase tracking-wider">
+                            <th class="py-3 px-4 text-left w-1/4">Level der Straftat</th>
+                            <th class="py-3 px-4 text-left">Bestrafung</th>
+                            ${editable ? `<th class="py-3 px-3 text-right w-24">Aktion</th>` : ''}
+                        </tr>
+                    `;
+                } else if (layout === 'paragraph') {
+                    tableHeadHtml = `
+                        <tr class="bg-black/80 border-b border-shockRed/40 text-shockRedBright font-orbitron text-[11px] uppercase tracking-wider">
+                            <th class="py-3 px-4 text-left w-1/3">Paragraph</th>
+                            <th class="py-3 px-4 text-left">Beschreibung</th>
+                            ${editable ? `<th class="py-3 px-3 text-right w-24">Aktion</th>` : ''}
+                        </tr>
+                    `;
+                } else {
+                    tableHeadHtml = `
+                        <tr class="bg-black/80 border-b border-shockRed/40 text-shockRedBright font-orbitron text-[11px] uppercase tracking-wider">
+                            <th class="py-3 px-3 text-left w-24">Paragraph</th>
+                            <th class="py-3 px-4 text-left w-1/4">Straftat</th>
+                            <th class="py-3 px-4 text-left">Beschreibung</th>
+                            <th class="py-3 px-3 text-center w-28">Militär</th>
+                            <th class="py-3 px-3 text-center w-28">Zivil</th>
+                            ${editable ? `<th class="py-3 px-3 text-right w-24">Aktion</th>` : ''}
+                        </tr>
+                    `;
+                }
+
+                const tableRowsHtml = entries.length === 0
+                    ? `
+                        <tr>
+                            <td colspan="${editable ? 6 : 5}" class="py-6 px-4 text-center text-xs font-mono text-gray-500 italic">
+                                Keine Einträge in diesem Abschnitt vorhanden.
+                            </td>
+                        </tr>
+                    `
+                    : entries.map((entry) => {
+                        const actionCell = editable
+                            ? `
+                                <td class="py-3 px-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1">
+                                        <button type="button" onclick="openEntryModal('${section.id}', '${entry.id}')" title="Eintrag bearbeiten" class="p-1.5 bg-black/70 hover:bg-shockRed/30 border border-republicBorder hover:border-shockRed text-gray-200 hover:text-white rounded transition">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button type="button" onclick="deleteEntry('${section.id}', '${entry.id}')" title="Eintrag löschen" class="p-1.5 bg-red-950/30 hover:bg-red-900/60 border border-red-500/30 text-red-400 rounded transition">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            `
+                            : '';
+
+                        if (layout === 'term' || layout === 'penalty' || layout === 'paragraph') {
+                            return `
+                                <tr class="border-b border-republicBorder/60 hover:bg-shockRed/10 transition align-top">
+                                    <td class="py-3 px-4 font-orbitron font-bold text-xs sm:text-sm text-white">${entry.code || entry.title || ''}</td>
+                                    <td class="py-3 px-4 font-mono text-xs sm:text-sm text-gray-200 leading-relaxed whitespace-pre-line">${entry.description || ''}</td>
+                                    ${actionCell}
+                                </tr>
+                            `;
+                        }
+
+                        return `
+                            <tr class="border-b border-republicBorder/60 hover:bg-shockRed/10 transition align-top">
+                                <td class="py-3 px-3 font-mono font-bold text-xs text-shockRedBright whitespace-nowrap">${entry.code || ''}</td>
+                                <td class="py-3 px-4 font-orbitron font-bold text-xs sm:text-sm text-white">${entry.title || ''}</td>
+                                <td class="py-3 px-4 font-mono text-xs sm:text-sm text-gray-200 leading-relaxed whitespace-pre-line">${entry.description || ''}</td>
+                                <td class="py-3 px-3 text-center whitespace-nowrap">${getLevelBadgeHtml(entry.militaryLevel)}</td>
+                                <td class="py-3 px-3 text-center whitespace-nowrap">${getLevelBadgeHtml(entry.civilLevel)}</td>
+                                ${actionCell}
+                            </tr>
+                        `;
+                    }).join('');
+
+                const sectionAdminControls = editable
+                    ? `
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openEntryModal('${section.id}', null)" class="px-2.5 py-1 bg-shockRed/25 hover:bg-shockRed border border-shockRed/60 text-white font-orbitron text-[10px] font-bold rounded uppercase transition">
+                                + Eintrag
+                            </button>
+                            <button type="button" onclick="moveSection(${secIdx}, -1)" ${secIdx === 0 ? 'disabled' : ''} title="Abschnitt hoch" class="px-2 py-1 bg-black/70 hover:bg-shockRed/30 disabled:opacity-30 border border-republicBorder rounded text-xs text-white transition">↑</button>
+                            <button type="button" onclick="moveSection(${secIdx}, 1)" ${secIdx === codexSections.length - 1 ? 'disabled' : ''} title="Abschnitt runter" class="px-2 py-1 bg-black/70 hover:bg-shockRed/30 disabled:opacity-30 border border-republicBorder rounded text-xs text-white transition">↓</button>
+                            <button type="button" onclick="openSectionModal('${section.id}')" title="Abschnitt bearbeiten" class="p-1.5 bg-black/70 hover:bg-shockRed/30 border border-republicBorder text-gray-200 hover:text-white rounded transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteSection('${section.id}')" title="Abschnitt löschen" class="p-1.5 bg-red-950/30 hover:bg-red-900/60 border border-red-500/30 text-red-400 rounded transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    `
+                    : '';
+
+                return `
+                    <section class="bg-black/45 border border-republicBorder rounded-xl overflow-hidden">
+                        <div class="bg-republicPanel/95 px-4 py-3.5 border-b border-republicBorder flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-shockRed/20 border border-shockRed/60 flex items-center justify-center font-orbitron font-black text-xs text-shockRedBright">
+                                    ${section.number || ''}
+                                </span>
+                                <h2 class="font-orbitron font-bold text-base sm:text-lg text-white uppercase tracking-wide">
+                                    ${section.title || ''}
+                                </h2>
+                                <span class="text-[11px] font-mono text-gray-400 bg-black/60 border border-republicBorder px-2 py-0.5 rounded">
+                                    ${entries.length} ${entries.length === 1 ? 'Eintrag' : 'Einträge'}
+                                </span>
+                            </div>
+                            ${sectionAdminControls}
+                        </div>
+
+                        <div class="p-4 space-y-3">
+                            ${notesHtml}
+                            <div class="overflow-x-auto rounded-lg border border-republicBorder/80">
+                                <table class="w-full border-collapse">
+                                    <thead>${tableHeadHtml}</thead>
+                                    <tbody class="bg-republicPanel/40">${tableRowsHtml}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            }).join('');
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        async function persistCodexToFirestore(successToastMsg = null) {
+            if (!canEditCodex()) {
+                showToast("Zugriff verweigert: Nur Sicherheitsstufe 4 darf das RSGB bearbeiten!");
+                return false;
+            }
+            try {
+                await setDoc(CODEX_DOC_REF, {
+                    sections: codexSections,
+                    updatedAt: new Date().toISOString()
+                });
+                renderSectionFilterBar();
+                renderCodex();
+                if (successToastMsg) showToast(successToastMsg);
+                return true;
+            } catch (err) {
+                console.error("Fehler beim Speichern des RSGB:", err);
+                renderSectionFilterBar();
+                renderCodex();
+                showToast("Fehler beim Speichern in Firestore!");
+                return false;
+            }
+        }
+
+        // Abschnitt hinzufügen / bearbeiten (Stufe 4)
+        window.openSectionModal = function(sectionId = null) {
+            if (!canEditCodex()) {
+                showToast("Nur Stufe 4 kann Abschnitte bearbeiten!");
+                return;
+            }
+            editingSectionId = sectionId;
+            const titleEl = document.getElementById('section-modal-title');
+
+            if (sectionId) {
+                const sec = codexSections.find(s => s.id === sectionId);
+                if (!sec) return;
+                titleEl.innerHTML = `<i data-lucide="pencil" class="text-shockRed"></i> Abschnitt Bearbeiten`;
+                document.getElementById('section-number').value = sec.number || '';
+                document.getElementById('section-title').value = sec.title || '';
+                document.getElementById('section-layout').value = sec.layout || 'offense';
+                document.getElementById('section-notes').value = Array.isArray(sec.notes) ? sec.notes.join('
+') : '';
+            } else {
+                titleEl.innerHTML = `<i data-lucide="folder-plus" class="text-shockRed"></i> Neuer Abschnitt`;
+                document.getElementById('section-number').value = String(codexSections.length + 1);
+                document.getElementById('section-title').value = '';
+                document.getElementById('section-layout').value = 'offense';
+                document.getElementById('section-notes').value = '';
+            }
+
+            toggleModal('section-modal', true);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.handleSaveSection = async function(e) {
+            e.preventDefault();
+            if (!canEditCodex()) return;
+
+            const number = document.getElementById('section-number').value.trim();
+            const title = document.getElementById('section-title').value.trim();
+            const layout = document.getElementById('section-layout').value;
+            const notes = document.getElementById('section-notes').value
+                .split('
+')
+                .map(line => line.trim())
+                .filter(Boolean);
+
+            if (!number || !title) {
+                showToast("Bitte Nummer und Titel angeben!");
+                return;
+            }
+
+            if (editingSectionId) {
+                const target = codexSections.find(s => s.id === editingSectionId);
+                if (target) {
+                    target.number = number;
+                    target.title = title;
+                    target.layout = layout;
+                    target.notes = notes;
+                }
+            } else {
+                codexSections.push({
+                    id: `sec-${Date.now()}`,
+                    number,
+                    title,
+                    layout,
+                    notes,
+                    entries: []
+                });
+            }
+
+            toggleModal('section-modal', false);
+            await persistCodexToFirestore(editingSectionId ? "Abschnitt aktualisiert!" : "Neuer Abschnitt hinzugefügt!");
+            editingSectionId = null;
+        };
+
+        window.moveSection = async function(idx, delta) {
+            if (!canEditCodex()) return;
+            const target = idx + Number(delta);
+            if (target < 0 || target >= codexSections.length) return;
+            const [item] = codexSections.splice(idx, 1);
+            codexSections.splice(target, 0, item);
+            await persistCodexToFirestore("Abschnittsreihenfolge gespeichert!");
+        };
+
+        window.deleteSection = async function(sectionId) {
+            if (!canEditCodex()) return;
+            if (!confirm("Diesen Abschnitt inklusive aller darin enthaltenen Einträge löschen?")) return;
+            codexSections = codexSections.filter(s => s.id !== sectionId);
+            if (activeSectionFilter === sectionId) activeSectionFilter = 'ALL';
+            await persistCodexToFirestore("Abschnitt gelöscht!");
+        };
+
+        // Eintrag hinzufügen / bearbeiten (Stufe 4)
+        function populateEntrySectionSelect(selectedSectionId) {
+            const sel = document.getElementById('entry-section-select');
+            sel.innerHTML = codexSections
+                .map(s => `<option value="${s.id}">${s.number}. ${s.title}</option>`)
+                .join('');
+            sel.value = selectedSectionId || (codexSections[0] ? codexSections[0].id : '');
+        }
+
+        window.syncEntryFormFields = function() {
+            const secId = document.getElementById('entry-section-select').value;
+            const sec = codexSections.find(s => s.id === secId) || { layout: 'offense' };
+            const layout = sec.layout || 'offense';
+
+            const codeWrap = document.getElementById('entry-code-wrap');
+            const codeLabel = document.getElementById('entry-code-label');
+            const titleWrap = document.getElementById('entry-title-wrap');
+            const titleLabel = document.getElementById('entry-title-label');
+            const descLabel = document.getElementById('entry-desc-label');
+            const levelsWrap = document.getElementById('entry-levels-wrap');
+
+            if (layout === 'term') {
+                codeWrap.classList.remove('hidden');
+                codeLabel.innerText = 'Begriff';
+                titleWrap.classList.add('hidden');
+                descLabel.innerText = 'Beschreibung';
+                levelsWrap.classList.add('hidden');
+            } else if (layout === 'penalty') {
+                codeWrap.classList.remove('hidden');
+                codeLabel.innerText = 'Level der Straftat';
+                titleWrap.classList.add('hidden');
+                descLabel.innerText = 'Bestrafung';
+                levelsWrap.classList.add('hidden');
+            } else if (layout === 'paragraph') {
+                codeWrap.classList.remove('hidden');
+                codeLabel.innerText = 'Paragraph';
+                titleWrap.classList.add('hidden');
+                descLabel.innerText = 'Beschreibung';
+                levelsWrap.classList.add('hidden');
+            } else {
+                codeWrap.classList.remove('hidden');
+                codeLabel.innerText = 'Paragraph';
+                titleWrap.classList.remove('hidden');
+                titleLabel.innerText = 'Straftat';
+                descLabel.innerText = 'Beschreibung';
+                levelsWrap.classList.remove('hidden');
+            }
+        };
+
+        window.openEntryModal = function(sectionId = null, entryId = null) {
+            if (!canEditCodex()) {
+                showToast("Nur Stufe 4 kann Einträge bearbeiten!");
+                return;
+            }
+            if (codexSections.length === 0) {
+                showToast("Bitte zuerst einen Abschnitt anlegen!");
+                return;
+            }
+
+            const targetSectionId = sectionId || (activeSectionFilter !== 'ALL' ? activeSectionFilter : codexSections[0].id);
+            populateEntrySectionSelect(targetSectionId);
+
+            const titleEl = document.getElementById('entry-modal-title');
+
+            if (entryId) {
+                const sec = codexSections.find(s => s.id === targetSectionId);
+                const entry = sec ? (sec.entries || []).find(e => e.id === entryId) : null;
+                if (!entry) return;
+
+                editingEntryContext = { sectionId: targetSectionId, entryId };
+                titleEl.innerHTML = `<i data-lucide="pencil" class="text-shockRed"></i> Eintrag Bearbeiten`;
+                document.getElementById('entry-code').value = entry.code || '';
+                document.getElementById('entry-title').value = entry.title || '';
+                document.getElementById('entry-desc').value = entry.description || '';
+                document.getElementById('entry-military-level').value = entry.militaryLevel || '';
+                document.getElementById('entry-civil-level').value = entry.civilLevel || '';
+            } else {
+                editingEntryContext = null;
+                titleEl.innerHTML = `<i data-lucide="file-plus-2" class="text-shockRed"></i> Neuer RSGB-Eintrag`;
+                document.getElementById('entry-code').value = '';
+                document.getElementById('entry-title').value = '';
+                document.getElementById('entry-desc').value = '';
+                document.getElementById('entry-military-level').value = '';
+                document.getElementById('entry-civil-level').value = '';
+            }
+
+            syncEntryFormFields();
+            toggleModal('entry-modal', true);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.handleSaveEntry = async function(e) {
+            e.preventDefault();
+            if (!canEditCodex()) return;
+
+            const chosenSecId = document.getElementById('entry-section-select').value;
+            const sec = codexSections.find(s => s.id === chosenSecId);
+            if (!sec) return;
+
+            const code = document.getElementById('entry-code').value.trim();
+            const title = document.getElementById('entry-title').value.trim();
+            const description = document.getElementById('entry-desc').value.trim();
+            const militaryLevel = document.getElementById('entry-military-level').value;
+            const civilLevel = document.getElementById('entry-civil-level').value;
+
+            if (!description) {
+                showToast("Bitte eine Beschreibung angeben!");
+                return;
+            }
+
+            if (editingEntryContext) {
+                const prevSec = codexSections.find(s => s.id === editingEntryContext.sectionId);
+                const idx = prevSec ? (prevSec.entries || []).findIndex(en => en.id === editingEntryContext.entryId) : -1;
+                if (prevSec && idx !== -1) {
+                    const [existing] = prevSec.entries.splice(idx, 1);
+                    const updatedEntry = {
+                        ...existing,
+                        code,
+                        title,
+                        description,
+                        militaryLevel: sec.layout === 'offense' ? militaryLevel : '',
+                        civilLevel: sec.layout === 'offense' ? civilLevel : ''
+                    };
+                    sec.entries = sec.entries || [];
+                    sec.entries.push(updatedEntry);
+                }
+            } else {
+                sec.entries = sec.entries || [];
+                sec.entries.push({
+                    id: `e-${Date.now()}`,
+                    code,
+                    title,
+                    description,
+                    militaryLevel: sec.layout === 'offense' ? militaryLevel : '',
+                    civilLevel: sec.layout === 'offense' ? civilLevel : ''
+                });
+            }
+
+            toggleModal('entry-modal', false);
+            await persistCodexToFirestore(editingEntryContext ? "Eintrag aktualisiert!" : "Neuer Eintrag gespeichert!");
+            editingEntryContext = null;
+        };
+
+        window.deleteEntry = async function(sectionId, entryId) {
+            if (!canEditCodex()) return;
+            if (!confirm("Diesen Eintrag wirklich löschen?")) return;
+
+            const sec = codexSections.find(s => s.id === sectionId);
+            if (!sec) return;
+            sec.entries = (sec.entries || []).filter(e => e.id !== entryId);
+            await persistCodexToFirestore("Eintrag gelöscht!");
+        };
+
+        window.resetDefaultCodex = async function() {
+            if (!canEditCodex()) return;
+            if (!confirm("Das RSGB auf den aktuellen Stand der hochgeladenen PDF-Vorlage zurücksetzen?")) return;
+            codexSections = cloneDefaultCodex();
+            activeSectionFilter = 'ALL';
+            await persistCodexToFirestore("Standard-RSGB wiederhergestellt!");
+        };
+
+        window.copyGuestLink = async function() {
+            const guestUrl = `${window.location.origin}${window.location.pathname}?guest=1`;
+            try {
+                await navigator.clipboard.writeText(guestUrl);
+                showToast("Gast-Lese-Link in die Zwischenablage kopiert!");
+            } catch {
+                showToast(`Gast-Link: ${guestUrl}`);
+            }
+        };
+
+        window.toggleModal = function(id, show) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (show) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            if (toast && msgEl) {
+                msgEl.innerText = msg;
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 3200);
+            }
+        }
+    </script>
+</body>
+</html>
