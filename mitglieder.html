@@ -125,21 +125,7 @@
 
             <!-- Toolbar -->
             <div class="flex flex-wrap justify-between items-center gap-4 mb-6 pb-4 border-b border-republicBorder">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="setUnitFilter('ALL')" id="filter-btn-ALL" class="px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-shockRed bg-shockRed text-white red-glow transition">
-                        Alle
-                    </button>
-                    <button onclick="setUnitFilter('K9')" id="filter-btn-K9" class="px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-republicBorder bg-black/40 text-gray-300 hover:text-white transition">
-                        K9
-                    </button>
-                    <button onclick="setUnitFilter('RCT')" id="filter-btn-RCT" class="px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-republicBorder bg-black/40 text-gray-300 hover:text-white transition">
-                        RCT
-                    </button>
-                    <label class="ml-2 flex items-center gap-2 text-xs font-mono text-gray-300 bg-black/50 border border-republicBorder px-3 py-2 rounded-lg cursor-pointer">
-                        <input type="checkbox" id="filter-only-away" onchange="renderBoard()" class="accent-shockRed">
-                        <span>Nur Abgemeldete</span>
-                    </label>
-                </div>
+                <div class="flex flex-wrap items-center gap-2" id="subunit-filter-buttons"></div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
                     <button id="template-editor-btn" onclick="openTemplateModal()" class="hidden px-3.5 py-2 bg-black/70 hover:bg-shockRed/25 border border-shockRed/60 text-white font-orbitron font-bold rounded-lg text-xs uppercase flex items-center gap-2 transition">
@@ -154,7 +140,7 @@
             <!-- Suchfeld -->
             <div class="relative mb-6">
                 <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
-                <input type="text" id="member-search-input" onkeyup="renderBoard()" placeholder="Suchen nach Name, Klon-ID, Rang, Untereinheit (K9, RCT) oder Fortbildung..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+                <input type="text" id="member-search-input" onkeyup="renderBoard()" placeholder="Suchen nach Name, Klon-ID, Rang, Untereinheit oder Fortbildung..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
             </div>
 
             <!-- Trello-Style Board -->
@@ -193,11 +179,7 @@
                     </div>
                     <div>
                         <label class="block font-orbitron text-xs text-gray-400 mb-1">Untereinheit</label>
-                        <select id="member-subunit" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
-                            <option value="">Keine (Haupteinheit)</option>
-                            <option value="K9">K9</option>
-                            <option value="RCT">RCT</option>
-                        </select>
+                        <select id="member-subunit" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></select>
                     </div>
                 </div>
 
@@ -233,30 +215,49 @@
         </div>
     </div>
 
-    <!-- Modal: Fortbildungs-Checkliste & Vorlage bearbeiten (Ab Stufe 3) -->
+    <!-- Modal: Vorlage bearbeiten (Fortbildungen & Untereinheiten, Ab Stufe 3) -->
     <div id="template-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="max-w-xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
             <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
                 <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
-                    <i data-lucide="list-checks" class="text-shockRed"></i> Vorlage: Fortbildungs-Checkliste
+                    <i data-lucide="list-checks" class="text-shockRed"></i> Vorlage Bearbeiten
                 </h3>
                 <button onclick="toggleModal('template-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
             </div>
 
-            <p class="text-xs text-gray-400 mb-3">
-                Hier legst du die Vorlage für die Fortbildungen fest. Jede neue und bestehende Mitgliederkarte nutzt diese Punkte als Checkliste (abhakbar ab Stufe 2).
-            </p>
+            <div class="overflow-y-auto space-y-6 flex-grow pr-1 mb-4">
+                <!-- Abschnitt 1: Untereinheiten -->
+                <div class="bg-black/45 border border-republicBorder/80 rounded-xl p-4 space-y-3">
+                    <h4 class="font-orbitron font-bold text-sm text-shockRed uppercase">Untereinheiten der Vorlage</h4>
+                    <p class="text-[11px] text-gray-400">
+                        Hier legst du fest, welche Untereinheiten (z. B. K9, RCT) auf Mitgliederkarten auswählbar und oben filterbar sind.
+                    </p>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-subunit-input" placeholder="Neue Untereinheit, z. B. Riot / Medic..." class="flex-grow bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
+                        <button type="button" onclick="addTemplateSubunit()" class="px-3.5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow shrink-0">
+                            + Einheit
+                        </button>
+                    </div>
+                    <div id="template-subunits-list" class="space-y-1.5"></div>
+                </div>
 
-            <div class="flex gap-2 mb-4">
-                <input type="text" id="new-template-item-input" placeholder="Neue Fortbildung hinzufügen, z. B. Riot-Schild & Tränengas..." class="flex-grow bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
-                <button type="button" onclick="addTemplateChecklistItem()" class="px-3.5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow shrink-0">
-                    + Punkt
-                </button>
+                <!-- Abschnitt 2: Fortbildungs-Checkliste -->
+                <div class="bg-black/45 border border-republicBorder/80 rounded-xl p-4 space-y-3">
+                    <h4 class="font-orbitron font-bold text-sm text-shockRed uppercase">Fortbildungs-Checkliste</h4>
+                    <p class="text-[11px] text-gray-400">
+                        Jede Mitgliederkarte nutzt diese Punkte als Checkliste (abhakbar ab Stufe 2).
+                    </p>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-template-item-input" placeholder="Neue Fortbildung hinzufügen..." class="flex-grow bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
+                        <button type="button" onclick="addTemplateChecklistItem()" class="px-3.5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow shrink-0">
+                            + Punkt
+                        </button>
+                    </div>
+                    <div id="template-items-list" class="space-y-1.5"></div>
+                </div>
             </div>
 
-            <div id="template-items-list" class="overflow-y-auto space-y-2 flex-grow pr-1 mb-4"></div>
-
-            <div class="flex justify-between items-center gap-3 pt-3 border-t border-republicBorder">
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-republicBorder">
                 <button type="button" onclick="resetDefaultTemplate()" class="px-3 py-2 bg-black/60 hover:bg-red-950/50 border border-republicBorder text-gray-300 rounded font-orbitron text-[11px]">
                     Standard-Vorlage laden
                 </button>
@@ -313,6 +314,8 @@
             "Private"
         ];
 
+        const DEFAULT_SUBUNITS = ["K9", "RCT"];
+
         const DEFAULT_TRAINING_TEMPLATE = [
             "10-Codes & Funkdisziplin",
             "Personenkontrolle & Durchsuchung",
@@ -323,12 +326,15 @@
 
         let currentUserData = null;
         let cachedMembers = [];
+        let subunitsTemplate = [...DEFAULT_SUBUNITS];
         let trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
+        let draftSubunits = [...DEFAULT_SUBUNITS];
         let draftTemplateItems = [...DEFAULT_TRAINING_TEMPLATE];
         let unitFilter = 'ALL';
         let editingMemberId = null;
 
         populateRankSelect('Private');
+        renderSubunitFilterBar();
 
         onAuthStateChanged(auth, (user) => {
             const loader = document.getElementById('auth-loading-screen');
@@ -383,11 +389,28 @@
         function startListeners() {
             const templateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'st_training_template', 'default');
             onSnapshot(templateDocRef, (snap) => {
-                if (snap.exists() && Array.isArray(snap.data().items) && snap.data().items.length > 0) {
-                    trainingTemplate = snap.data().items;
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (Array.isArray(data.items) && data.items.length > 0) {
+                        trainingTemplate = data.items;
+                    } else {
+                        trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
+                    }
+                    if (Array.isArray(data.subunits) && data.subunits.length > 0) {
+                        subunitsTemplate = data.subunits;
+                    } else {
+                        subunitsTemplate = [...DEFAULT_SUBUNITS];
+                    }
                 } else {
                     trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
+                    subunitsTemplate = [...DEFAULT_SUBUNITS];
                 }
+
+                if (unitFilter !== 'ALL' && !subunitsTemplate.includes(unitFilter)) {
+                    unitFilter = 'ALL';
+                }
+
+                renderSubunitFilterBar();
                 renderBoard();
             });
 
@@ -398,24 +421,37 @@
             });
         }
 
-        window.setUnitFilter = function(unit) {
-            unitFilter = unit;
-            ['ALL', 'K9', 'RCT'].forEach(key => {
-                const btn = document.getElementById(`filter-btn-${key}`);
-                if (!btn) return;
-                if (key === unit) {
-                    btn.className = 'px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-shockRed bg-shockRed text-white red-glow transition';
-                } else {
-                    btn.className = 'px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-republicBorder bg-black/40 text-gray-300 hover:text-white transition';
-                }
-            });
+        function renderSubunitFilterBar() {
+            const bar = document.getElementById('subunit-filter-buttons');
+            if (!bar) return;
+
+            const checkedAway = document.getElementById('filter-only-away')?.checked || false;
+
+            const makeBtnHtml = (key, label) => {
+                const active = unitFilter === key;
+                const cls = active
+                    ? 'px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-shockRed bg-shockRed text-white red-glow transition'
+                    : 'px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-republicBorder bg-black/40 text-gray-300 hover:text-white transition';
+                return `<button type="button" onclick="setUnitFilter('${encodeURIComponent(key)}')" class="${cls}">${label}</button>`;
+            };
+
+            const unitButtons = subunitsTemplate.map(u => makeBtnHtml(u, u)).join('');
+
+            bar.innerHTML = `
+                ${makeBtnHtml('ALL', 'Alle')}
+                ${unitButtons}
+                <label class="ml-2 flex items-center gap-2 text-xs font-mono text-gray-300 bg-black/50 border border-republicBorder px-3 py-2 rounded-lg cursor-pointer">
+                    <input type="checkbox" id="filter-only-away" ${checkedAway ? 'checked' : ''} onchange="renderBoard()" class="accent-shockRed">
+                    <span>Nur Abgemeldete</span>
+                </label>
+            `;
+        }
+
+        window.setUnitFilter = function(encodedUnit) {
+            unitFilter = decodeURIComponent(encodedUnit);
+            renderSubunitFilterBar();
             renderBoard();
         };
-
-        function getRankOrderIndex(rank) {
-            const idx = RANK_HIERARCHY.indexOf(rank);
-            return idx === -1 ? 999 : idx;
-        }
 
         window.renderBoard = function() {
             const container = document.getElementById('trello-board-container');
@@ -426,36 +462,30 @@
             const canEditCard = level >= 3;
 
             const query = (document.getElementById('member-search-input').value || '').toLowerCase();
-            const onlyAway = document.getElementById('filter-only-away').checked;
+            const onlyAway = document.getElementById('filter-only-away')?.checked || false;
 
-            const filtered = cachedMembers
-                .filter(m => {
-                    const sub = (m.subunit || '').trim();
-                    if (unitFilter !== 'ALL' && sub !== unitFilter) return false;
-                    if (onlyAway && !m.isAway) return false;
-                    if (!query) return true;
+            const filtered = cachedMembers.filter(m => {
+                const sub = (m.subunit || '').trim();
+                if (unitFilter !== 'ALL' && sub !== unitFilter) return false;
+                if (onlyAway && !m.isAway) return false;
+                if (!query) return true;
 
-                    const inTrainings = trainingTemplate.some(t =>
-                        t.toLowerCase().includes(query) && m.completedTrainings && m.completedTrainings[t]
-                    );
+                const inTrainings = trainingTemplate.some(t =>
+                    t.toLowerCase().includes(query) && m.completedTrainings && m.completedTrainings[t]
+                );
 
-                    return (m.name && m.name.toLowerCase().includes(query)) ||
-                        (m.cloneId && m.cloneId.toLowerCase().includes(query)) ||
-                        (m.rank && m.rank.toLowerCase().includes(query)) ||
-                        (sub && sub.toLowerCase().includes(query)) ||
-                        (m.awayNote && m.awayNote.toLowerCase().includes(query)) ||
-                        inTrainings;
-                })
-                .sort((a, b) => {
-                    const rankDiff = getRankOrderIndex(a.rank) - getRankOrderIndex(b.rank);
-                    if (rankDiff !== 0) return rankDiff;
-                    return (a.name || '').localeCompare(b.name || '', 'de');
-                });
+                return (m.name && m.name.toLowerCase().includes(query)) ||
+                    (m.cloneId && m.cloneId.toLowerCase().includes(query)) ||
+                    (m.rank && m.rank.toLowerCase().includes(query)) ||
+                    (sub && sub.toLowerCase().includes(query)) ||
+                    (m.awayNote && m.awayNote.toLowerCase().includes(query)) ||
+                    inTrainings;
+            });
 
-            const boardHeaderText = unitFilter === 'ALL' ? 'Alle Mitglieder (Sortiert nach Rang)' : `Untereinheit: ${unitFilter} (Sortiert nach Rang)`;
+            const boardHeaderText = unitFilter === 'ALL' ? 'Alle Mitglieder' : `Alle Mitglieder — ${unitFilter}`;
 
             const boardWrap = document.createElement('div');
-            boardWrap.className = 'bg-black/45 border border-republicBorder rounded-xl p-4 space-y-4';
+            boardWrap.className = 'bg-black/45 border border-republicBorder rounded-xl p-4 space-y-5';
             boardWrap.innerHTML = `
                 <div class="flex justify-between items-center pb-3 border-b border-republicBorder/70">
                     <div class="flex items-center gap-2">
@@ -464,18 +494,49 @@
                     </div>
                     <span class="text-xs font-mono text-gray-300 bg-republicPanel border border-republicBorder px-2.5 py-0.5 rounded">${filtered.length} Karten</span>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="board-cards-grid"></div>
+                <div class="space-y-5" id="rank-sections-container"></div>
             `;
             container.appendChild(boardWrap);
 
-            const grid = boardWrap.querySelector('#board-cards-grid');
+            const sectionsContainer = boardWrap.querySelector('#rank-sections-container');
+
             if (filtered.length === 0) {
-                grid.innerHTML = `<p class="text-xs text-gray-500 font-mono italic py-6 text-center col-span-full">Keine passenden Mitgliederkarten gefunden.</p>`;
-            } else {
-                filtered.forEach(member => {
-                    grid.appendChild(createMemberCardElement(member, canCheckTrainings, canEditCard));
-                });
+                sectionsContainer.innerHTML = `<p class="text-xs text-gray-500 font-mono italic py-6 text-center">Keine passenden Mitgliederkarten gefunden.</p>`;
+                if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+                return;
             }
+
+            // Alle bekannten Ränge in Hierarchie-Reihenfolge + eventuelle benutzerdefinierte Ränge sammeln
+            const extraRanks = [...new Set(
+                filtered
+                    .map(m => (m.rank || 'Private').trim())
+                    .filter(r => !RANK_HIERARCHY.includes(r))
+            )];
+            const allRanks = [...RANK_HIERARCHY, ...extraRanks];
+
+            allRanks.forEach(rankName => {
+                const rankMembers = filtered
+                    .filter(m => (m.rank || 'Private').trim() === rankName)
+                    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+                if (rankMembers.length === 0) return;
+
+                const sectionEl = document.createElement('div');
+                sectionEl.className = 'bg-republicPanel/55 border border-republicBorder/80 rounded-xl p-4 space-y-3';
+                sectionEl.innerHTML = `
+                    <div class="flex justify-between items-center pb-2 border-b border-republicBorder/60">
+                        <h3 class="font-orbitron font-bold text-sm text-shockRedBright uppercase tracking-wider">${rankName}</h3>
+                        <span class="text-[11px] font-mono text-gray-300 bg-black/60 border border-republicBorder px-2 py-0.5 rounded">${rankMembers.length}</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="rank-grid-${encodeURIComponent(rankName)}"></div>
+                `;
+
+                sectionsContainer.appendChild(sectionEl);
+                const rankGrid = sectionEl.querySelector('div[id^="rank-grid-"]');
+                rankMembers.forEach(member => {
+                    rankGrid.appendChild(createMemberCardElement(member, canCheckTrainings, canEditCard));
+                });
+            });
 
             if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         };
@@ -637,6 +698,17 @@
             rankSelect.value = RANK_HIERARCHY.includes(selectedRank) ? selectedRank : 'Private';
         }
 
+        function populateSubunitSelect(selectedSubunit = '') {
+            const sel = document.getElementById('member-subunit');
+            const options = ['<option value="">Keine (Haupteinheit)</option>']
+                .concat(subunitsTemplate.map(u => `<option value="${u}">${u}</option>`));
+            if (selectedSubunit && !subunitsTemplate.includes(selectedSubunit)) {
+                options.push(`<option value="${selectedSubunit}">${selectedSubunit}</option>`);
+            }
+            sel.innerHTML = options.join('');
+            sel.value = selectedSubunit || '';
+        }
+
         window.toggleAwayNoteField = function() {
             const isAway = document.getElementById('member-away').value === 'true';
             const wrap = document.getElementById('member-away-note-wrap');
@@ -661,7 +733,7 @@
                 document.getElementById('member-name').value = m.name || '';
                 document.getElementById('member-id').value = m.cloneId || '';
                 populateRankSelect(m.rank || 'Private');
-                document.getElementById('member-subunit').value = m.subunit || '';
+                populateSubunitSelect(m.subunit || '');
                 document.getElementById('member-away').value = m.isAway ? 'true' : 'false';
                 document.getElementById('member-strikes').value = String(Math.max(0, Math.min(3, Number(m.strikes || 0))));
                 document.getElementById('member-away-note').value = m.awayNote || '';
@@ -671,7 +743,7 @@
                 document.getElementById('member-name').value = '';
                 document.getElementById('member-id').value = '';
                 populateRankSelect('Private');
-                document.getElementById('member-subunit').value = '';
+                populateSubunitSelect('');
                 document.getElementById('member-away').value = 'false';
                 document.getElementById('member-strikes').value = '0';
                 document.getElementById('member-away-note').value = '';
@@ -764,34 +836,69 @@
                 return;
             }
 
+            draftSubunits = [...subunitsTemplate];
             draftTemplateItems = [...trainingTemplate];
             renderTemplateEditorList();
             toggleModal('template-modal', true);
         };
 
         function renderTemplateEditorList() {
+            const subListEl = document.getElementById('template-subunits-list');
+            subListEl.innerHTML = '';
+
+            if (draftSubunits.length === 0) {
+                subListEl.innerHTML = `<p class="text-xs text-gray-500 italic">Keine Untereinheiten eingetragen.</p>`;
+            } else {
+                draftSubunits.forEach((sub, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-black/60 border border-republicBorder rounded-lg px-3 py-1.5';
+                    row.innerHTML = `
+                        <span class="text-xs text-shockRedBright font-bold truncate">${sub}</span>
+                        <button type="button" onclick="removeTemplateSubunit(${idx})" class="text-red-400 hover:text-red-300 p-1 shrink-0" title="Entfernen">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    `;
+                    subListEl.appendChild(row);
+                });
+            }
+
             const listEl = document.getElementById('template-items-list');
             listEl.innerHTML = '';
 
             if (draftTemplateItems.length === 0) {
                 listEl.innerHTML = `<p class="text-xs text-gray-500 italic">Noch keine Punkte in der Vorlage.</p>`;
-                return;
+            } else {
+                draftTemplateItems.forEach((item, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-black/60 border border-republicBorder rounded-lg px-3 py-2';
+                    row.innerHTML = `
+                        <span class="text-xs text-white truncate">${idx + 1}. ${item}</span>
+                        <button type="button" onclick="removeTemplateItem(${idx})" class="text-red-400 hover:text-red-300 p-1 shrink-0" title="Entfernen">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    `;
+                    listEl.appendChild(row);
+                });
             }
-
-            draftTemplateItems.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between gap-2 bg-black/60 border border-republicBorder rounded-lg px-3 py-2';
-                row.innerHTML = `
-                    <span class="text-xs text-white truncate">${idx + 1}. ${item}</span>
-                    <button type="button" onclick="removeTemplateItem(${idx})" class="text-red-400 hover:text-red-300 p-1 shrink-0" title="Entfernen">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                `;
-                listEl.appendChild(row);
-            });
 
             if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         }
+
+        window.addTemplateSubunit = function() {
+            const input = document.getElementById('new-subunit-input');
+            const val = (input.value || '').trim();
+            if (!val) return;
+            if (!draftSubunits.some(s => s.toLowerCase() === val.toLowerCase())) {
+                draftSubunits.push(val);
+            }
+            input.value = '';
+            renderTemplateEditorList();
+        };
+
+        window.removeTemplateSubunit = function(idx) {
+            draftSubunits.splice(idx, 1);
+            renderTemplateEditorList();
+        };
 
         window.addTemplateChecklistItem = function() {
             const input = document.getElementById('new-template-item-input');
@@ -808,6 +915,7 @@
         };
 
         window.resetDefaultTemplate = function() {
+            draftSubunits = [...DEFAULT_SUBUNITS];
             draftTemplateItems = [...DEFAULT_TRAINING_TEMPLATE];
             renderTemplateEditorList();
         };
@@ -821,13 +929,19 @@
 
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_training_template', 'default'), {
+                    subunits: draftSubunits,
                     items: draftTemplateItems,
                     updatedAt: new Date().toLocaleDateString('de-DE')
                 });
+                subunitsTemplate = [...draftSubunits];
                 trainingTemplate = [...draftTemplateItems];
+                if (unitFilter !== 'ALL' && !subunitsTemplate.includes(unitFilter)) {
+                    unitFilter = 'ALL';
+                }
                 toggleModal('template-modal', false);
+                renderSubunitFilterBar();
                 renderBoard();
-                showToast("Fortbildungs-Vorlage gespeichert!");
+                showToast("Vorlage gespeichert!");
             } catch (err) {
                 console.error("Fehler beim Speichern der Vorlage:", err);
                 showToast("Fehler beim Speichern der Vorlage!");
