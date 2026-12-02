@@ -1425,6 +1425,33 @@
             renderAllBlocks();
         }
 
+        function deleteBlock(blockId) {
+            if (!getSessionState().isLevel4) return;
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block) return;
+            const ok = confirm(`Block "${block.title}" wirklich endgültig löschen? Alle enthaltenen Abschnitte/Einträge dieses Blocks werden ebenfalls entfernt.`);
+            if (!ok) return;
+
+            rsgbBlocks = rsgbBlocks.filter(b => b.id !== blockId);
+            saveBlocks();
+            renderAllBlocks();
+        }
+
+        function deleteEntry(blockId, entryId) {
+            if (!getSessionState().isLevel4) return;
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block) return;
+            const entry = block.entries.find(e => e.id === entryId);
+            if (!entry) return;
+            const label = `${entry.nr ? entry.nr + ' – ' : ''}${entry.title || 'Eintrag'}`;
+            const ok = confirm(`Abschnitt / Eintrag "${label}" wirklich löschen?`);
+            if (!ok) return;
+
+            block.entries = block.entries.filter(e => e.id !== entryId);
+            saveBlocks();
+            renderAllBlocks();
+        }
+
         function moveBlock(blockId, direction) {
             if (!getSessionState().isLevel4) return;
             const idx = rsgbBlocks.findIndex(b => b.id === blockId);
@@ -1620,6 +1647,7 @@
                         <div class="flex items-center gap-1 shrink-0">
                             <button type="button" onclick="moveBlock('${b.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded bg-black/70 border border-republicBorder text-gray-200 disabled:opacity-30 hover:border-shockRed">↑</button>
                             <button type="button" onclick="moveBlock('${b.id}', 1)" ${idx === rsgbBlocks.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded bg-black/70 border border-republicBorder text-gray-200 disabled:opacity-30 hover:border-shockRed">↓</button>
+                            <button type="button" onclick="deleteBlock('${b.id}')" title="Block löschen" class="px-2 py-1 rounded bg-red-950/80 hover:bg-shockRed border border-shockRed/60 text-red-200 hover:text-white font-mono">✕</button>
                         </div>
                     </div>
                 `)
@@ -1640,6 +1668,7 @@
                     <div class="flex items-center gap-1.5">
                         <button type="button" onclick="moveBlock('${block.id}', -1)" ${bIdx === 0 ? 'disabled' : ''} title="Block nach oben" class="px-2.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-white disabled:opacity-30 hover:border-shockRed">↑ Block</button>
                         <button type="button" onclick="moveBlock('${block.id}', 1)" ${bIdx === rsgbBlocks.length - 1 ? 'disabled' : ''} title="Block nach unten" class="px-2.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-white disabled:opacity-30 hover:border-shockRed">↓ Block</button>
+                        <button type="button" onclick="deleteBlock('${block.id}')" title="Block löschen" class="px-2.5 py-1 rounded bg-red-950/80 hover:bg-shockRed border border-shockRed/60 text-xs font-orbitron font-bold text-red-200 hover:text-white transition">Löschen</button>
                     </div>
                 ` : '';
 
@@ -1652,6 +1681,7 @@
                                         <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', -1)" ${eIdx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt hoch">↑</button>
                                         <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', 1)" ${eIdx === sortedEntries.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt runter">↓</button>
                                         <button type="button" onclick="openEditEntryModal('${block.id}', '${e.id}')" class="px-2 py-1 rounded bg-shockRed/80 hover:bg-shockRed text-white text-xs font-orbitron font-bold">Bearbeiten</button>
+                                        <button type="button" onclick="deleteEntry('${block.id}', '${e.id}')" title="Abschnitt / Eintrag löschen" class="px-2 py-1 rounded bg-red-950/80 hover:bg-shockRed border border-shockRed/60 text-red-200 hover:text-white text-xs font-mono">✕</button>
                                     </div>
                                 </td>
                             ` : '';
@@ -1688,7 +1718,7 @@
                                             <th class="p-3">Beschreibung</th>
                                             <th class="p-3 w-24 text-center">Militär</th>
                                             <th class="p-3 w-24 text-center">Zivil</th>
-                                            ${isLevel4 ? '<th class="p-3 w-36 text-right">Aktionen</th>' : ''}
+                                            ${isLevel4 ? '<th class="p-3 w-44 text-right">Aktionen</th>' : ''}
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-republicBorder text-sm text-gray-200">${rowsHtml}</tbody>
@@ -1705,6 +1735,7 @@
                                         <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', -1)" ${eIdx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt hoch">↑</button>
                                         <button type="button" onclick="moveEntryInBlock('${block.id}', '${e.id}', 1)" ${eIdx === sortedEntries.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-gray-200 disabled:opacity-30 hover:border-shockRed" title="Abschnitt runter">↓</button>
                                         <button type="button" onclick="openEditEntryModal('${block.id}', '${e.id}')" class="px-2 py-1 rounded bg-shockRed/80 hover:bg-shockRed text-white text-xs font-orbitron font-bold">Bearbeiten</button>
+                                        <button type="button" onclick="deleteEntry('${block.id}', '${e.id}')" title="Abschnitt / Eintrag löschen" class="px-2 py-1 rounded bg-red-950/80 hover:bg-shockRed border border-shockRed/60 text-red-200 hover:text-white text-xs font-mono">✕</button>
                                     </div>
                                 </td>
                             ` : '';
@@ -1735,7 +1766,7 @@
                                             <th class="p-3 w-28">Nr. / §</th>
                                             <th class="p-3 w-64">Bezeichnung</th>
                                             <th class="p-3">Beschreibung</th>
-                                            ${isLevel4 ? '<th class="p-3 w-36 text-right">Aktionen</th>' : ''}
+                                            ${isLevel4 ? '<th class="p-3 w-44 text-right">Aktionen</th>' : ''}
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-republicBorder text-sm text-gray-200">${rowsHtml}</tbody>
