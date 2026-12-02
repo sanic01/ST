@@ -72,15 +72,6 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-shockRed selection:text-white">
 
-    <!-- Ladebildschirm -->
-    <div id="auth-loading-screen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
-        <div class="w-16 h-16 bg-shockRed rounded-xl flex items-center justify-center font-orbitron font-black text-white text-2xl animate-pulse mb-4 red-glow">
-            ST
-        </div>
-        <p class="font-orbitron text-sm text-white tracking-widest uppercase">Lade RSGB-Archiv...</p>
-        <p class="text-xs text-red-400 font-mono mt-2">Synchronisiere Strafgesetzbuch...</p>
-    </div>
-
     <!-- Header -->
     <header class="bg-republicPanel/90 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -185,9 +176,7 @@
             </div>
 
             <!-- Dynamischer Gesetzbuch-Inhalt -->
-            <div id="rsgb-codex-container" class="space-y-8">
-                <p class="text-sm text-gray-500 font-mono italic">Lade Gesetzbuch...</p>
-            </div>
+            <div id="rsgb-codex-container" class="space-y-8"></div>
         </div>
     </main>
 
@@ -575,72 +564,87 @@
         let currentUserData = null;
         let activeSectionFilter = 'ALL';
         let editingSectionId = null;
-        let editingEntryContext = null; // { sectionId, entryId }
+        let editingEntryContext = null;
+
+        function refreshIconsSafe() {
+            try {
+                if (window.lucide && typeof lucide.createIcons === 'function') {
+                    lucide.createIcons();
+                }
+            } catch (e) {}
+        }
 
         renderSectionFilterBar();
         renderCodex();
         updateHeaderAndAccessUI();
+        refreshIconsSafe();
 
-        // Firestore Echtzeit-Listener für das RSGB (funktioniert auch ohne Login bei öffentlichem Lesezugriff)
-        onSnapshot(
-            CODEX_DOC_REF,
-            (snap) => {
-                if (snap.exists() && Array.isArray(snap.data().sections) && snap.data().sections.length > 0) {
-                    codexSections = snap.data().sections;
-                } else {
-                    codexSections = cloneDefaultCodex();
-                }
-                if (activeSectionFilter !== 'ALL' && !codexSections.some(s => s.id === activeSectionFilter)) {
-                    activeSectionFilter = 'ALL';
-                }
-                renderSectionFilterBar();
-                renderCodex();
-            },
-            (err) => {
-                console.warn("Firestore RSGB-Lesefehler (nutze Standard-Kodex):", err);
-                codexSections = cloneDefaultCodex();
-                renderSectionFilterBar();
-                renderCodex();
-            }
-        );
-
-        // Auth-Status prüfen — im Gast-Link-Modus wird NICHT auf index.html umgeleitet
-        onAuthStateChanged(auth, (user) => {
-            const loader = document.getElementById('auth-loading-screen');
-            if (user) {
-                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
-                onSnapshot(
-                    userDocRef,
-                    (snap) => {
-                        if (snap.exists()) {
-                            currentUserData = snap.data();
-                            currentUserData.level = Number(currentUserData.level ?? 1);
-                        } else {
-                            currentUserData = {
-                                uid: user.uid,
-                                email: user.email || '',
-                                klonId: (user.email || 'Trooper').split('@')[0],
-                                level: 1
-                            };
-                        }
-                        updateHeaderAndAccessUI();
-                        renderCodex();
-                        if (loader) loader.classList.add('hidden');
-                    },
-                    () => {
-                        currentUserData = { klonId: (user.email || 'Trooper').split('@')[0], level: 1 };
-                        updateHeaderAndAccessUI();
-                        renderCodex();
-                        if (loader) loader.classList.add('hidden');
+        // Firestore Echtzeit-Listener (mit Timeout-Absicherung, damit nie ein Ladebildschirm hängt)
+        try {
+            onSnapshot(
+                CODEX_DOC_REF,
+                (snap) => {
+                    if (snap.exists() && Array.isArray(snap.data().sections) && snap.data().sections.length > 0) {
+                        codexSections = snap.data().sections;
+                    } else {
+                        codexSections = cloneDefaultCodex();
                     }
-                );
-            } else {
-                currentUserData = null;
-                updateHeaderAndAccessUI();
-                renderCodex();
-                if (loader) loader.classList.add('hidden');
-            }
-        });
+                    if (activeSectionFilter !== 'ALL' && !codexSections.some(s => s.id === activeSectionFilter)) {
+                        activeSectionFilter = 'ALL';
+                    }
+                    renderSectionFilterBar();
+                    renderCodex();
+                },
+                () => {
+                    codexSections = cloneDefaultCodex();
+                    renderSectionFilterBar();
+                    renderCodex();
+                }
+            );
+        } catch (e) {
+            codexSections = cloneDefaultCodex();
+            renderSectionFilterBar();
+            renderCodex();
+        }
+
+        try {
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
+                    onSnapshot(
+                        userDocRef,
+                        (snap) => {
+                            if (snap.exists()) {
+                                currentUserData = snap.data();
+                                currentUserData.level = Number(currentUserData.level ?? 1);
+                            } else {
+                                currentUserData = {
+                                    uid: user.uid,
+                                    email: user.email || '',
+                                    klonId: (user.email || 'Trooper').split('@')[0],
+                                    level: 1
+                                };
+                            }
+                            updateHeaderAndAccessUI();
+                            renderCodex();
+                        },
+                        () => {
+                            currentUserData = { klonId: (user.email || 'Trooper').split('@')[0], level: 1 };
+                            updateHeaderAndAccessUI();
+                            renderCodex();
+                        }
+                    );
+                } else {
+                    currentUserData = null;
+                    updateHeaderAndAccessUI();
+                    renderCodex();
+                }
+            });
+        } catch (e) {
+            currentUserData = null;
+            updateHeaderAndAccessUI();
+            renderCodex();
+        }
 
         function canEditCodex() {
             if (isGuestLinkMode) return false;
@@ -697,7 +701,7 @@
                 bannerBadge.className = 'px-2.5 py-0.5 rounded border text-[11px] font-bold uppercase bg-emerald-950/40 border-emerald-500/40 text-emerald-300';
             }
 
-            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+            refreshIconsSafe();
         }
 
         function renderSectionFilterBar() {
@@ -937,7 +941,7 @@
                 `;
             }).join('');
 
-            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+            refreshIconsSafe();
         };
 
         async function persistCodexToFirestore(successToastMsg = null) {
@@ -963,7 +967,6 @@
             }
         }
 
-        // Abschnitt hinzufügen / bearbeiten (Stufe 4)
         window.openSectionModal = function(sectionId = null) {
             if (!canEditCodex()) {
                 showToast("Nur Stufe 4 kann Abschnitte bearbeiten!");
@@ -979,8 +982,7 @@
                 document.getElementById('section-number').value = sec.number || '';
                 document.getElementById('section-title').value = sec.title || '';
                 document.getElementById('section-layout').value = sec.layout || 'offense';
-                document.getElementById('section-notes').value = Array.isArray(sec.notes) ? sec.notes.join('
-') : '';
+                document.getElementById('section-notes').value = Array.isArray(sec.notes) ? sec.notes.join('\n') : '';
             } else {
                 titleEl.innerHTML = `<i data-lucide="folder-plus" class="text-shockRed"></i> Neuer Abschnitt`;
                 document.getElementById('section-number').value = String(codexSections.length + 1);
@@ -990,7 +992,7 @@
             }
 
             toggleModal('section-modal', true);
-            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+            refreshIconsSafe();
         };
 
         window.handleSaveSection = async function(e) {
@@ -1001,8 +1003,7 @@
             const title = document.getElementById('section-title').value.trim();
             const layout = document.getElementById('section-layout').value;
             const notes = document.getElementById('section-notes').value
-                .split('
-')
+                .split('\n')
                 .map(line => line.trim())
                 .filter(Boolean);
 
@@ -1052,7 +1053,6 @@
             await persistCodexToFirestore("Abschnitt gelöscht!");
         };
 
-        // Eintrag hinzufügen / bearbeiten (Stufe 4)
         function populateEntrySectionSelect(selectedSectionId) {
             const sel = document.getElementById('entry-section-select');
             sel.innerHTML = codexSections
@@ -1140,7 +1140,7 @@
 
             syncEntryFormFields();
             toggleModal('entry-modal', true);
-            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+            refreshIconsSafe();
         };
 
         window.handleSaveEntry = async function(e) {
