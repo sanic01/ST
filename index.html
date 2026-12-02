@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Klon Guard - Shock Trooper Terminal</title>
+    <title>Klon Guard - Hauptquartier & Akten-Portal</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Rajdhani & Orbitron -->
@@ -38,7 +38,7 @@
             background-color: #080A0E;
             color: #C8D1E0;
             font-family: 'Rajdhani', sans-serif;
-            background-image: 
+            background-image:
                 radial-gradient(circle at 50% 0%, rgba(230, 28, 28, 0.22), transparent 60%),
                 radial-gradient(circle at 10% 90%, rgba(230, 28, 28, 0.08), transparent 40%);
             background-attachment: fixed;
@@ -46,10 +46,6 @@
 
         .red-glow {
             box-shadow: 0 0 25px rgba(230, 28, 28, 0.6), 0 0 5px rgba(255, 42, 42, 0.8);
-        }
-        
-        .red-glow-intense {
-            box-shadow: 0 0 35px rgba(230, 28, 28, 0.8), inset 0 0 15px rgba(230, 28, 28, 0.4);
         }
 
         .red-border-glow {
@@ -61,35 +57,9 @@
             text-shadow: 0 0 12px rgba(230, 28, 28, 0.9), 0 0 25px rgba(230, 28, 28, 0.5);
         }
 
-        .tab-btn {
-            transition: all 0.3s ease;
-        }
-
-        .tab-btn.active {
-            background-color: #E61C1C;
-            color: #FFFFFF;
-            box-shadow: 0 0 20px rgba(230, 28, 28, 0.8);
-            border-color: #FF2A2A;
-        }
-
-        @keyframes pulseGlow {
-            0%, 100% {
-                box-shadow: 0 0 15px rgba(230, 28, 28, 0.4);
-                border-color: rgba(230, 28, 28, 0.6);
-            }
-            50% {
-                box-shadow: 0 0 30px rgba(230, 28, 28, 0.9);
-                border-color: rgba(255, 42, 42, 1);
-            }
-        }
-
-        .pulse-glow-box {
-            animation: pulseGlow 3s infinite ease-in-out;
-        }
-
-        /* Custom Scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
+            height: 8px;
         }
         ::-webkit-scrollbar-track {
             background: #080A0E;
@@ -102,551 +72,162 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-shockRed selection:text-white">
 
-    <!-- LOGIN / REGISTRATION SCREEN OVERLAY -->
-    <div id="login-screen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-8 red-glow-intense relative overflow-hidden">
-            <div class="absolute -top-20 -right-20 w-64 h-64 bg-shockRed/20 rounded-full blur-3xl pointer-events-none"></div>
+    <!-- Login Screen -->
+    <div id="auth-login-screen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-8 red-glow relative overflow-hidden">
+            <div class="absolute -top-20 -right-20 w-40 h-40 bg-shockRed/20 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-20 -left-20 w-40 h-40 bg-shockRed/10 rounded-full blur-3xl"></div>
 
-            <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-shockRed rounded-xl mx-auto flex items-center justify-center font-orbitron font-black text-white text-3xl mb-3 red-glow border border-red-400">
+            <div class="text-center mb-8 relative z-10">
+                <div class="w-16 h-16 bg-shockRed rounded-xl mx-auto flex items-center justify-center font-orbitron font-black text-white text-3xl shadow-lg red-glow border border-red-400 mb-4">
                     ST
                 </div>
-                <h1 class="font-orbitron font-bold text-2xl text-white tracking-widest uppercase">
-                    Klon Guard Terminal
-                </h1>
-                <p class="text-xs text-red-400 uppercase tracking-wider font-semibold text-red-glow mt-1">
-                    Firebase Live-Datenbank Zugriff
+                <h1 class="font-orbitron font-bold text-2xl text-white tracking-wider uppercase">KLON GUARD</h1>
+                <p class="text-xs text-red-400 tracking-widest uppercase font-semibold mt-1 text-red-glow">
+                    SHOCK TROOPER DATENBANK-ZUGANG
                 </p>
             </div>
 
-            <!-- Login / Register Mode Switcher -->
-            <div class="flex bg-black/60 rounded-lg p-1 border border-republicBorder mb-6">
-                <button type="button" id="toggle-login-btn" onclick="switchAuthMode('login')" class="w-1/2 py-2 text-xs font-orbitron font-bold rounded-md bg-shockRed text-white transition red-glow">
-                    Anmelden
-                </button>
-                <button type="button" id="toggle-register-btn" onclick="switchAuthMode('register')" class="w-1/2 py-2 text-xs font-orbitron font-bold rounded-md text-gray-400 hover:text-white transition">
-                    Registrieren
-                </button>
-            </div>
-
-            <!-- Custom Notification Message Box -->
-            <div id="auth-alert" class="hidden mb-4 p-3 rounded-lg text-xs font-mono text-center border"></div>
-
-            <!-- Login / Register Form -->
-            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4 relative z-10 font-mono">
                 <div>
-                    <label class="block font-orbitron text-xs uppercase text-gray-400 mb-1">Klon-ID / Trooper Name</label>
-                    <div class="relative">
-                        <i data-lucide="shield" class="absolute left-3 top-3 w-5 h-5 text-gray-500"></i>
-                        <input type="text" id="auth-identifier" required placeholder="z. B. CC-1010 Fox oder CT-5555" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-10 pr-4 text-white text-sm focus:outline-none focus:ring-1 focus:ring-shockRed font-mono">
-                    </div>
-                    <p class="text-[11px] text-gray-400 mt-1">Keine echte E-Mail nötig – gib einfach deine Klon-ID oder deinen Namen ein.</p>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">E-Mail / Klon-Kennung</label>
+                    <input type="text" id="login-email" required placeholder="z.B. commander@klonguard.rep oder CT-1111" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg p-3 text-white text-sm focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Passwort</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg p-3 text-white text-sm focus:outline-none">
                 </div>
 
-                <div>
-                    <label class="block font-orbitron text-xs uppercase text-gray-400 mb-1">Sicherheitsschlüssel (Passwort)</label>
-                    <div class="relative">
-                        <i data-lucide="key" class="absolute left-3 top-3 w-5 h-5 text-gray-500"></i>
-                        <input type="password" id="auth-password" required placeholder="••••••••" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-10 pr-4 text-white text-sm focus:outline-none focus:ring-1 focus:ring-shockRed font-mono">
-                    </div>
-                </div>
+                <div id="login-error-msg" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-500/40 rounded-lg p-2.5"></div>
 
-                <button type="submit" id="auth-submit-btn" class="w-full bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold py-3 rounded-lg uppercase tracking-wider transition-all red-glow flex items-center justify-center gap-2">
-                    <i data-lucide="lock"></i> Autorisieren &amp; Einloggen
+                <button type="submit" id="login-submit-btn" class="w-full py-3 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-sm uppercase tracking-wider transition red-glow mt-2">
+                    Terminal Entsperren
                 </button>
             </form>
-        </div>
-    </div>
 
-    <!-- PENDING APPROVAL SCREEN (LEVEL 0) -->
-    <div id="pending-screen" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-8 red-glow-intense text-center relative overflow-hidden">
-            <div class="w-16 h-16 bg-shockRed/20 border border-shockRed text-shockRed rounded-2xl mx-auto flex items-center justify-center mb-4 red-glow">
-                <i data-lucide="clock" class="w-8 h-8 animate-pulse"></i>
-            </div>
-            <h2 class="font-orbitron font-bold text-2xl text-white uppercase tracking-wider mb-2">Freischaltung Ausstehend</h2>
-            <p class="text-xs font-mono text-red-400 uppercase tracking-widest mb-4">Sicherheitsstufe 0 — In Überprüfung</p>
-            <p class="text-sm text-gray-300 leading-relaxed mb-6">
-                Dein Klon-Konto wurde registriert. Ein Commander oder Führungsoffizier muss deinen Zugriff erst freischalten.
-            </p>
-            <div class="bg-black/60 border border-republicBorder p-3 rounded-lg text-xs font-mono text-gray-400 mb-6">
-                Status: <span class="text-amber-400 font-bold">Warte auf Autorisierung...</span>
-            </div>
-            <div class="flex gap-3">
-                <button onclick="checkStatusManual()" class="w-1/2 bg-republicBorder hover:bg-gray-700 text-white font-orbitron font-bold py-2.5 rounded-lg text-xs uppercase transition flex items-center justify-center gap-1.5">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Status Prüfen
-                </button>
-                <button onclick="handleLogout()" class="w-1/2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold py-2.5 rounded-lg text-xs uppercase transition red-glow flex items-center justify-center gap-1.5">
-                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Abmelden
-                </button>
+            <div class="mt-6 pt-4 border-t border-republicBorder flex flex-col items-center gap-2 relative z-10 font-mono text-xs">
+                <a href="rsgb.html?guest=1" class="text-emerald-400 hover:text-emerald-300 underline flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i> RSGB direkt als Gast lesen (ohne Login)
+                </a>
+                <p class="text-[11px] text-gray-500">Nur autorisierte Einheiten der Republikanischen Garde.</p>
             </div>
         </div>
     </div>
 
-    <!-- MAIN APPLICATION CONTAINER -->
-    <div id="app-screen" class="hidden min-h-screen flex flex-col justify-between">
-        
-        <!-- TOP HEADER / NAV BAR -->
-        <header class="bg-republicPanel/90 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-20">
-                    <!-- Branding -->
-                    <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 bg-shockRed rounded-lg flex items-center justify-center font-orbitron font-black text-white text-2xl shadow-lg red-glow border border-red-400">
-                            ST
-                        </div>
-                        <div>
-                            <h1 class="font-orbitron font-bold text-xl text-white tracking-wider uppercase">
-                                Shock Trooper
-                            </h1>
-                            <p class="text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow">Klon Guard</p>
-                        </div>
+    <!-- Header mit Info-Dropdown (inkl. Mitglieder-Register & RSGB) -->
+    <header class="bg-republicPanel/90 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20 gap-3">
+                <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-10 h-10 bg-shockRed rounded-lg flex items-center justify-center font-orbitron font-black text-white text-xl shadow-lg red-glow border border-red-400 shrink-0">
+                        ST
                     </div>
-
-                    <!-- Navigation Tabs -->
-                    <nav class="hidden md:flex items-center space-x-1 lg:space-x-2">
-                        <button onclick="switchTab('home')" id="btn-home" class="tab-btn active px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2 hover:border-shockRed/50">
-                            <i data-lucide="shield" class="w-4 h-4"></i> Hauptquartier
-                        </button>
-                        <a href="akte.html" id="btn-akten" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2">
-                            <i data-lucide="folder-search" class="w-4 h-4"></i> Akten
-                        </a>
-                        <button onclick="switchTab('regeln')" id="btn-regeln" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2">
-                            <span id="lock-icon-regeln"></span> <i data-lucide="book-open" class="w-4 h-4"></i> Regeln
-                        </button>
-
-                        <!-- Ausbildung mit Hover-Dropdown für Tests -->
-                        <div class="relative group">
-                            <button onclick="switchTab('ausbildung')" id="btn-ausbildung" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2">
-                                <span id="lock-icon-ausbildung"></span> <i data-lucide="award" class="w-4 h-4"></i> Ausbildung <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-red-400 transition-transform group-hover:rotate-180"></i>
-                            </button>
-
-                            <div class="absolute left-0 top-full pt-1 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                                <div class="bg-republicPanel border-2 border-shockRed rounded-xl shadow-2xl p-1.5 red-glow">
-                                    <a href="tests.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
-                                        <i data-lucide="clipboard-check" class="w-4 h-4 text-shockRed"></i> Tests
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Info mit Hover-Dropdown (öffnet nichts bei Klick auf Info) -->
-                        <div class="relative group">
-                            <button type="button" id="btn-info" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2 cursor-default">
-                                <i data-lucide="info" class="w-4 h-4"></i> Info <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-red-400 transition-transform group-hover:rotate-180"></i>
-                            </button>
-
-                            <div class="absolute left-0 top-full pt-1 w-56 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                                <div class="bg-republicPanel border-2 border-shockRed rounded-xl shadow-2xl p-1.5 red-glow">
-                                    <a href="mitglieder.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
-                                        <i data-lucide="users" class="w-4 h-4 text-shockRed"></i> Mitglieder-Register
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button onclick="switchTab('admin')" id="btn-admin" class="tab-btn hidden text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2">
-                            <i data-lucide="settings" class="w-4 h-4 text-shockRed text-red-glow"></i> Admin
-                        </button>
-                    </nav>
-
-                    <!-- User Profile & Hover Dropdown Menu -->
-                    <div class="relative group cursor-pointer py-2 shrink-0">
-                        <div class="flex items-center gap-2.5 bg-black/60 hover:bg-shockRed/20 border border-shockRed/40 hover:border-shockRed px-3 py-1.5 rounded-lg transition red-glow max-w-[180px] sm:max-w-[220px]">
-                            <div class="flex flex-col items-end min-w-0 overflow-hidden w-full">
-                                <span id="user-display-name" class="font-orbitron font-bold text-sm text-white truncate w-full text-right whitespace-nowrap" title="CT-0000">CT-0000</span>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <span class="w-2 h-2 rounded-full bg-shockRedBright animate-ping"></span>
-                                    <span id="user-display-level" class="text-xs font-mono font-bold text-red-400 text-red-glow whitespace-nowrap">STUFE 1</span>
-                                </div>
-                            </div>
-                            <i data-lucide="chevron-down" class="w-4 h-4 text-red-400 shrink-0 transition-transform group-hover:rotate-180"></i>
-                        </div>
-
-                        <!-- Dropdown Menu -->
-                        <div class="absolute right-0 top-full mt-1 w-64 bg-republicPanel border-2 border-shockRed rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 red-glow overflow-hidden">
-                            <div class="p-2 space-y-1">
-                                <div class="px-2 py-1.5 border-b border-republicBorder">
-                                    <p class="text-[10px] text-gray-400 font-mono uppercase">Angemeldet als</p>
-                                    <p id="user-display-email" class="text-xs text-white font-mono truncate">klon@guard.de</p>
-                                </div>
-                                
-                                <button onclick="handleLogout()" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-orbitron font-bold text-red-400 hover:text-white hover:bg-shockRed/30 rounded-lg transition text-left">
-                                    <i data-lucide="log-out" class="w-4 h-4"></i> Abmelden
-                                </button>
-                            </div>
-                        </div>
+                    <div class="min-w-0">
+                        <h1 class="font-orbitron font-bold text-base sm:text-lg text-white tracking-wider uppercase truncate">
+                            Klon Guard Hauptquartier
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow truncate">
+                            Shock Trooper • Taktisches Einsatz-Terminal
+                        </p>
                     </div>
                 </div>
-            </div>
-        </header>
 
-        <!-- CONTENT CONTAINERS -->
-        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+                <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                    <!-- Info-Dropdown -->
+                    <div class="relative" id="info-dropdown-wrapper">
+                        <button type="button" onclick="toggleInfoDropdown(event)" class="flex items-center gap-2 bg-black/70 hover:bg-shockRed/25 border border-shockRed/50 px-3.5 py-2 rounded-lg text-xs font-orbitron font-bold text-white transition">
+                            <i data-lucide="info" class="w-4 h-4 text-shockRedBright"></i>
+                            <span>Info</span>
+                            <i data-lucide="chevron-down" id="info-dropdown-chevron" class="w-3.5 h-3.5 text-gray-300 transition-transform"></i>
+                        </button>
 
-            <!-- TAB 1: STARTSEITE / HAUPTQUARTIER -->
-            <div id="tab-home" class="tab-content block space-y-8">
-                
-                <!-- HERO LOGO AREA -->
-                <div class="relative bg-republicPanel border-2 border-shockRed/60 rounded-2xl p-8 md:p-12 text-center overflow-hidden red-border-glow pulse-glow-box">
-                    <div class="absolute -right-10 -top-10 w-96 h-96 bg-shockRed/20 rounded-full blur-3xl pointer-events-none"></div>
-                    <div class="absolute -left-10 -bottom-10 w-96 h-96 bg-shockRed/20 rounded-full blur-3xl pointer-events-none"></div>
-
-                    <div class="relative z-10 flex flex-col items-center">
-                        <div class="w-48 h-48 md:w-64 md:h-64 mb-6 relative group">
-                            <img src="logo.png" alt="Shock Trooper Logo" id="main-logo-img" onerror="this.onerror=null; this.classList.add('hidden'); document.getElementById('logo-placeholder-fallback').classList.remove('hidden');" class="w-full h-full object-contain drop-shadow-[0_0_15px_rgba(230,28,28,0.8)]">
-                            
-                            <div id="logo-placeholder-fallback" class="hidden w-full h-full rounded-2xl border-2 border-dashed border-shockRed bg-black/80 flex flex-col items-center justify-center p-4 red-glow">
-                                <i data-lucide="shield-alert" class="w-16 h-16 text-shockRed mb-2"></i>
-                                <span class="font-orbitron font-bold text-xs text-white uppercase text-center">Datei: logo.png</span>
-                                <span class="text-[10px] text-red-300/70 mt-1 text-center">Lege 'logo.png' in den Ordner der Webseite</span>
-                            </div>
-                        </div>
-
-                        <h2 class="text-3xl md:text-5xl font-orbitron font-black text-white tracking-wider uppercase mb-3 drop-shadow-md">
-                            Klon Guard <span class="text-shockRed text-red-glow">Shock Trooper</span>
-                        </h2>
-                        <p class="text-lg text-gray-300 max-w-2xl font-medium leading-relaxed">
-                            Sicherheit, Disziplin und Ordnung im Namen des Obersten Kanzlers und des Galaktischen Senats. Willkommen im offiziellen Informations- und Akten-Netzwerk der Klonschocktruppen.
-                        </p>
-
-                        <div class="mt-8 flex flex-wrap gap-4 justify-center">
-                            <a href="#" onclick="switchTab('ausbildung')" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-8 py-3.5 rounded-lg flex items-center gap-2 transition border border-shockRed/60 hover:border-shockRed red-glow">
-                                <i data-lucide="award"></i> Rekrutierung / Tryout
+                        <div id="info-dropdown-menu" class="hidden absolute right-0 mt-2 w-60 bg-republicPanel border-2 border-shockRed/70 rounded-xl shadow-2xl red-glow py-1.5 z-50 font-mono text-xs">
+                            <a href="mitglieder.html" class="flex items-center gap-2.5 px-4 py-2.5 text-gray-200 hover:bg-shockRed/25 hover:text-white transition">
+                                <i data-lucide="users" class="w-4 h-4 text-shockRedBright shrink-0"></i>
+                                <span>Mitglieder-Register</span>
+                            </a>
+                            <a href="rsgb.html" class="flex items-center gap-2.5 px-4 py-2.5 text-gray-200 hover:bg-shockRed/25 hover:text-white transition border-t border-republicBorder/60">
+                                <i data-lucide="scale" class="w-4 h-4 text-shockRedBright shrink-0"></i>
+                                <span>RSGB (Strafgesetzbuch)</span>
                             </a>
                         </div>
                     </div>
-                </div>
 
-                <!-- GRID INFO CARDS -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 hover:border-shockRed transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.3)] group">
-                        <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
-                            <i data-lucide="server" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">GMod Server-Verbindung</h3>
-                        <p class="text-sm text-gray-400 mb-4">Melde dich direkt im republikanischen Hauptquartier auf dem Garrys Mod StarWars RP Server an.</p>
-                        <div class="bg-black/60 p-3 rounded font-mono text-xs text-red-400 flex justify-between items-center border border-shockRed/30">
-                            <span class="tracking-widest">connect 123.456.789:27015</span>
-                            <button onclick="copyToClipboard('connect 123.456.789:27015')" class="hover:text-white transition" title="IP Kopieren">
-                                <i data-lucide="copy" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 hover:border-shockRed transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.3)] group">
-                        <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
-                            <i data-lucide="shield-check" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">Hauptaufgaben</h3>
-                        <ul class="text-sm text-gray-300 space-y-2 list-disc list-inside">
-                            <li>Schutz des Kanzlers &amp; des Senats</li>
-                            <li>Verwaltung des Republik-Gefängnisses</li>
-                            <li>Patrouillen &amp; Personenkontrollen</li>
-                            <li>Durchsetzung des Militär-Gesetzbuches</li>
-                        </ul>
-                    </div>
-
-                    <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 hover:border-shockRed transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.3)] group">
-                        <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
-                            <i data-lucide="user-check" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">Einheitsführung</h3>
-                        <div class="space-y-3 text-sm">
-                            <div class="flex justify-between items-center border-b border-republicBorder/60 pb-2">
-                                <span class="text-gray-400">Commander:</span>
-                                <span class="font-semibold text-white">CC-1010 "Fox"</span>
-                            </div>
-                            <div class="flex justify-between items-center border-b border-republicBorder/60 pb-2">
-                                <span class="text-gray-400">Vice Commanders:</span>
-                                <span class="font-semibold text-white">CT-0408 "Thorn" / "Stone"</span>
-                            </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-400">Direktkontakt:</span>
-                                <span class="font-semibold text-red-400 text-red-glow">Officer der Guard</span>
+                    <!-- Nutzer-Status -->
+                    <div id="user-status-pill" class="hidden sm:flex items-center gap-2.5 bg-black/60 border border-shockRed/40 px-3 py-1.5 rounded-lg red-glow">
+                        <div class="flex flex-col items-end min-w-0">
+                            <span id="user-display-name" class="font-orbitron font-bold text-xs text-white truncate max-w-[120px]">TROOPER</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="user-status-dot" class="w-2 h-2 rounded-full bg-shockRedBright"></span>
+                                <span id="user-display-level" class="text-[11px] font-mono font-bold text-red-400">STUFE 1</span>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- ANNOUNCEMENTS SECTION (Firebase Live) -->
-                <div class="bg-republicPanel border-2 border-shockRed/40 rounded-xl p-6 red-border-glow">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="font-orbitron font-bold text-2xl text-white flex items-center gap-3">
-                            <i data-lucide="bell" class="text-shockRed text-red-glow animate-bounce"></i> 
-                            Aktuelle Befehle &amp; Ankündigungen
-                        </h3>
-                        <span class="text-xs font-mono text-red-400 border border-shockRed/40 px-2.5 py-1 rounded bg-black/50">FIREBASE LIVE</span>
-                    </div>
-
-                    <div id="announcements-container" class="space-y-4">
-                        <p class="text-sm text-gray-500 font-mono italic">Lade Live-Befehle aus der Cloud...</p>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- TAB 2: AKTEN-SYSTEM -->
-            <div id="tab-akten" class="tab-content hidden space-y-6">
-                <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 red-border-glow">
-                    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
-                        <div>
-                            <h2 class="font-orbitron font-bold text-3xl text-white uppercase flex items-center gap-3">
-                                <i data-lucide="folder-search" class="text-shockRed text-red-glow"></i> Klon Guard Akten-Datenbank
-                            </h2>
-                            <p class="text-gray-400 text-sm mt-1">Gefängnis- und Strafakten der Republik (Echtzeit-Synchronisiert).</p>
-                        </div>
-
-                        <div id="akten-edit-controls" class="hidden">
-                            <button onclick="toggleAktenModal(true)" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
-                                <i data-lucide="file-plus" class="w-4 h-4"></i> Neue Akte Anlegen
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Akten Search Bar -->
-                    <div class="relative mb-6">
-                        <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
-                        <input type="text" id="akten-search-input" onkeyup="filterAktenList()" placeholder="Nach Name, Klon-ID oder Vergehen suchen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
-                    </div>
-
-                    <!-- Akten Grid Display -->
-                    <div id="akten-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        <p class="text-sm text-gray-500 font-mono italic col-span-full">Lade Akten-Datenbank...</p>
-                    </div>
+                    <button type="button" onclick="handleLogout()" title="Abmelden" class="p-2.5 bg-black/60 hover:bg-red-950/60 border border-republicBorder hover:border-shockRed text-gray-300 hover:text-white rounded-lg transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
                 </div>
             </div>
-
-            <!-- TAB 3: REGELN & GESETZE -->
-            <div id="tab-regeln" class="tab-content hidden space-y-6">
-                <div id="access-denied-regeln" class="hidden bg-red-950/80 border-2 border-shockRed p-8 rounded-xl text-center red-glow">
-                    <i data-lucide="lock" class="w-16 h-16 text-shockRed mx-auto mb-3"></i>
-                    <h3 class="font-orbitron font-bold text-2xl text-white uppercase">Zugriff verweigert</h3>
-                    <p class="text-red-300 mt-2">Diese Unterlagen erfordern **Sicherheitsstufe 2 (NCO / Unteroffizier)** oder höher.</p>
-                </div>
-
-                <div id="access-granted-regeln" class="bg-republicPanel border border-republicBorder rounded-xl p-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <div>
-                            <h2 class="font-orbitron font-bold text-3xl text-white uppercase flex items-center gap-3">
-                                <i data-lucide="book-open" class="text-shockRed text-red-glow"></i> Gesetzbuch &amp; Verhaltenskodex
-                            </h2>
-                            <p class="text-gray-400 text-sm mt-1">Klon Guard Richtlinien. Nur für autorisierte NCOs und Officers.</p>
-                        </div>
-                        <span class="text-xs font-mono text-red-400 border border-shockRed/40 px-2.5 py-1 rounded bg-black/50">STUFE 2 FREIGABE</span>
-                    </div>
-
-                    <div class="space-y-4">
-                        <div class="bg-black/50 p-5 rounded-lg border border-republicBorder hover:border-shockRed/60 transition red-border-glow">
-                            <h3 class="font-bold text-shockRed font-orbitron text-lg mb-1 flex items-center gap-2">
-                                <i data-lucide="alert-octagon" class="w-5 h-5"></i> §1 Befehlskette &amp; Loyalität
-                            </h3>
-                            <p class="text-sm text-gray-300 leading-relaxed">
-                                Den Weisungen des Obersten Kanzlers, der Senatswache sowie Höherrangigen der Shock Trooper ist unverzüglich Folge zu leisten. Befehlsverweigerung führt zum sofortigen Kriegsgericht.
-                            </p>
-                        </div>
-
-                        <div class="bg-black/50 p-5 rounded-lg border border-republicBorder hover:border-shockRed/60 transition red-border-glow">
-                            <h3 class="font-bold text-shockRed font-orbitron text-lg mb-1 flex items-center gap-2">
-                                <i data-lucide="lock" class="w-5 h-5"></i> §2 Festnahmen &amp; Haftzeiten
-                            </h3>
-                            <p class="text-sm text-gray-300 leading-relaxed">
-                                Inhaftierungen dürfen nur unter Angabe des spezifischen Paragraphen aus dem republikanischen Strafenkatalog durchgeführt werden. Vor jeder Inhaftierung ist der Tatverdächtige zu durchsuchen und zu entwaffnen.
-                            </p>
-                        </div>
-
-                        <div class="bg-black/50 p-5 rounded-lg border border-republicBorder hover:border-shockRed/60 transition red-border-glow">
-                            <h3 class="font-bold text-shockRed font-orbitron text-lg mb-1 flex items-center gap-2">
-                                <i data-lucide="zap" class="w-5 h-5"></i> §3 Waffengebrauch &amp; Taser
-                            </h3>
-                            <p class="text-sm text-gray-300 leading-relaxed">
-                                Der Einsatz des Betäubungstasers gilt als primäres Mittel zur Deeskalation. Tödliche Gewalt ist nur bei direkter Bedrohung für Senatoren, Zivilisten oder Brüder der Republik gestattet.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 4: AUSBILDUNG -->
-            <div id="tab-ausbildung" class="tab-content hidden space-y-6">
-                <div id="access-denied-ausbildung" class="hidden bg-red-950/80 border-2 border-shockRed p-8 rounded-xl text-center red-glow">
-                    <i data-lucide="lock" class="w-16 h-16 text-shockRed mx-auto mb-3"></i>
-                    <h3 class="font-orbitron font-bold text-2xl text-white uppercase">Zugriff verweigert</h3>
-                    <p class="text-red-300 mt-2">Diese Unterlagen erfordern **Sicherheitsstufe 2 (Ausbilder / NCO)** oder höher.</p>
-                </div>
-
-                <div id="access-granted-ausbildung" class="bg-republicPanel border border-republicBorder rounded-xl p-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <div>
-                            <h2 class="font-orbitron font-bold text-3xl text-white uppercase flex items-center gap-3">
-                                <i data-lucide="award" class="text-shockRed text-red-glow"></i> Ausbildungsleitfaden
-                            </h2>
-                            <p class="text-gray-400 text-sm mt-1">Ablauf zur Beförderung vom Rekruten (PVT) zum Vollwertigen Trooper der Guard.</p>
-                        </div>
-                        <span class="text-xs font-mono text-red-400 border border-shockRed/40 px-2.5 py-1 rounded bg-black/50">STUFE 2 FREIGABE</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="bg-black/50 p-6 rounded-lg border border-republicBorder hover:border-shockRed/60 transition red-border-glow">
-                            <h3 class="font-bold text-white font-orbitron mb-4 text-xl flex items-center gap-3">
-                                <span class="w-8 h-8 bg-shockRed text-white rounded-lg flex items-center justify-center font-bold text-sm red-glow">1</span> 
-                                Theoretische Prüfung
-                            </h3>
-                            <ul class="text-sm text-gray-300 space-y-3 list-disc list-inside">
-                                <li>Abfrage des Republikanischen Bußgeldkatalogs</li>
-                                <li>Funkcodes &amp; 10-Codes der Klon Guard</li>
-                                <li>Rechte &amp; Pflichten beim Personenschutz von VIPs</li>
-                                <li>Sicherheitszonen des Stützpunkts</li>
-                            </ul>
-                        </div>
-
-                        <div class="bg-black/50 p-6 rounded-lg border border-republicBorder hover:border-shockRed/60 transition red-border-glow">
-                            <h3 class="font-bold text-white font-orbitron mb-4 text-xl flex items-center gap-3">
-                                <span class="w-8 h-8 bg-shockRed text-white rounded-lg flex items-center justify-center font-bold text-sm red-glow">2</span> 
-                                Praktischer Einsatz
-                            </h3>
-                            <ul class="text-sm text-gray-300 space-y-3 list-disc list-inside">
-                                <li>Fesseln, Durchsuchen &amp; Entwaffnen von Zielpersonen</li>
-                                <li>Nutzung des Betäubungsmodus / Tasers</li>
-                                <li>Formationslauf &amp; VIP-Eskortierung</li>
-                                <li>Gefängnis-Sicherung &amp; Aufstandsbekämpfung</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 6: ADMIN-ZENTRALE -->
-            <div id="tab-admin" class="tab-content hidden space-y-6">
-                <div class="bg-republicPanel border-2 border-shockRed rounded-xl p-6 red-glow-intense">
-                    <div class="flex justify-between items-center mb-6">
-                        <div>
-                            <h2 class="font-orbitron font-bold text-3xl text-white uppercase flex items-center gap-3">
-                                <i data-lucide="settings" class="text-shockRed text-red-glow"></i> Commander Admin-Zentrale
-                            </h2>
-                            <p class="text-gray-400 text-sm mt-1">Exklusive Steuerung für Commander (Sicherheitsstufe 4).</p>
-                        </div>
-                        <span class="text-xs font-mono text-red-400 border border-shockRed px-3 py-1 rounded bg-red-950 font-bold red-glow">COMMANDER VOLLZUGRIFF</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                        
-                        <!-- Create New Announcement -->
-                        <div class="bg-black/60 p-6 rounded-xl border border-republicBorder">
-                            <h3 class="font-orbitron font-bold text-xl text-white mb-4 flex items-center gap-2">
-                                <i data-lucide="plus-circle" class="text-shockRed"></i> Neue Ankündigung Veröffentlichen
-                            </h3>
-                            <form onsubmit="handleCreateAnnouncement(event)" class="space-y-4">
-                                <div>
-                                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Titel der Anweisung</label>
-                                    <input type="text" id="ann-title" required placeholder="z. B. Defcon-Erhöhung auf Ebene 2" class="w-full bg-republicDark border border-republicBorder rounded p-2.5 text-white text-sm focus:border-shockRed focus:outline-none font-mono">
-                                </div>
-                                <div>
-                                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Absender / Offizier</label>
-                                    <input type="text" id="ann-sender" required placeholder="CC-1010 Commander Fox" class="w-full bg-republicDark border border-republicBorder rounded p-2.5 text-white text-sm focus:border-shockRed focus:outline-none font-mono">
-                                </div>
-                                <div>
-                                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Inhalt / Befehlstext</label>
-                                    <textarea id="ann-content" required rows="3" placeholder="Detaillierte Anweisungen an die Truppen..." class="w-full bg-republicDark border border-republicBorder rounded p-2.5 text-white text-sm focus:border-shockRed focus:outline-none font-mono"></textarea>
-                                </div>
-                                <button type="submit" class="w-full bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold py-2.5 rounded text-sm uppercase red-glow">
-                                    Ankündigung Live Senden
-                                </button>
-                            </form>
-                        </div>
-
-                        <!-- User Security Level Management -->
-                        <div class="bg-black/60 p-6 rounded-xl border border-republicBorder">
-                            <h3 class="font-orbitron font-bold text-xl text-white mb-4 flex items-center gap-2">
-                                <i data-lucide="shield-alert" class="text-shockRed"></i> Mitglied-Sicherheitsstufen
-                            </h3>
-                            <div class="space-y-3 max-h-[350px] overflow-y-auto pr-2" id="user-management-list">
-                                <p class="text-xs text-gray-500 font-mono italic">Lade registrierte Mitglieder...</p>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-        </main>
-
-        <!-- FOOTER -->
-        <footer class="bg-republicPanel border-t border-shockRed/30 py-6 mt-12">
-            <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400">
-                <p class="font-orbitron text-gray-300">Klon Guard — Klon-Schocktruppen der Großen Armee der Republik</p>
-                <p class="mt-1 text-gray-500">Fan-Projekt für Garrys Mod SWRP.</p>
-            </div>
-        </footer>
-    </div>
-
-    <!-- ADD AKTE MODAL -->
-    <div id="akten-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
-                    <i data-lucide="file-text" class="text-shockRed"></i> Neue Akte Anlegen
-                </h3>
-                <button onclick="toggleAktenModal(false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
-            </div>
-            <form onsubmit="handleAddAkte(event)" class="space-y-4">
-                <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Zielperson / Klon / Zivilist</label>
-                    <input type="text" id="akte-target" required placeholder="z. B. CT-5555 Fives oder Kopfgeldjäger" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                </div>
-                <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Vergehen / Vorfall</label>
-                    <input type="text" id="akte-reason" required placeholder="z. B. §2 Unerlaubter Waffenbesitz" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Haftzeit / Strafe</label>
-                        <input type="text" id="akte-penalty" required placeholder="z. B. 10 Minuten / Bußgeld" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                    </div>
-                    <div>
-                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Aktivitäts-Status</label>
-                        <select id="akte-status" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                            <option value="INHAFTIERT">INHAFTIERT</option>
-                            <option value="GESUCHT">GESUCHT</option>
-                            <option value="ENTLASSEN">ENTLASSEN</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Details &amp; Vermerk</label>
-                    <textarea id="akte-notes" rows="3" placeholder="Zusätzliche Bemerkungen..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono"></textarea>
-                </div>
-                <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="toggleAktenModal(false)" class="px-4 py-2 bg-gray-800 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
-                    <button type="submit" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Akte Speichern</button>
-                </div>
-            </form>
         </div>
+    </header>
+
+    <!-- Toast Benachrichtigung -->
+    <div id="toast-notification" class="hidden fixed top-24 right-6 z-50 bg-republicPanel border-2 border-shockRed px-4 py-3 rounded-xl shadow-2xl red-glow flex items-center gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-shockRed"></i>
+        <span id="toast-message" class="text-xs font-mono text-white">Aktion erfolgreich.</span>
     </div>
 
-    <!-- FIREBASE MODULE SCRIPT -->
+    <!-- Hauptbereich -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-6">
+        <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 red-border-glow">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-republicBorder pb-4 mb-6">
+                <div>
+                    <h2 class="font-orbitron font-bold text-lg text-white uppercase tracking-wide">Einsatz-Übersicht</h2>
+                    <p class="text-xs font-mono text-gray-400 mt-1">Schnellzugriff auf das Republikanische Strafgesetzbuch (RSGB) und die Einheitsverwaltung.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <a href="rsgb.html" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
+                        <i data-lucide="scale" class="w-4 h-4"></i> RSGB Öffnen
+                    </a>
+                    <a href="mitglieder.html" class="px-4 py-2 bg-black/70 hover:bg-shockRed/25 border border-shockRed/50 text-white font-orbitron font-bold rounded-lg text-xs uppercase flex items-center gap-2 transition">
+                        <i data-lucide="users" class="w-4 h-4 text-shockRedBright"></i> Mitglieder-Register
+                    </a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
+                <div class="bg-black/50 border border-republicBorder rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-orbitron font-bold text-sm text-white">RSGB Strafgesetzbuch</span>
+                        <span class="px-2 py-0.5 rounded bg-shockRed/20 border border-shockRed/50 text-shockRedBright text-[11px] font-bold">Stufe 4 Edit</span>
+                    </div>
+                    <p class="text-gray-300 leading-relaxed">Alle Paragraphen, Straflevel (Militär &amp; Zivil), Abschnitte sowie der anmeldefreie Gast-Lese-Link befinden sich unter <strong>Info → RSGB (Strafgesetzbuch)</strong>.</p>
+                </div>
+
+                <div class="bg-black/50 border border-republicBorder rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-orbitron font-bold text-sm text-white">Mitglieder-Register</span>
+                        <span class="px-2 py-0.5 rounded bg-black/70 border border-republicBorder text-gray-300 text-[11px]">Info-Menü</span>
+                    </div>
+                    <p class="text-gray-300 leading-relaxed">Personal- und Einheitsdaten erreichst du jederzeit über <strong>Info → Mitglieder-Register</strong> in der oberen Navigationsleiste.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-republicPanel border-t border-shockRed/30 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400">
+            <p class="font-orbitron text-gray-300">Klon Guard — Republikanische Garde</p>
+        </div>
+    </footer>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { 
-            getAuth, 
-            createUserWithEmailAndPassword, 
-            signInWithEmailAndPassword, 
-            signOut, 
-            onAuthStateChanged 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { 
-            getFirestore, 
-            collection, 
-            doc, 
-            setDoc, 
-            getDoc, 
-            getDocs,
-            addDoc, 
-            deleteDoc, 
-            onSnapshot 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Firebase Configuration
         const firebaseConfig = {
             apiKey: "AIzaSyAp3If3RjAzS4gG8sfKiwhnBgCOmXsGiEo",
             authDomain: "klon-guard.firebaseapp.com",
@@ -660,471 +241,90 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
-
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
 
         let currentUserData = null;
-        let authMode = 'login';
-        let cachedAkten = [];
-        let unsubscribeUserProfile = null;
 
-        function identifierToEmail(identifier) {
-            const trimmed = identifier.trim();
-            if (trimmed.includes('@')) {
-                return trimmed.toLowerCase();
-            }
-            const clean = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '_');
-            return `${clean || 'trooper'}@klon-guard.terminal`;
-        }
-
-        function translateFirebaseError(code) {
-            switch(code) {
-                case 'auth/user-not-found': return 'Klon-ID nicht gefunden.';
-                case 'auth/wrong-password': return 'Sicherheitsschlüssel ungültig.';
-                case 'auth/email-already-in-use': return 'Diese Klon-ID ist bereits registriert.';
-                case 'auth/weak-password': return 'Das Passwort muss mindestens 6 Zeichen lang sein.';
-                case 'auth/invalid-credential': return 'Ungültige Anmeldedaten.';
-                default: return 'Zugriff verweigert (' + code + ')';
-            }
-        }
-
-        function showAuthAlert(msg, type) {
-            const alertBox = document.getElementById('auth-alert');
-            alertBox.innerText = msg;
-            alertBox.classList.remove('hidden');
-            if (type === 'red') {
-                alertBox.className = 'mb-4 p-3 rounded-lg text-xs font-mono text-center border bg-red-950/80 border-shockRed text-red-300';
-            } else {
-                alertBox.className = 'mb-4 p-3 rounded-lg text-xs font-mono text-center border bg-emerald-950/80 border-emerald-500 text-emerald-300';
-            }
-        }
-
-        onAuthStateChanged(auth, async (user) => {
-            const loginScreen = document.getElementById('login-screen');
-            const pendingScreen = document.getElementById('pending-screen');
-            const appScreen = document.getElementById('app-screen');
-
-            if (unsubscribeUserProfile) {
-                unsubscribeUserProfile();
-                unsubscribeUserProfile = null;
-            }
+        onAuthStateChanged(auth, (user) => {
+            const loginScreen = document.getElementById('auth-login-screen');
+            const statusPill = document.getElementById('user-status-pill');
 
             if (user) {
-                loginScreen.classList.add('hidden');
+                if (loginScreen) loginScreen.classList.add('hidden');
+                if (statusPill) statusPill.classList.remove('hidden');
 
                 const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
-
-                // Echtzeit-Profil-Listener für sofortige Stufenänderungen
-                unsubscribeUserProfile = onSnapshot(userDocRef, async (snap) => {
+                onSnapshot(userDocRef, (snap) => {
                     if (snap.exists()) {
                         currentUserData = snap.data();
-                        currentUserData.level = Number(currentUserData.level ?? 0);
                     } else {
-                        // Prüfen ob erster Benutzer -> Automatisch Commander (Stufe 4)
-                        let initialLevel = 0;
-                        try {
-                            const profilesSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'user_profiles'));
-                            if (profilesSnap.empty) {
-                                initialLevel = 4;
-                            }
-                        } catch (e) {
-                            console.warn("Fehler beim Prüfen bestehender Profile:", e);
-                        }
-
                         currentUserData = {
-                            uid: user.uid,
-                            email: user.email,
-                            klonId: user.email.split('@')[0],
-                            level: initialLevel
+                            klonId: (user.email || 'Trooper').split('@')[0],
+                            level: 1
                         };
-                        await setDoc(userDocRef, currentUserData);
                     }
-
-                    updateSecurityClearances();
-                    startFirestoreRealtimeListeners();
-                }, (err) => {
-                    console.error("Fehler beim Laden des Benutzerprofils:", err);
+                    updateUserBadge();
                 });
-
             } else {
                 currentUserData = null;
-                loginScreen.classList.remove('hidden');
-                pendingScreen.classList.add('hidden');
-                appScreen.classList.add('hidden');
+                if (statusPill) statusPill.classList.add('hidden');
+                if (loginScreen) loginScreen.classList.remove('hidden');
             }
-            if (window.lucide) lucide.createIcons();
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         });
 
-        window.checkStatusManual = async function() {
-            if (auth.currentUser) {
-                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', auth.currentUser.uid);
-                const snap = await getDoc(userDocRef);
-                if (snap.exists()) {
-                    currentUserData = snap.data();
-                    currentUserData.level = Number(currentUserData.level ?? 0);
-                    updateSecurityClearances();
-                }
-            }
-        };
-
-        window.switchAuthMode = function(mode) {
-            authMode = mode;
-            const loginBtn = document.getElementById('toggle-login-btn');
-            const regBtn = document.getElementById('toggle-register-btn');
-            const submitBtn = document.getElementById('auth-submit-btn');
-
-            if (mode === 'register') {
-                regBtn.className = 'w-1/2 py-2 text-xs font-orbitron font-bold rounded-md bg-shockRed text-white transition red-glow';
-                loginBtn.className = 'w-1/2 py-2 text-xs font-orbitron font-bold rounded-md text-gray-400 hover:text-white transition';
-                submitBtn.innerHTML = '<i data-lucide="user-plus"></i> Konto Registrieren';
-            } else {
-                loginBtn.className = 'w-1/2 py-2 text-xs font-orbitron font-bold rounded-md bg-shockRed text-white transition red-glow';
-                regBtn.className = 'w-1/2 py-2 text-xs font-orbitron font-bold rounded-md text-gray-400 hover:text-white transition';
-                submitBtn.innerHTML = '<i data-lucide="lock"></i> Autorisieren &amp; Einloggen';
-            }
-            if (window.lucide) lucide.createIcons();
-        };
-
-        window.handleAuthSubmit = async function(e) {
-            e.preventDefault();
-            const identifier = document.getElementById('auth-identifier').value.trim();
-            const password = document.getElementById('auth-password').value;
-            const alertBox = document.getElementById('auth-alert');
-
-            alertBox.classList.add('hidden');
-
-            if (!identifier) {
-                showAuthAlert("Bitte gib deine Klon-ID / deinen Namen ein!", "red");
-                return;
-            }
-
-            const firebaseEmail = identifierToEmail(identifier);
-
-            try {
-                if (authMode === 'register') {
-                    const userCredential = await createUserWithEmailAndPassword(auth, firebaseEmail, password);
-                    const user = userCredential.user;
-
-                    const profileData = {
-                        uid: user.uid,
-                        email: firebaseEmail,
-                        klonId: identifier,
-                        level: 0
-                    };
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid), profileData);
-                    showAuthAlert("Konto erstellt! Registrierung abgeschlossen. Warte auf Freischaltung...", "green");
-                } else {
-                    await signInWithEmailAndPassword(auth, firebaseEmail, password);
-                }
-            } catch (error) {
-                showAuthAlert("Fehler: " + translateFirebaseError(error.code), "red");
-            }
-        };
-
-        window.handleLogout = function() {
-            signOut(auth);
-        };
-
-        function updateSecurityClearances() {
-            const pendingScreen = document.getElementById('pending-screen');
-            const appScreen = document.getElementById('app-screen');
-
-            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
-
-            // Warten-Bildschirm ausblenden, wenn Freischaltung vorliegt (> 0)
-            if (level === 0) {
-                pendingScreen.classList.remove('hidden');
-                appScreen.classList.add('hidden');
-                return;
-            } else {
-                pendingScreen.classList.add('hidden');
-                appScreen.classList.remove('hidden');
-            }
-
-            const displayName = currentUserData.klonId || (currentUserData.email ? currentUserData.email.split('@')[0] : 'Trooper');
+        function updateUserBadge() {
             const nameEl = document.getElementById('user-display-name');
-            if (nameEl) {
-                nameEl.innerText = displayName;
-                nameEl.title = displayName;
-            }
-            const emailEl = document.getElementById('user-display-email');
-            if (emailEl) emailEl.innerText = displayName;
-            
-            const levelEl = document.getElementById('user-display-level');
-            if (levelEl) levelEl.innerText = `SICHERHEITSSTUFE ${level}`;
-
-            const btnAdmin = document.getElementById('btn-admin');
-            if (level >= 4) {
-                btnAdmin.classList.remove('hidden');
-            } else {
-                btnAdmin.classList.add('hidden');
-            }
-
-            document.getElementById('lock-icon-regeln').innerHTML = level < 2 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
-            document.getElementById('lock-icon-ausbildung').innerHTML = level < 2 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
-
-            // Rules Tab Access
-            if (level >= 2) {
-                document.getElementById('access-denied-regeln').classList.add('hidden');
-                document.getElementById('access-granted-regeln').classList.remove('hidden');
-            } else {
-                document.getElementById('access-denied-regeln').classList.remove('hidden');
-                document.getElementById('access-granted-regeln').classList.add('hidden');
-            }
-
-            // Training Tab Access
-            if (level >= 2) {
-                document.getElementById('access-denied-ausbildung').classList.add('hidden');
-                document.getElementById('access-granted-ausbildung').classList.remove('hidden');
-            } else {
-                document.getElementById('access-denied-ausbildung').classList.remove('hidden');
-                document.getElementById('access-granted-ausbildung').classList.add('hidden');
-            }
-
-            // Controls Visibility
-            const aktenControls = document.getElementById('akten-edit-controls');
-            if (level >= 2) aktenControls.classList.remove('hidden');
-            else aktenControls.classList.add('hidden');
-
-            if (window.lucide) lucide.createIcons();
+            const lvlEl = document.getElementById('user-display-level');
+            if (!currentUserData || !nameEl || !lvlEl) return;
+            const lvl = Number(currentUserData.level || 1);
+            nameEl.innerText = currentUserData.klonId || 'Trooper';
+            lvlEl.innerText = `STUFE ${lvl}`;
         }
 
-        window.switchTab = function(tabName) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-
-            const target = document.getElementById(`tab-${tabName}`);
-            const btn = document.getElementById(`btn-${tabName}`);
-
-            if (target) target.classList.remove('hidden');
-            if (btn) btn.classList.add('active');
-
-            if (window.lucide) lucide.createIcons();
-        };
-
-        function startFirestoreRealtimeListeners() {
-            // 1. Announcements Realtime Listener
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'announcements'), (snapshot) => {
-                const list = [];
-                snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-                renderAnnouncements(list);
-            }, err => console.error("Firestore Announcements Error:", err));
-
-            // 2. Akten Realtime Listener
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), (snapshot) => {
-                cachedAkten = [];
-                snapshot.forEach(doc => cachedAkten.push({ id: doc.id, ...doc.data() }));
-                renderAkten(cachedAkten);
-            }, err => console.error("Firestore Akten Error:", err));
-
-            // 3. Admin Users Realtime Listener (Level 4)
-            if (currentUserData && currentUserData.level >= 4) {
-                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'user_profiles'), (snapshot) => {
-                    const list = [];
-                    snapshot.forEach(doc => list.push({ uid: doc.id, ...doc.data() }));
-                    renderAdminUserList(list);
-                }, err => console.error("Firestore User Profiles Error:", err));
-            }
-        }
-
-        function renderAnnouncements(items) {
-            const container = document.getElementById('announcements-container');
-            if (items.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic">Keine aktuellen Befehle vorliegend.</p>`;
-                return;
-            }
-
-            container.innerHTML = '';
-            items.forEach(ann => {
-                const isLevel4 = currentUserData && currentUserData.level >= 4;
-                const div = document.createElement('div');
-                div.className = 'bg-black/60 p-4 rounded-lg border border-republicBorder flex flex-col justify-between';
-                div.innerHTML = `
-                    <div>
-                        <div class="flex justify-between items-start mb-2">
-                            <h4 class="font-orbitron font-bold text-white text-lg">${ann.title}</h4>
-                            <span class="text-[10px] font-mono text-shockRed border border-shockRed/40 px-2 py-0.5 rounded">${ann.sender || 'Command'}</span>
-                        </div>
-                        <p class="text-sm text-gray-300 font-mono leading-relaxed mb-3">${ann.content}</p>
-                    </div>
-                    <div class="flex justify-between items-center text-[10px] text-gray-500 font-mono pt-2 border-t border-republicBorder/50">
-                        <span>${ann.timestamp || 'Vor kurzem'}</span>
-                        ${isLevel4 ? `<button onclick="deleteAnnouncement('${ann.id}')" class="text-red-400 hover:text-red-300 flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i> Löschen</button>` : ''}
-                    </div>
-                `;
-                container.appendChild(div);
-            });
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function renderAkten(aktenList) {
-            const container = document.getElementById('akten-list-container');
-            container.innerHTML = '';
-
-            if (aktenList.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Keine Akten in der Datenbank gefunden.</p>`;
-                return;
-            }
-
-            aktenList.forEach(akte => {
-                const canDelete = currentUserData && currentUserData.level >= 3;
-                let statusColor = 'text-amber-400 border-amber-400/40 bg-amber-950/30';
-                if (akte.status === 'INHAFTIERT') statusColor = 'text-red-400 border-red-400/40 bg-red-950/30';
-                if (akte.status === 'ENTLASSEN') statusColor = 'text-emerald-400 border-emerald-400/40 bg-emerald-950/30';
-
-                const card = document.createElement('div');
-                card.className = 'bg-black/60 border border-republicBorder hover:border-shockRed/60 rounded-xl p-5 flex flex-col justify-between transition-all duration-300 hover:shadow-[0_0_15px_rgba(230,28,28,0.2)]';
-                card.innerHTML = `
-                    <div>
-                        <div class="flex justify-between items-start mb-3">
-                            <h3 class="font-orbitron font-bold text-white text-lg truncate">${akte.target}</h3>
-                            <span class="text-[10px] font-mono border px-2 py-0.5 rounded ${statusColor}">${akte.status}</span>
-                        </div>
-                        <div class="space-y-2 text-xs font-mono text-gray-300 mb-4">
-                            <p><span class="text-gray-500">Vergehen:</span> ${akte.reason}</p>
-                            <p><span class="text-gray-500">Strafe/Haft:</span> ${akte.penalty}</p>
-                            ${akte.notes ? `<p class="text-gray-400 italic text-[11px] pt-1 border-t border-republicBorder/40">"${akte.notes}"</p>` : ''}
-                        </div>
-                    </div>
-                    <div class="flex justify-between items-center text-[10px] text-gray-500 font-mono pt-3 border-t border-republicBorder/40">
-                        <span>Offizier: ${akte.author || 'Unbekannt'}</span>
-                        ${canDelete ? `<button onclick="deleteAkte('${akte.id}')" class="text-red-400 hover:text-red-300 flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Löschen</button>` : ''}
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-            if (window.lucide) lucide.createIcons();
-        }
-
-        window.filterAktenList = function() {
-            const query = document.getElementById('akten-search-input').value.toLowerCase();
-            const filtered = cachedAkten.filter(a => 
-                (a.target && a.target.toLowerCase().includes(query)) ||
-                (a.reason && a.reason.toLowerCase().includes(query)) ||
-                (a.notes && a.notes.toLowerCase().includes(query))
-            );
-            renderAkten(filtered);
-        };
-
-        function renderAdminUserList(userList) {
-            const list = document.getElementById('user-management-list');
-            list.innerHTML = '';
-
-            userList.forEach(u => {
-                const div = document.createElement('div');
-                div.className = 'flex justify-between items-center bg-republicDark p-3 rounded border border-republicBorder';
-                div.innerHTML = `
-                    <div class="min-w-0 pr-2">
-                        <div class="font-bold text-white text-sm truncate">${u.klonId || u.email}</div>
-                        <div class="text-[10px] text-gray-500 font-mono truncate">${u.email}</div>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-xs font-mono text-red-400">Stufe:</span>
-                        <select onchange="updateUserLevel('${u.uid}', this.value)" class="bg-black border border-shockRed text-white text-xs rounded p-1 font-mono">
-                            <option value="0" ${u.level === 0 ? 'selected' : ''}>0 (Ausstehend)</option>
-                            <option value="1" ${u.level === 1 ? 'selected' : ''}>1 (Trooper)</option>
-                            <option value="2" ${u.level === 2 ? 'selected' : ''}>2 (NCO / Ausbilder)</option>
-                            <option value="3" ${u.level === 3 ? 'selected' : ''}>3 (Offizier)</option>
-                            <option value="4" ${u.level === 4 ? 'selected' : ''}>4 (Commander)</option>
-                        </select>
-                    </div>
-                `;
-                list.appendChild(div);
-            });
-        }
-
-        window.updateUserLevel = async function(uid, newLevel) {
-            try {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', uid), {
-                    level: parseInt(newLevel)
-                }, { merge: true });
-
-                if (currentUserData && currentUserData.uid === uid) {
-                    currentUserData.level = parseInt(newLevel);
-                    updateSecurityClearances();
-                }
-            } catch (err) {
-                console.error("Fehler beim Aktualisieren der Sicherheitsstufe:", err);
-            }
-        };
-
-        window.handleAddAkte = async function(e) {
+        window.handleLogin = async function(e) {
             e.preventDefault();
-            const target = document.getElementById('akte-target').value;
-            const reason = document.getElementById('akte-reason').value;
-            const penalty = document.getElementById('akte-penalty').value;
-            const status = document.getElementById('akte-status').value;
-            const notes = document.getElementById('akte-notes').value;
+            const rawInput = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error-msg');
+            errBox.classList.add('hidden');
+
+            const email = rawInput.includes('@') ? rawInput : `${rawInput.toLowerCase()}@klonguard.rep`;
 
             try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
-                    target,
-                    reason,
-                    penalty,
-                    status,
-                    notes,
-                    author: currentUserData ? (currentUserData.klonId || currentUserData.email) : 'Unbekannt',
-                    timestamp: new Date().toLocaleDateString('de-DE')
-                });
-                toggleAktenModal(false);
-                e.target.reset();
+                await signInWithEmailAndPassword(auth, email, password);
             } catch (err) {
-                console.error("Fehler beim Speichern der Akte:", err);
+                errBox.innerText = "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.";
+                errBox.classList.remove('hidden');
             }
         };
 
-        window.deleteAkte = async function(id) {
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'akten', id));
-            } catch (err) {
-                console.error("Fehler beim Löschen der Akte:", err);
+        window.handleLogout = async function() {
+            await signOut(auth);
+        };
+
+        window.toggleInfoDropdown = function(e) {
+            e.stopPropagation();
+            const menu = document.getElementById('info-dropdown-menu');
+            const chevron = document.getElementById('info-dropdown-chevron');
+            if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !willOpen);
+            if (chevron) chevron.style.transform = willOpen ? 'rotate(180deg)' : '';
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('info-dropdown-wrapper');
+            const menu = document.getElementById('info-dropdown-menu');
+            const chevron = document.getElementById('info-dropdown-chevron');
+            if (wrapper && menu && !wrapper.contains(e.target)) {
+                menu.classList.add('hidden');
+                if (chevron) chevron.style.transform = '';
             }
-        };
+        });
 
-        window.handleCreateAnnouncement = async function(e) {
-            e.preventDefault();
-            const title = document.getElementById('ann-title').value;
-            const sender = document.getElementById('ann-sender').value;
-            const content = document.getElementById('ann-content').value;
-
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'announcements'), {
-                    title, sender, content,
-                    timestamp: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
-                });
-                e.target.reset();
-            } catch (err) {
-                console.error("Fehler beim Senden der Ankündigung:", err);
-            }
-        };
-
-        window.deleteAnnouncement = async function(id) {
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', id));
-            } catch (err) {
-                console.error("Fehler beim Löschen der Ankündigung:", err);
-            }
-        };
-
-        window.toggleAktenModal = function(show) {
-            const modal = document.getElementById('akten-modal');
-            if (show) modal.classList.remove('hidden');
-            else modal.classList.add('hidden');
-        };
-
-        window.copyToClipboard = function(text) {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text);
-            } else {
-                const textarea = document.createElement('textarea');
-                textarea.value = text;
-                document.body.appendChild(textarea);
-                textarea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textarea);
-            }
-            alert("IP-Adresse in die Zwischenablage kopiert!");
-        };
+        if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
     </script>
 </body>
 </html>
