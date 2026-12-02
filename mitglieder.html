@@ -423,36 +423,13 @@
             });
         }
 
-        async function sendRankChangeWebhook({ type, name, cloneId, subunit, oldRank, newRank }) {
+        async function postDiscordWebhook(embed) {
             if (!DISCORD_WEBHOOK_URL) return;
-
-            const isPromotion = type === 'promotion';
-            const title = isPromotion ? '⬆️ Beförderung — Klon Guard' : '⬇️ Degradierung — Klon Guard';
-            const color = isPromotion ? 0x22c55e : 0xe61c1c;
-            const actor = currentUserData ? (currentUserData.klonId || currentUserData.email || 'Offizier') : 'Offizier';
-
-            const payload = {
-                embeds: [
-                    {
-                        title,
-                        color,
-                        fields: [
-                            { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
-                            { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
-                            { name: 'Alter Rang', value: oldRank || '—', inline: true },
-                            { name: 'Neuer Rang', value: newRank || '—', inline: true },
-                            { name: 'Durchgeführt von', value: actor, inline: false }
-                        ],
-                        timestamp: new Date().toISOString()
-                    }
-                ]
-            };
-
             try {
                 const res = await fetch(DISCORD_WEBHOOK_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({ embeds: [embed] })
                 });
                 if (!res.ok) {
                     console.warn('Discord Webhook Antwort nicht OK:', res.status);
@@ -460,6 +437,65 @@
             } catch (err) {
                 console.error('Fehler beim Senden an Discord Webhook:', err);
             }
+        }
+
+        async function sendRankChangeWebhook({ type, name, cloneId, subunit, oldRank, newRank, strikes }) {
+            const isPromotion = type === 'promotion';
+            const title = isPromotion ? '⬆️ Beförderung — Klon Guard' : '⬇️ Degradierung — Klon Guard';
+            const color = isPromotion ? 0x22c55e : 0xe61c1c;
+            const actor = currentUserData ? (currentUserData.klonId || currentUserData.email || 'Offizier') : 'Offizier';
+            const strikeCount = Math.max(0, Math.min(3, Number(strikes || 0)));
+
+            const fields = [
+                { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
+                { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
+                { name: 'Alter Rang', value: oldRank || '—', inline: true },
+                { name: 'Neuer Rang', value: newRank || '—', inline: true }
+            ];
+
+            if (!isPromotion) {
+                fields.push({ name: 'Aktuelle Strikes', value: `${strikeCount}/3`, inline: true });
+            }
+
+            fields.push({ name: 'Durchgeführt von', value: actor, inline: false });
+
+            await postDiscordWebhook({
+                title,
+                color,
+                fields,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        async function sendStrikeChangeWebhook({ name, cloneId, rank, subunit, oldStrikes, newStrikes }) {
+            const added = newStrikes > oldStrikes;
+            const actor = currentUserData ? (currentUserData.klonId || currentUserData.email || 'Offizier') : 'Offizier';
+
+            const strikeLabel = added
+                ? `${newStrikes}. Strike (${newStrikes}/3)`
+                : `${oldStrikes}. Strike entfernt (jetzt ${newStrikes}/3)`;
+
+            const title = added
+                ? `⚠️ Strike vergeben (${newStrikes}/3) — Klon Guard`
+                : `✅ Strike entfernt (${newStrikes}/3) — Klon Guard`;
+
+            const color = added
+                ? (newStrikes >= 3 ? 0xdc2626 : 0xf59e0b)
+                : 0x3b82f6;
+
+            await postDiscordWebhook({
+                title,
+                color,
+                fields: [
+                    { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
+                    { name: 'Rang', value: rank || 'Private', inline: true },
+                    { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
+                    { name: 'Strike', value: strikeLabel, inline: true },
+                    { name: 'Vorher → Jetzt', value: `${oldStrikes}/3 → ${newStrikes}/3`, inline: true },
+                    { name: 'Durchgeführt von', value: actor, inline: false }
+                ],
+                timestamp: new Date().toISOString()
+            });
         }
 
         function renderSubunitFilterBar() {
@@ -720,12 +756,22 @@
             const member = cachedMembers.find(m => m.id === memberId);
             if (!member) return;
 
-            const current = Number(member.strikes || 0);
+            const current = Math.max(0, Math.min(3, Number(member.strikes || 0)));
             const next = Math.max(0, Math.min(3, current + Number(delta)));
+            if (next === current) return;
 
             try {
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', memberId), {
                     strikes: next
+                });
+
+                await sendStrikeChangeWebhook({
+                    name: member.name || 'Unbekannt',
+                    cloneId: member.cloneId || 'ID-??',
+                    rank: member.rank || 'Private',
+                    subunit: (member.subunit || '').trim(),
+                    oldStrikes: current,
+                    newStrikes: next
                 });
             } catch (err) {
                 console.error("Fehler beim Aktualisieren der Strikes:", err);
@@ -819,6 +865,7 @@
                 if (editingMemberId) {
                     const existingMember = cachedMembers.find(item => item.id === editingMemberId);
                     const oldRank = existingMember ? (existingMember.rank || 'Private') : rank;
+                    const oldStrikes = existingMember ? Math.max(0, Math.min(3, Number(existingMember.strikes || 0))) : strikes;
 
                     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', editingMemberId), {
                         name,
@@ -841,9 +888,21 @@
                                 cloneId,
                                 subunit,
                                 oldRank,
-                                newRank: rank
+                                newRank: rank,
+                                strikes
                             });
                         }
+                    }
+
+                    if (oldStrikes !== strikes) {
+                        await sendStrikeChangeWebhook({
+                            name,
+                            cloneId,
+                            rank,
+                            subunit,
+                            oldStrikes,
+                            newStrikes: strikes
+                        });
                     }
 
                     showToast("Mitgliederkarte aktualisiert!");
@@ -862,6 +921,18 @@
                         completedTrainings: initialTrainings,
                         createdAt: new Date().toLocaleDateString('de-DE')
                     });
+
+                    if (strikes > 0) {
+                        await sendStrikeChangeWebhook({
+                            name,
+                            cloneId,
+                            rank,
+                            subunit,
+                            oldStrikes: 0,
+                            newStrikes: strikes
+                        });
+                    }
+
                     showToast("Neue Mitgliederkarte angelegt!");
                 }
 
