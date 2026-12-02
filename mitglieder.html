@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klon Guard - Mitglieder-Register</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        shockRed: '#E61C1C',
+                        shockRedBright: '#FF2A2A',
+                        shockRedDark: '#6A0505',
+                        republicDark: '#080A0E',
+                        republicPanel: '#0F131C',
+                        republicBorder: '#232A3B',
+                        republicText: '#C8D1E0'
+                    },
+                    fontFamily: {
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        rajdhani: ['Rajdhani', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080A0E;
+            color: #C8D1E0;
+            font-family: 'Rajdhani', sans-serif;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(230, 28, 28, 0.22), transparent 60%),
+                radial-gradient(circle at 10% 90%, rgba(230, 28, 28, 0.08), transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .red-glow {
+            box-shadow: 0 0 25px rgba(230, 28, 28, 0.6), 0 0 5px rgba(255, 42, 42, 0.8);
+        }
+
+        .red-border-glow {
+            border-color: #E61C1C;
+            box-shadow: 0 0 20px rgba(230, 28, 28, 0.4);
+        }
+
+        .text-red-glow {
+            text-shadow: 0 0 12px rgba(230, 28, 28, 0.9), 0 0 25px rgba(230, 28, 28, 0.5);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #080A0E;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E61C1C;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-shockRed selection:text-white">
+
+    <div id="auth-loading-screen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
+        <div class="w-16 h-16 bg-shockRed rounded-xl flex items-center justify-center font-orbitron font-black text-white text-2xl animate-pulse mb-4 red-glow">
+            ST
+        </div>
+        <p class="font-orbitron text-sm text-white tracking-widest uppercase">Lade Mitglieder-Register...</p>
+        <p class="text-xs text-red-400 font-mono mt-2">Synchronisiere Personalakten...</p>
+    </div>
+
+    <header class="bg-republicPanel/90 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-4">
+                    <a href="index.html" class="flex items-center gap-2 bg-black/60 hover:bg-shockRed/30 border border-shockRed/40 px-3 py-2 rounded-lg text-xs font-orbitron font-bold text-white transition red-glow">
+                        <i data-lucide="arrow-left" class="w-4 h-4 text-shockRed"></i> Hauptquartier
+                    </a>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-shockRed rounded-lg flex items-center justify-center font-orbitron font-black text-white text-xl shadow-lg red-glow border border-red-400">
+                            ST
+                        </div>
+                        <div>
+                            <h1 class="font-orbitron font-bold text-lg text-white tracking-wider uppercase">
+                                Mitglieder-Register
+                            </h1>
+                            <p class="text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow">Klon Guard Personal-Board</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative group cursor-pointer py-2 shrink-0">
+                    <div class="flex items-center gap-2.5 bg-black/60 border border-shockRed/40 px-3 py-1.5 rounded-lg red-glow">
+                        <div class="flex flex-col items-end min-w-0">
+                            <span id="user-display-name" class="font-orbitron font-bold text-sm text-white truncate max-w-[120px]">CT-0000</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-shockRedBright animate-ping"></span>
+                                <span id="user-display-level" class="text-xs font-mono font-bold text-red-400 text-red-glow">STUFE 1</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="toast-notification" class="hidden fixed top-24 right-6 z-50 bg-republicPanel border-2 border-shockRed px-4 py-3 rounded-xl shadow-2xl red-glow flex items-center gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-shockRed"></i>
+        <span id="toast-message" class="text-xs font-mono text-white">Aktion erfolgreich.</span>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-6">
+        <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 red-border-glow">
+
+            <!-- Toolbar -->
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-6 pb-4 border-b border-republicBorder">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="setUnitFilter('ALL')" id="filter-btn-ALL" class="px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-shockRed bg-shockRed text-white red-glow transition">
+                        Alle Einheiten
+                    </button>
+                    <button onclick="setUnitFilter('Haupteinheit')" id="filter-btn-Haupteinheit" class="px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-republicBorder bg-black/40 text-gray-300 hover:text-white transition">
+                        Haupteinheit
+                    </button>
+                    <button onclick="setUnitFilter('K9')" id="filter-btn-K9" class="px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-republicBorder bg-black/40 text-gray-300 hover:text-white transition">
+                        K9
+                    </button>
+                    <label class="ml-2 flex items-center gap-2 text-xs font-mono text-gray-300 bg-black/50 border border-republicBorder px-3 py-2 rounded-lg cursor-pointer">
+                        <input type="checkbox" id="filter-only-away" onchange="renderBoard()" class="accent-shockRed">
+                        <span>Nur Abgemeldete</span>
+                    </label>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="template-editor-btn" onclick="openTemplateModal()" class="hidden px-3.5 py-2 bg-black/70 hover:bg-shockRed/25 border border-shockRed/60 text-white font-orbitron font-bold rounded-lg text-xs uppercase flex items-center gap-2 transition">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-shockRed"></i> Vorlage Bearbeiten (Stufe 3+)
+                    </button>
+                    <button id="add-member-btn" onclick="openMemberModal(null)" class="hidden px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Neue Karte (Stufe 3+)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suchfeld -->
+            <div class="relative mb-6">
+                <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
+                <input type="text" id="member-search-input" onkeyup="renderBoard()" placeholder="Suchen nach Name, Klon-ID, Rang, Einheit oder Fortbildung..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+            </div>
+
+            <!-- Trello-Style Board Spalten -->
+            <div id="trello-board-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                <p class="text-sm text-gray-500 font-mono italic col-span-full">Lade Mitglieder-Karten...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Mitgliederkarte erstellen / bearbeiten (Ab Stufe 3) -->
+    <div id="member-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-lg w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
+            <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
+                <h3 id="member-modal-title" class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
+                    <i data-lucide="user-plus" class="text-shockRed"></i> Neue Mitgliederkarte
+                </h3>
+                <button onclick="toggleModal('member-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveMember(event)" class="overflow-y-auto pr-1 space-y-4 flex-grow">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Name</label>
+                        <input type="text" id="member-name" required placeholder="z. B. Fox / Hound" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Klon-ID</label>
+                        <input type="text" id="member-id" required placeholder="z. B. CC-1010 / CT-4821" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Einheit / Bereich</label>
+                        <select id="member-unit" onchange="populateRankSelect()" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                            <option value="Haupteinheit">Haupteinheit</option>
+                            <option value="K9">K9</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Rang</label>
+                        <select id="member-rank" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Abmelde-Status</label>
+                        <select id="member-away" onchange="toggleAwayNoteField()" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                            <option value="false">Aktiv (Nicht abgemeldet)</option>
+                            <option value="true">Abgemeldet</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Strikes (0 – 3)</label>
+                        <select id="member-strikes" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                            <option value="0">0 Strikes</option>
+                            <option value="1">1 Strike</option>
+                            <option value="2">2 Strikes</option>
+                            <option value="3">3 Strikes (Maximum)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="member-away-note-wrap" class="hidden">
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Abmeldegrund / Zeitraum (optional)</label>
+                    <input type="text" id="member-away-note" placeholder="z. B. Urlaub bis Sonntag / RL-Pause" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-republicBorder">
+                    <button type="button" onclick="toggleModal('member-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Karte Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Fortbildungs-Checkliste & Vorlage bearbeiten (Ab Stufe 3) -->
+    <div id="template-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
+            <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
+                <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
+                    <i data-lucide="list-checks" class="text-shockRed"></i> Vorlage: Fortbildungs-Checkliste
+                </h3>
+                <button onclick="toggleModal('template-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <p class="text-xs text-gray-400 mb-3">
+                Hier legst du die Vorlage für die Fortbildungen fest. Jede neue und bestehende Mitgliederkarte nutzt diese Punkte als Checkliste (abhakbar ab Stufe 2).
+            </p>
+
+            <div class="flex gap-2 mb-4">
+                <input type="text" id="new-template-item-input" placeholder="Neue Fortbildung hinzufügen, z. B. Riot-Schild & Tränengas..." class="flex-grow bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
+                <button type="button" onclick="addTemplateChecklistItem()" class="px-3.5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow shrink-0">
+                    + Punkt
+                </button>
+            </div>
+
+            <div id="template-items-list" class="overflow-y-auto space-y-2 flex-grow pr-1 mb-4"></div>
+
+            <div class="flex justify-between items-center gap-3 pt-3 border-t border-republicBorder">
+                <button type="button" onclick="resetDefaultTemplate()" class="px-3 py-2 bg-black/60 hover:bg-red-950/50 border border-republicBorder text-gray-300 rounded font-orbitron text-[11px]">
+                    Standard-Vorlage laden
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="toggleModal('template-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Schließen</button>
+                    <button type="button" onclick="saveTrainingTemplate()" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Vorlage Speichern</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-republicPanel border-t border-shockRed/30 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400">
+            <p class="font-orbitron text-gray-300">Klon Guard — Terminal der Großen Armee der Republik</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAp3If3RjAzS4gG8sfKiwhnBgCOmXsGiEo",
+            authDomain: "klon-guard.firebaseapp.com",
+            projectId: "klon-guard",
+            storageBucket: "klon-guard.firebasestorage.app",
+            messagingSenderId: "8951878701",
+            appId: "1:8951878701:web:c0a44b5a0d98eca23514a4",
+            measurementId: "G-HJR08W0QGF"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
+
+        // Ränge aus dem Bild (inkl. Captain & 1st Lieutenant oben sowie K9 / Haupteinheit)
+        const RANKS_HAUPTEINHEIT = [
+            "Captain",
+            "1st Lieutenant",
+            "Lieutenant",
+            "Sergeant Major",
+            "First Sergeant",
+            "Master Sergeant",
+            "Staff Sergeant",
+            "Sergeant",
+            "Chief Corporal",
+            "Corporal",
+            "Lance Corporal",
+            "Specialist",
+            "Private First Class",
+            "Private"
+        ];
+
+        const RANKS_K9 = [
+            "First Sergeant",
+            "Master Sergeant",
+            "Staff Sergeant",
+            "Sergeant",
+            "Chief Corporal",
+            "Corporal",
+            "Lance Corporal",
+            "Specialist",
+            "Private First Class",
+            "Private"
+        ];
+
+        const DEFAULT_TRAINING_TEMPLATE = [
+            "10-Codes & Funkdisziplin",
+            "Personenkontrolle & Durchsuchung",
+            "Haft- & Gefängnisprotokoll",
+            "VIP- & Senatsschutz",
+            "K9- / Einsatzprotokoll"
+        ];
+
+        let currentUserData = null;
+        let cachedMembers = [];
+        let trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
+        let draftTemplateItems = [...DEFAULT_TRAINING_TEMPLATE];
+        let unitFilter = 'ALL';
+        let editingMemberId = null;
+
+        onAuthStateChanged(auth, (user) => {
+            const loader = document.getElementById('auth-loading-screen');
+            if (user) {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
+                onSnapshot(userDocRef, (snap) => {
+                    if (snap.exists()) {
+                        currentUserData = snap.data();
+                        currentUserData.level = Number(currentUserData.level ?? 0);
+                    } else {
+                        currentUserData = {
+                            uid: user.uid,
+                            email: user.email,
+                            klonId: user.email.split('@')[0],
+                            level: 1
+                        };
+                    }
+                    updatePermissionUI();
+                    startListeners();
+                    if (loader) loader.classList.add('hidden');
+                });
+            } else {
+                setTimeout(() => {
+                    if (!auth.currentUser && window.location.protocol.startsWith('http')) {
+                        window.location.href = "index.html";
+                    }
+                }, 1200);
+            }
+        });
+
+        function updatePermissionUI() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const displayName = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Trooper';
+
+            document.getElementById('user-display-name').innerText = displayName;
+            document.getElementById('user-display-level').innerText = `STUFE ${level}`;
+
+            // Stufe 3+: Neue Karten anlegen & Fortbildungs-Vorlage bearbeiten
+            const addBtn = document.getElementById('add-member-btn');
+            const tplBtn = document.getElementById('template-editor-btn');
+
+            if (level >= 3) {
+                addBtn.classList.remove('hidden');
+                tplBtn.classList.remove('hidden');
+            } else {
+                addBtn.classList.add('hidden');
+                tplBtn.classList.add('hidden');
+            }
+
+            renderBoard();
+        }
+
+        function startListeners() {
+            // Vorlage für Fortbildungs-Checkliste
+            const templateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'st_training_template', 'default');
+            onSnapshot(templateDocRef, (snap) => {
+                if (snap.exists() && Array.isArray(snap.data().items) && snap.data().items.length > 0) {
+                    trainingTemplate = snap.data().items;
+                } else {
+                    trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
+                }
+                renderBoard();
+            });
+
+            // Mitglieder-Karten
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'st_members'), (snap) => {
+                cachedMembers = [];
+                snap.forEach(d => cachedMembers.push({ id: d.id, ...d.data() }));
+                renderBoard();
+            });
+        }
+
+        window.setUnitFilter = function(unit) {
+            unitFilter = unit;
+            ['ALL', 'Haupteinheit', 'K9'].forEach(key => {
+                const btn = document.getElementById(`filter-btn-${key}`);
+                if (!btn) return;
+                if (key === unit) {
+                    btn.className = 'px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-shockRed bg-shockRed text-white red-glow transition';
+                } else {
+                    btn.className = 'px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-republicBorder bg-black/40 text-gray-300 hover:text-white transition';
+                }
+            });
+            renderBoard();
+        };
+
+        function getRankOrderIndex(unit, rank) {
+            const list = unit === 'K9' ? RANKS_K9 : RANKS_HAUPTEINHEIT;
+            const idx = list.indexOf(rank);
+            return idx === -1 ? 999 : idx;
+        }
+
+        window.renderBoard = function() {
+            const container = document.getElementById('trello-board-container');
+            container.innerHTML = '';
+
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const canCheckTrainings = level >= 2; // Stufe 2+ darf Fortbildungen abhaken
+            const canEditCard = level >= 3; // Stufe 3+ darf Karten erstellen, bearbeiten, Strikes anpassen & löschen
+
+            const query = (document.getElementById('member-search-input').value || '').toLowerCase();
+            const onlyAway = document.getElementById('filter-only-away').checked;
+
+            const filtered = cachedMembers.filter(m => {
+                if (unitFilter !== 'ALL' && (m.unit || 'Haupteinheit') !== unitFilter) return false;
+                if (onlyAway && !m.isAway) return false;
+                if (!query) return true;
+
+                const inTrainings = trainingTemplate.some(t =>
+                    t.toLowerCase().includes(query) && m.completedTrainings && m.completedTrainings[t]
+                );
+
+                return (m.name && m.name.toLowerCase().includes(query)) ||
+                    (m.cloneId && m.cloneId.toLowerCase().includes(query)) ||
+                    (m.rank && m.rank.toLowerCase().includes(query)) ||
+                    (m.unit && m.unit.toLowerCase().includes(query)) ||
+                    (m.awayNote && m.awayNote.toLowerCase().includes(query)) ||
+                    inTrainings;
+            });
+
+            const columnsToShow = unitFilter === 'ALL' ? ['Haupteinheit', 'K9'] : [unitFilter];
+            container.className = columnsToShow.length === 1
+                ? 'grid grid-cols-1 gap-6 items-start'
+                : 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-start';
+
+            columnsToShow.forEach(colUnit => {
+                const colMembers = filtered
+                    .filter(m => (m.unit || 'Haupteinheit') === colUnit)
+                    .sort((a, b) => getRankOrderIndex(colUnit, a.rank) - getRankOrderIndex(colUnit, b.rank));
+
+                const colEl = document.createElement('div');
+                colEl.className = 'bg-black/45 border border-republicBorder rounded-xl p-4 space-y-4';
+
+                colEl.innerHTML = `
+                    <div class="flex justify-between items-center pb-3 border-b border-republicBorder/70">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-shockRed red-glow"></span>
+                            <h2 class="font-orbitron font-bold text-lg text-white uppercase tracking-wide">${colUnit}</h2>
+                        </div>
+                        <span class="text-xs font-mono text-gray-300 bg-republicPanel border border-republicBorder px-2.5 py-0.5 rounded">${colMembers.length} Mitglieder</span>
+                    </div>
+                    <div class="space-y-3" id="col-cards-${colUnit}"></div>
+                `;
+
+                container.appendChild(colEl);
+                const cardsWrap = colEl.querySelector(`#col-cards-${colUnit}`);
+
+                if (colMembers.length === 0) {
+                    cardsWrap.innerHTML = `<p class="text-xs text-gray-500 font-mono italic py-4 text-center">Keine Karten in ${colUnit}.</p>`;
+                } else {
+                    colMembers.forEach(member => {
+                        cardsWrap.appendChild(createMemberCardElement(member, canCheckTrainings, canEditCard));
+                    });
+                }
+            });
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        function createMemberCardElement(member, canCheckTrainings, canEditCard) {
+            const card = document.createElement('div');
+            const strikes = Math.max(0, Math.min(3, Number(member.strikes || 0)));
+            const isAway = Boolean(member.isAway);
+
+            card.className = `bg-republicPanel border ${strikes >= 3 ? 'border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]' : 'border-republicBorder hover:border-shockRed/60'} rounded-xl p-4 space-y-3 transition`;
+
+            const awayBadge = isAway
+                ? `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-amber-300 border-amber-500/40 bg-amber-950/40 font-bold">ABGEMELDET</span>`
+                : `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-300 border-emerald-500/40 bg-emerald-950/30 font-bold">AKTIV</span>`;
+
+            // 3 Strike-Slots rendern
+            const strikeDotsHtml = [1, 2, 3].map(n => {
+                const active = n <= strikes;
+                const dotCls = active
+                    ? 'bg-shockRed border-red-300 text-white shadow-[0_0_8px_rgba(230,28,28,0.8)]'
+                    : 'bg-black/60 border-republicBorder text-gray-600';
+                return `<span class="w-5 h-5 rounded border text-[10px] font-mono font-bold flex items-center justify-center ${dotCls}">${n}</span>`;
+            }).join('');
+
+            // Fortbildungs-Checkliste rendern
+            const completedMap = member.completedTrainings || {};
+            const doneCount = trainingTemplate.filter(item => Boolean(completedMap[item])).length;
+
+            const checklistHtml = trainingTemplate.length === 0
+                ? `<p class="text-[11px] text-gray-500 italic">Keine Fortbildungen in der Vorlage hinterlegt.</p>`
+                : trainingTemplate.map((item, idx) => {
+                    const checked = Boolean(completedMap[item]);
+                    const safeId = `chk_${member.id}_${idx}`;
+                    return `
+                        <label for="${safeId}" class="flex items-center justify-between gap-2 text-xs font-mono py-1 px-2 rounded bg-black/40 border border-republicBorder/40 ${canCheckTrainings ? 'cursor-pointer hover:border-shockRed/50' : 'opacity-80 cursor-default'}">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <input id="${safeId}" type="checkbox" ${checked ? 'checked' : ''} ${canCheckTrainings ? '' : 'disabled'} onchange="toggleMemberTraining('${member.id}', ${idx}, this.checked)" class="accent-shockRed shrink-0">
+                                <span class="truncate ${checked ? 'text-emerald-300 line-through' : 'text-gray-200'}">${item}</span>
+                            </span>
+                        </label>
+                    `;
+                }).join('');
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-orbitron font-bold text-white text-base truncate">${member.name || 'Unbekannt'}</span>
+                            <span class="text-xs font-mono text-shockRedBright font-bold">[${member.cloneId || 'ID-??'}]</span>
+                        </div>
+                        <p class="text-xs font-mono text-gray-300 mt-0.5">
+                            <span class="text-gray-500">Rang:</span> <strong class="text-white">${member.rank || 'Private'}</strong>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${awayBadge}
+                        ${canEditCard ? `
+                            <button type="button" onclick="openMemberModal('${member.id}')" title="Karte bearbeiten" class="p-1.5 bg-black/60 hover:bg-shockRed/30 border border-republicBorder hover:border-shockRed text-gray-200 hover:text-white rounded transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteMemberCard('${member.id}')" title="Karte löschen" class="p-1.5 bg-red-950/30 hover:bg-red-900/60 border border-red-500/30 text-red-400 rounded transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+
+                ${isAway && member.awayNote ? `
+                    <div class="text-[11px] font-mono text-amber-300/90 bg-amber-950/25 border border-amber-500/30 rounded px-2.5 py-1.5">
+                        Abmeldung: ${member.awayNote}
+                    </div>
+                ` : ''}
+
+                <!-- Strike-System (0 - 3) -->
+                <div class="flex items-center justify-between bg-black/50 border border-republicBorder/60 rounded-lg px-3 py-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-orbitron text-[11px] text-gray-300 uppercase">Strikes (${strikes}/3)</span>
+                        <div class="flex items-center gap-1">${strikeDotsHtml}</div>
+                    </div>
+                    ${canEditCard ? `
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="adjustStrike('${member.id}', -1)" title="Strike entfernen" class="px-2 py-0.5 bg-republicPanel hover:bg-gray-700 border border-republicBorder rounded text-xs font-mono text-white">-</button>
+                            <button type="button" onclick="adjustStrike('${member.id}', 1)" title="Strike vergeben" class="px-2 py-0.5 bg-shockRed/30 hover:bg-shockRed border border-shockRed/60 rounded text-xs font-mono text-white">+</button>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Fortbildungs-Checkliste -->
+                <div class="space-y-1.5 pt-1">
+                    <div class="flex justify-between items-center text-[11px] font-mono">
+                        <span class="font-orbitron text-gray-300 uppercase">Fortbildungen</span>
+                        <span class="text-shockRedBright font-bold">${doneCount} / ${trainingTemplate.length}</span>
+                    </div>
+                    <div class="space-y-1 max-h-40 overflow-y-auto pr-0.5">
+                        ${checklistHtml}
+                    </div>
+                    ${!canCheckTrainings ? `<p class="text-[10px] font-mono text-gray-500 italic">Abhaken ab Sicherheitsstufe 2</p>` : ''}
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Fortbildung abhaken (Ab Stufe 2)
+        window.toggleMemberTraining = async function(memberId, templateIndex, isChecked) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 2) {
+                showToast("Fortbildungen abhaken ist erst ab Sicherheitsstufe 2 möglich!");
+                renderBoard();
+                return;
+            }
+
+            const itemName = trainingTemplate[templateIndex];
+            const member = cachedMembers.find(m => m.id === memberId);
+            if (!member || !itemName) return;
+
+            const updated = { ...(member.completedTrainings || {}), [itemName]: Boolean(isChecked) };
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', memberId), {
+                    completedTrainings: updated
+                });
+            } catch (err) {
+                console.error("Fehler beim Speichern der Fortbildung:", err);
+                showToast("Fehler beim Speichern der Fortbildung!");
+            }
+        };
+
+        // Strike anpassen (0 - 3, ab Stufe 3)
+        window.adjustStrike = async function(memberId, delta) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Strikes anpassen ist erst ab Sicherheitsstufe 3 möglich!");
+                return;
+            }
+
+            const member = cachedMembers.find(m => m.id === memberId);
+            if (!member) return;
+
+            const current = Number(member.strikes || 0);
+            const next = Math.max(0, Math.min(3, current + Number(delta)));
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', memberId), {
+                    strikes: next
+                });
+            } catch (err) {
+                console.error("Fehler beim Aktualisieren der Strikes:", err);
+            }
+        };
+
+        // Rang-Dropdown passend zur Einheit füllen
+        window.populateRankSelect = function(selectedRank = null) {
+            const unit = document.getElementById('member-unit').value;
+            const rankSelect = document.getElementById('member-rank');
+            const ranks = unit === 'K9' ? RANKS_K9 : RANKS_HAUPTEINHEIT;
+
+            rankSelect.innerHTML = ranks.map(r => `<option value="${r}">${r}</option>`).join('');
+
+            if (selectedRank && ranks.includes(selectedRank)) {
+                rankSelect.value = selectedRank;
+            } else {
+                rankSelect.value = ranks[ranks.length - 1];
+            }
+        };
+
+        window.toggleAwayNoteField = function() {
+            const isAway = document.getElementById('member-away').value === 'true';
+            const wrap = document.getElementById('member-away-note-wrap');
+            if (isAway) wrap.classList.remove('hidden');
+            else wrap.classList.add('hidden');
+        };
+
+        // Mitgliederkarte öffnen (Ab Stufe 3)
+        window.openMemberModal = function(memberId = null) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Neue Karten erstellen oder bearbeiten ist erst ab Stufe 3 möglich!");
+                return;
+            }
+
+            editingMemberId = memberId;
+            const titleEl = document.getElementById('member-modal-title');
+
+            if (memberId) {
+                const m = cachedMembers.find(item => item.id === memberId);
+                if (!m) return;
+                titleEl.innerHTML = `<i data-lucide="pencil" class="text-shockRed"></i> Mitgliederkarte Bearbeiten`;
+                document.getElementById('member-name').value = m.name || '';
+                document.getElementById('member-id').value = m.cloneId || '';
+                document.getElementById('member-unit').value = m.unit || 'Haupteinheit';
+                populateRankSelect(m.rank || 'Private');
+                document.getElementById('member-away').value = m.isAway ? 'true' : 'false';
+                document.getElementById('member-strikes').value = String(Math.max(0, Math.min(3, Number(m.strikes || 0))));
+                document.getElementById('member-away-note').value = m.awayNote || '';
+                toggleAwayNoteField();
+            } else {
+                titleEl.innerHTML = `<i data-lucide="user-plus" class="text-shockRed"></i> Neue Mitgliederkarte`;
+                document.getElementById('member-name').value = '';
+                document.getElementById('member-id').value = '';
+                document.getElementById('member-unit').value = 'Haupteinheit';
+                populateRankSelect('Private');
+                document.getElementById('member-away').value = 'false';
+                document.getElementById('member-strikes').value = '0';
+                document.getElementById('member-away-note').value = '';
+                toggleAwayNoteField();
+            }
+
+            toggleModal('member-modal', true);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.handleSaveMember = async function(e) {
+            e.preventDefault();
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Zugriff verweigert: Sicherheitsstufe 3 erforderlich!");
+                return;
+            }
+
+            const name = document.getElementById('member-name').value.trim();
+            const cloneId = document.getElementById('member-id').value.trim();
+            const unit = document.getElementById('member-unit').value;
+            const rank = document.getElementById('member-rank').value;
+            const isAway = document.getElementById('member-away').value === 'true';
+            const strikes = Math.max(0, Math.min(3, parseInt(document.getElementById('member-strikes').value, 10) || 0));
+            const awayNote = isAway ? document.getElementById('member-away-note').value.trim() : '';
+
+            if (!name || !cloneId) {
+                showToast("Bitte Name und Klon-ID angeben!");
+                return;
+            }
+
+            try {
+                if (editingMemberId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', editingMemberId), {
+                        name,
+                        cloneId,
+                        unit,
+                        rank,
+                        isAway,
+                        strikes,
+                        awayNote
+                    });
+                    showToast("Mitgliederkarte aktualisiert!");
+                } else {
+                    const initialTrainings = {};
+                    trainingTemplate.forEach(t => { initialTrainings[t] = false; });
+
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'st_members'), {
+                        name,
+                        cloneId,
+                        unit,
+                        rank,
+                        isAway,
+                        strikes,
+                        awayNote,
+                        completedTrainings: initialTrainings,
+                        createdAt: new Date().toLocaleDateString('de-DE')
+                    });
+                    showToast("Neue Mitgliederkarte angelegt!");
+                }
+
+                editingMemberId = null;
+                toggleModal('member-modal', false);
+            } catch (err) {
+                console.error("Fehler beim Speichern der Mitgliederkarte:", err);
+                showToast("Fehler beim Speichern!");
+            }
+        };
+
+        window.deleteMemberCard = async function(memberId) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Löschen ist erst ab Sicherheitsstufe 3 erlaubt!");
+                return;
+            }
+            if (!confirm("Diese Mitgliederkarte endgültig löschen?")) return;
+
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_members', memberId));
+                showToast("Mitgliederkarte gelöscht!");
+            } catch (err) {
+                console.error("Fehler beim Löschen:", err);
+            }
+        };
+
+        // Vorlagen-Editor für Fortbildungs-Checkliste (Ab Stufe 3)
+        window.openTemplateModal = function() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Vorlage bearbeiten ist erst ab Sicherheitsstufe 3 erlaubt!");
+                return;
+            }
+
+            draftTemplateItems = [...trainingTemplate];
+            renderTemplateEditorList();
+            toggleModal('template-modal', true);
+        };
+
+        function renderTemplateEditorList() {
+            const listEl = document.getElementById('template-items-list');
+            listEl.innerHTML = '';
+
+            if (draftTemplateItems.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-gray-500 italic">Noch keine Punkte in der Vorlage.</p>`;
+                return;
+            }
+
+            draftTemplateItems.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 bg-black/60 border border-republicBorder rounded-lg px-3 py-2';
+                row.innerHTML = `
+                    <span class="text-xs text-white truncate">${idx + 1}. ${item}</span>
+                    <button type="button" onclick="removeTemplateItem(${idx})" class="text-red-400 hover:text-red-300 p-1 shrink-0" title="Entfernen">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                listEl.appendChild(row);
+            });
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        window.addTemplateChecklistItem = function() {
+            const input = document.getElementById('new-template-item-input');
+            const val = (input.value || '').trim();
+            if (!val) return;
+            draftTemplateItems.push(val);
+            input.value = '';
+            renderTemplateEditorList();
+        };
+
+        window.removeTemplateItem = function(idx) {
+            draftTemplateItems.splice(idx, 1);
+            renderTemplateEditorList();
+        };
+
+        window.resetDefaultTemplate = function() {
+            draftTemplateItems = [...DEFAULT_TRAINING_TEMPLATE];
+            renderTemplateEditorList();
+        };
+
+        window.saveTrainingTemplate = async function() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Zugriff verweigert: Sicherheitsstufe 3 erforderlich!");
+                return;
+            }
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_training_template', 'default'), {
+                    items: draftTemplateItems,
+                    updatedAt: new Date().toLocaleDateString('de-DE')
+                });
+                trainingTemplate = [...draftTemplateItems];
+                toggleModal('template-modal', false);
+                renderBoard();
+                showToast("Fortbildungs-Vorlage gespeichert!");
+            } catch (err) {
+                console.error("Fehler beim Speichern der Vorlage:", err);
+                showToast("Fehler beim Speichern der Vorlage!");
+            }
+        };
+
+        window.toggleModal = function(id, show) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (show) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            if (toast && msgEl) {
+                msgEl.innerText = msg;
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 3000);
+            }
+        }
+    </script>
+</body>
+</html>
