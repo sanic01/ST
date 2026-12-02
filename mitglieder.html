@@ -178,20 +178,6 @@
                         <select id="member-rank" onchange="updateActionReasonVisibility()" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></select>
                     </div>
                     <div>
-                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Untereinheit</label>
-                        <select id="member-subunit" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Abmelde-Status</label>
-                        <select id="member-away" onchange="toggleAwayNoteField()" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
-                            <option value="false">Aktiv (Nicht abgemeldet)</option>
-                            <option value="true">Abgemeldet</option>
-                        </select>
-                    </div>
-                    <div>
                         <label class="block font-orbitron text-xs text-gray-400 mb-1">Strikes (0 – 3)</label>
                         <select id="member-strikes" onchange="updateActionReasonVisibility()" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
                             <option value="0">0 Strikes</option>
@@ -200,6 +186,19 @@
                             <option value="3">3 Strikes (Maximum)</option>
                         </select>
                     </div>
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1.5">Untereinheiten (mehrfach wählbar)</label>
+                    <div id="member-subunits-checkboxes" class="flex flex-wrap gap-2 bg-black/60 border border-republicBorder rounded-lg p-2.5"></div>
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Abmelde-Status</label>
+                    <select id="member-away" onchange="toggleAwayNoteField()" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                        <option value="false">Aktiv (Nicht abgemeldet)</option>
+                        <option value="true">Abgemeldet</option>
+                    </select>
                 </div>
 
                 <div id="member-action-reason-wrap" class="hidden bg-black/45 border border-shockRed/40 rounded-lg p-3 space-y-1.5">
@@ -247,7 +246,7 @@
 
     <!-- Modal: Vorlage bearbeiten (Fortbildungen & Untereinheiten, Ab Stufe 3) -->
     <div id="template-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="max-w-xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
+        <div class="max-w-2xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
             <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
                 <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
                     <i data-lucide="list-checks" class="text-shockRed"></i> Vorlage Bearbeiten
@@ -260,7 +259,7 @@
                 <div class="bg-black/45 border border-republicBorder/80 rounded-xl p-4 space-y-3">
                     <h4 class="font-orbitron font-bold text-sm text-shockRed uppercase">Untereinheiten der Vorlage</h4>
                     <p class="text-[11px] text-gray-400">
-                        Hier legst du fest, welche Untereinheiten (z. B. K9, RCT) auf Mitgliederkarten auswählbar und oben filterbar sind.
+                        Hier legst du fest, welche Untereinheiten (z. B. K9, RCT) auf Mitgliederkarten mehrfach auswählbar und oben filterbar sind.
                     </p>
                     <div class="flex gap-2">
                         <input type="text" id="new-subunit-input" placeholder="Neue Untereinheit, z. B. Riot / Medic..." class="flex-grow bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
@@ -273,14 +272,20 @@
 
                 <!-- Abschnitt 2: Fortbildungs-Checkliste -->
                 <div class="bg-black/45 border border-republicBorder/80 rounded-xl p-4 space-y-3">
-                    <h4 class="font-orbitron font-bold text-sm text-shockRed uppercase">Fortbildungs-Checkliste</h4>
+                    <h4 class="font-orbitron font-bold text-sm text-shockRed uppercase">Fortbildungs-Checkliste &amp; Trennungen</h4>
                     <p class="text-[11px] text-gray-400">
-                        Jede Mitgliederkarte nutzt diese Punkte als Checkliste (abhakbar ab Stufe 2).
+                        Fortbildungen hinzufügen, Trennlinien mit Titel einfügen und Einträge per ↑ / ↓ sortieren.
                     </p>
-                    <div class="flex gap-2">
-                        <input type="text" id="new-template-item-input" placeholder="Neue Fortbildung hinzufügen..." class="flex-grow bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="new-template-item-input" placeholder="Neue Fortbildung hinzufügen..." class="flex-grow min-w-[180px] bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
                         <button type="button" onclick="addTemplateChecklistItem()" class="px-3.5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow shrink-0">
-                            + Punkt
+                            + Fortbildung
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="new-divider-title-input" placeholder="Titel für Trennung (z. B. Spezialisierung)..." class="flex-grow min-w-[180px] bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
+                        <button type="button" onclick="addTemplateDivider()" class="px-3.5 py-2 bg-black/75 hover:bg-shockRed/25 border border-shockRed/60 text-white font-orbitron font-bold rounded-lg text-xs shrink-0">
+                            + Trennung
                         </button>
                     </div>
                     <div id="template-items-list" class="space-y-1.5"></div>
@@ -348,24 +353,70 @@
         const DEFAULT_SUBUNITS = ["K9", "RCT"];
 
         const DEFAULT_TRAINING_TEMPLATE = [
-            "10-Codes & Funkdisziplin",
-            "Personenkontrolle & Durchsuchung",
-            "Haft- & Gefängnisprotokoll",
-            "VIP- & Senatsschutz",
-            "K9- / Einsatzprotokoll"
+            { type: "divider", title: "Grundausbildung" },
+            { type: "training", title: "10-Codes & Funkdisziplin" },
+            { type: "training", title: "Personenkontrolle & Durchsuchung" },
+            { type: "training", title: "Haft- & Gefängnisprotokoll" },
+            { type: "divider", title: "Spezialisierung" },
+            { type: "training", title: "VIP- & Senatsschutz" },
+            { type: "training", title: "K9- / Einsatzprotokoll" }
         ];
+
+        function normalizeTemplateEntries(rawItems) {
+            if (!Array.isArray(rawItems) || rawItems.length === 0) {
+                return DEFAULT_TRAINING_TEMPLATE.map(x => ({ ...x }));
+            }
+            const out = [];
+            rawItems.forEach(entry => {
+                if (typeof entry === 'string') {
+                    const t = entry.trim();
+                    if (t) out.push({ type: 'training', title: t });
+                } else if (entry && typeof entry === 'object') {
+                    const t = String(entry.title || '').trim();
+                    if (!t) return;
+                    out.push({
+                        type: entry.type === 'divider' ? 'divider' : 'training',
+                        title: t
+                    });
+                }
+            });
+            return out.length > 0 ? out : DEFAULT_TRAINING_TEMPLATE.map(x => ({ ...x }));
+        }
+
+        function getTrainingNamesOnly(entries) {
+            return (entries || [])
+                .filter(e => e && e.type !== 'divider')
+                .map(e => e.title);
+        }
 
         let currentUserData = null;
         let cachedMembers = [];
         let subunitsTemplate = [...DEFAULT_SUBUNITS];
-        let trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
+        let trainingTemplate = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
         let draftSubunits = [...DEFAULT_SUBUNITS];
-        let draftTemplateItems = [...DEFAULT_TRAINING_TEMPLATE];
+        let draftTemplateItems = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
         let unitFilter = 'ALL';
         let editingMemberId = null;
         let editingInitialRank = null;
         let editingInitialStrikes = 0;
         let pendingStrikeAction = null;
+
+        function getMemberSubunits(member) {
+            if (!member) return [];
+            if (Array.isArray(member.subunits)) {
+                return member.subunits.map(s => String(s || '').trim()).filter(Boolean);
+            }
+            if (typeof member.subunit === 'string' && member.subunit.trim()) {
+                return [member.subunit.trim()];
+            }
+            return [];
+        }
+
+        function formatSubunitsLabel(subunitsList) {
+            return Array.isArray(subunitsList) && subunitsList.length > 0
+                ? subunitsList.join(', ')
+                : 'Haupteinheit';
+        }
 
         populateRankSelect('Private');
         renderSubunitFilterBar();
@@ -425,18 +476,14 @@
             onSnapshot(templateDocRef, (snap) => {
                 if (snap.exists()) {
                     const data = snap.data();
-                    if (Array.isArray(data.items) && data.items.length > 0) {
-                        trainingTemplate = data.items;
-                    } else {
-                        trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
-                    }
+                    trainingTemplate = normalizeTemplateEntries(data.items);
                     if (Array.isArray(data.subunits) && data.subunits.length > 0) {
                         subunitsTemplate = data.subunits;
                     } else {
                         subunitsTemplate = [...DEFAULT_SUBUNITS];
                     }
                 } else {
-                    trainingTemplate = [...DEFAULT_TRAINING_TEMPLATE];
+                    trainingTemplate = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
                     subunitsTemplate = [...DEFAULT_SUBUNITS];
                 }
 
@@ -471,7 +518,7 @@
             }
         }
 
-        async function sendTrainingWebhook({ status, name, cloneId, rank, subunit, trainingName }) {
+        async function sendTrainingWebhook({ status, name, cloneId, rank, subunits, trainingName }) {
             const passed = status === 'passed';
             const actor = currentUserData ? (currentUserData.klonId || currentUserData.email || 'Ausbilder') : 'Ausbilder';
 
@@ -492,7 +539,7 @@
                 fields: [
                     { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
                     { name: 'Rang', value: rank || 'Private', inline: true },
-                    { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
+                    { name: 'Untereinheiten', value: formatSubunitsLabel(subunits), inline: true },
                     { name: 'Fortbildung', value: trainingName, inline: true },
                     { name: 'Ergebnis', value: passed ? 'Bestanden' : 'Nicht bestanden', inline: true },
                     { name: 'Durchgeführt von', value: actor, inline: false }
@@ -501,7 +548,7 @@
             });
         }
 
-        async function sendRankChangeWebhook({ type, name, cloneId, subunit, oldRank, newRank, strikes, reason }) {
+        async function sendRankChangeWebhook({ type, name, cloneId, subunits, oldRank, newRank, strikes, reason }) {
             const isPromotion = type === 'promotion';
             const title = isPromotion ? '⬆️ Beförderung — Klon Guard' : '⬇️ Degradierung — Klon Guard';
             const color = isPromotion ? 0x22c55e : 0xe61c1c;
@@ -511,7 +558,7 @@
 
             const fields = [
                 { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
-                { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
+                { name: 'Untereinheiten', value: formatSubunitsLabel(subunits), inline: true },
                 { name: 'Alter Rang', value: oldRank || '—', inline: true },
                 { name: 'Neuer Rang', value: newRank || '—', inline: true }
             ];
@@ -534,7 +581,7 @@
             });
         }
 
-        async function sendStrikeChangeWebhook({ name, cloneId, rank, subunit, oldStrikes, newStrikes, reason }) {
+        async function sendStrikeChangeWebhook({ name, cloneId, rank, subunits, oldStrikes, newStrikes, reason }) {
             const added = newStrikes > oldStrikes;
             const actor = currentUserData ? (currentUserData.klonId || currentUserData.email || 'Offizier') : 'Offizier';
             const cleanReason = (reason || '').trim();
@@ -554,7 +601,7 @@
             const fields = [
                 { name: 'Mitglied', value: `${name} \`[${cloneId}]\``, inline: true },
                 { name: 'Rang', value: rank || 'Private', inline: true },
-                { name: 'Untereinheit', value: subunit || 'Haupteinheit', inline: true },
+                { name: 'Untereinheiten', value: formatSubunitsLabel(subunits), inline: true },
                 { name: 'Strike', value: strikeLabel, inline: true },
                 { name: 'Vorher → Jetzt', value: `${oldStrikes}/3 → ${newStrikes}/3`, inline: true }
             ];
@@ -615,21 +662,22 @@
 
             const query = (document.getElementById('member-search-input').value || '').toLowerCase();
             const onlyAway = document.getElementById('filter-only-away')?.checked || false;
+            const trainingNames = getTrainingNamesOnly(trainingTemplate);
 
             const filtered = cachedMembers.filter(m => {
-                const sub = (m.subunit || '').trim();
-                if (unitFilter !== 'ALL' && sub !== unitFilter) return false;
+                const memberSubs = getMemberSubunits(m);
+                if (unitFilter !== 'ALL' && !memberSubs.includes(unitFilter)) return false;
                 if (onlyAway && !m.isAway) return false;
                 if (!query) return true;
 
-                const inTrainings = trainingTemplate.some(t =>
+                const inTrainings = trainingNames.some(t =>
                     t.toLowerCase().includes(query) && m.completedTrainings && m.completedTrainings[t]
                 );
 
                 return (m.name && m.name.toLowerCase().includes(query)) ||
                     (m.cloneId && m.cloneId.toLowerCase().includes(query)) ||
                     (m.rank && m.rank.toLowerCase().includes(query)) ||
-                    (sub && sub.toLowerCase().includes(query)) ||
+                    memberSubs.some(s => s.toLowerCase().includes(query)) ||
                     (m.awayNote && m.awayNote.toLowerCase().includes(query)) ||
                     inTrainings;
             });
@@ -696,7 +744,7 @@
             const card = document.createElement('div');
             const strikes = Math.max(0, Math.min(3, Number(member.strikes || 0)));
             const isAway = Boolean(member.isAway);
-            const subunit = (member.subunit || '').trim();
+            const memberSubs = getMemberSubunits(member);
 
             card.className = `bg-republicPanel border ${strikes >= 3 ? 'border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]' : 'border-republicBorder hover:border-shockRed/60'} rounded-xl p-4 space-y-3 transition flex flex-col justify-between`;
 
@@ -704,9 +752,9 @@
                 ? `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-amber-300 border-amber-500/40 bg-amber-950/40 font-bold">ABGEMELDET</span>`
                 : `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-300 border-emerald-500/40 bg-emerald-950/30 font-bold">AKTIV</span>`;
 
-            const subunitBadge = subunit
-                ? `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-shockRedBright border-shockRed/50 bg-shockRed/15 font-bold uppercase">${subunit}</span>`
-                : '';
+            const subunitBadges = memberSubs
+                .map(sub => `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-shockRedBright border-shockRed/50 bg-shockRed/15 font-bold uppercase">${sub}</span>`)
+                .join('');
 
             const strikeDotsHtml = [1, 2, 3].map(n => {
                 const active = n <= strikes;
@@ -718,11 +766,23 @@
 
             const completedMap = member.completedTrainings || {};
             const failedMap = member.failedTrainings || {};
-            const doneCount = trainingTemplate.filter(item => Boolean(completedMap[item])).length;
+            const trainingNames = getTrainingNamesOnly(trainingTemplate);
+            const doneCount = trainingNames.filter(item => Boolean(completedMap[item])).length;
 
-            const checklistHtml = trainingTemplate.length === 0
+            const checklistHtml = trainingNames.length === 0
                 ? `<p class="text-[11px] text-gray-500 italic">Keine Fortbildungen in der Vorlage hinterlegt.</p>`
-                : trainingTemplate.map((item, idx) => {
+                : trainingTemplate.map((entry, idx) => {
+                    if (entry.type === 'divider') {
+                        return `
+                            <div class="flex items-center gap-2 pt-2 pb-0.5">
+                                <span class="h-px flex-grow bg-shockRed/40"></span>
+                                <span class="text-[10px] font-orbitron font-bold uppercase tracking-wider text-shockRedBright px-1">${entry.title}</span>
+                                <span class="h-px flex-grow bg-shockRed/40"></span>
+                            </div>
+                        `;
+                    }
+
+                    const item = entry.title;
                     const checked = Boolean(completedMap[item]);
                     const failed = !checked && Boolean(failedMap[item]);
                     const safeId = `chk_${member.id}_${idx}`;
@@ -762,10 +822,10 @@
                 <div class="space-y-3">
                     <div class="flex justify-between items-start gap-2">
                         <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
+                            <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="font-orbitron font-bold text-white text-base truncate">${member.name || 'Unbekannt'}</span>
                                 <span class="text-xs font-mono text-shockRedBright font-bold">[${member.cloneId || 'ID-??'}]</span>
-                                ${subunitBadge}
+                                ${subunitBadges}
                             </div>
                             <p class="text-xs font-mono text-gray-300 mt-0.5">
                                 <span class="text-gray-500">Rang:</span> <strong class="text-white">${member.rank || 'Private'}</strong>
@@ -808,7 +868,7 @@
                     <div class="space-y-1.5 pt-1">
                         <div class="flex justify-between items-center text-[11px] font-mono">
                             <span class="font-orbitron text-gray-300 uppercase">Fortbildungen</span>
-                            <span class="text-shockRedBright font-bold">${doneCount} / ${trainingTemplate.length}</span>
+                            <span class="text-shockRedBright font-bold">${doneCount} / ${trainingNames.length}</span>
                         </div>
                         <div class="space-y-1 max-h-44 overflow-y-auto pr-0.5">
                             ${checklistHtml}
@@ -821,7 +881,6 @@
             return card;
         }
 
-        // Fortbildung abhaken -> Bestanden-Benachrichtigung (Ab Stufe 2)
         window.toggleMemberTraining = async function(memberId, templateIndex, isChecked) {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 2) {
@@ -830,7 +889,8 @@
                 return;
             }
 
-            const itemName = trainingTemplate[templateIndex];
+            const entry = trainingTemplate[templateIndex];
+            const itemName = entry && entry.type !== 'divider' ? entry.title : null;
             const member = cachedMembers.find(m => m.id === memberId);
             if (!member || !itemName) return;
 
@@ -853,7 +913,7 @@
                         name: member.name || 'Unbekannt',
                         cloneId: member.cloneId || 'ID-??',
                         rank: member.rank || 'Private',
-                        subunit: (member.subunit || '').trim(),
+                        subunits: getMemberSubunits(member),
                         trainingName: itemName
                     });
                     showToast(`Fortbildung "${itemName}" als bestanden gemeldet!`);
@@ -864,7 +924,6 @@
             }
         };
 
-        // Fortbildung als nicht bestanden markieren -> Nicht-bestanden-Benachrichtigung (Ab Stufe 2)
         window.markTrainingFailed = async function(memberId, templateIndex) {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 2) {
@@ -872,7 +931,8 @@
                 return;
             }
 
-            const itemName = trainingTemplate[templateIndex];
+            const entry = trainingTemplate[templateIndex];
+            const itemName = entry && entry.type !== 'divider' ? entry.title : null;
             const member = cachedMembers.find(m => m.id === memberId);
             if (!member || !itemName) return;
 
@@ -898,7 +958,7 @@
                         name: member.name || 'Unbekannt',
                         cloneId: member.cloneId || 'ID-??',
                         rank: member.rank || 'Private',
-                        subunit: (member.subunit || '').trim(),
+                        subunits: getMemberSubunits(member),
                         trainingName: itemName
                     });
                     showToast(`Fortbildung "${itemName}" als nicht bestanden gemeldet!`);
@@ -911,7 +971,6 @@
             }
         };
 
-        // Öffnet das optionale Begründungs-Modal für +/- Strike auf der Karte (Ab Stufe 3)
         window.adjustStrike = function(memberId, delta) {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 3) {
@@ -966,7 +1025,7 @@
                     name: member.name || 'Unbekannt',
                     cloneId: member.cloneId || 'ID-??',
                     rank: member.rank || 'Private',
-                    subunit: (member.subunit || '').trim(),
+                    subunits: getMemberSubunits(member),
                     oldStrikes,
                     newStrikes,
                     reason
@@ -985,15 +1044,32 @@
             rankSelect.value = RANK_HIERARCHY.includes(selectedRank) ? selectedRank : 'Private';
         }
 
-        function populateSubunitSelect(selectedSubunit = '') {
-            const sel = document.getElementById('member-subunit');
-            const options = ['<option value="">Keine (Haupteinheit)</option>']
-                .concat(subunitsTemplate.map(u => `<option value="${u}">${u}</option>`));
-            if (selectedSubunit && !subunitsTemplate.includes(selectedSubunit)) {
-                options.push(`<option value="${selectedSubunit}">${selectedSubunit}</option>`);
+        function renderSubunitCheckboxes(selectedSubunits = []) {
+            const wrap = document.getElementById('member-subunits-checkboxes');
+            if (!wrap) return;
+
+            const available = [...new Set([...subunitsTemplate, ...selectedSubunits])];
+            if (available.length === 0) {
+                wrap.innerHTML = `<span class="text-xs text-gray-500 italic">Keine Untereinheiten in der Vorlage definiert.</span>`;
+                return;
             }
-            sel.innerHTML = options.join('');
-            sel.value = selectedSubunit || '';
+
+            wrap.innerHTML = available.map((unit, idx) => {
+                const checked = selectedSubunits.includes(unit);
+                const id = `member_sub_chk_${idx}`;
+                return `
+                    <label for="${id}" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono cursor-pointer transition ${checked ? 'bg-shockRed/25 border-shockRed text-white font-bold' : 'bg-black/70 border-republicBorder text-gray-300 hover:border-shockRed/50'}">
+                        <input id="${id}" type="checkbox" value="${unit}" ${checked ? 'checked' : ''} class="accent-shockRed">
+                        <span>${unit}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function getSelectedMemberSubunits() {
+            const wrap = document.getElementById('member-subunits-checkboxes');
+            if (!wrap) return [];
+            return [...wrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value);
         }
 
         window.toggleAwayNoteField = function() {
@@ -1046,7 +1122,7 @@
                 document.getElementById('member-name').value = m.name || '';
                 document.getElementById('member-id').value = m.cloneId || '';
                 populateRankSelect(editingInitialRank);
-                populateSubunitSelect(m.subunit || '');
+                renderSubunitCheckboxes(getMemberSubunits(m));
                 document.getElementById('member-away').value = m.isAway ? 'true' : 'false';
                 document.getElementById('member-strikes').value = String(editingInitialStrikes);
                 document.getElementById('member-away-note').value = m.awayNote || '';
@@ -1059,7 +1135,7 @@
                 document.getElementById('member-name').value = '';
                 document.getElementById('member-id').value = '';
                 populateRankSelect('Private');
-                populateSubunitSelect('');
+                renderSubunitCheckboxes([]);
                 document.getElementById('member-away').value = 'false';
                 document.getElementById('member-strikes').value = '0';
                 document.getElementById('member-away-note').value = '';
@@ -1082,7 +1158,8 @@
             const name = document.getElementById('member-name').value.trim();
             const cloneId = document.getElementById('member-id').value.trim();
             const rank = document.getElementById('member-rank').value;
-            const subunit = document.getElementById('member-subunit').value;
+            const subunits = getSelectedMemberSubunits();
+            const subunit = subunits[0] || '';
             const isAway = document.getElementById('member-away').value === 'true';
             const strikes = Math.max(0, Math.min(3, parseInt(document.getElementById('member-strikes').value, 10) || 0));
             const awayNote = isAway ? document.getElementById('member-away-note').value.trim() : '';
@@ -1104,6 +1181,7 @@
                         cloneId,
                         rank,
                         subunit,
+                        subunits,
                         isAway,
                         strikes,
                         awayNote
@@ -1118,7 +1196,7 @@
                                 type: changeType,
                                 name,
                                 cloneId,
-                                subunit,
+                                subunits,
                                 oldRank,
                                 newRank: rank,
                                 strikes,
@@ -1132,7 +1210,7 @@
                             name,
                             cloneId,
                             rank,
-                            subunit,
+                            subunits,
                             oldStrikes,
                             newStrikes: strikes,
                             reason: actionReason
@@ -1143,7 +1221,7 @@
                 } else {
                     const initialTrainings = {};
                     const initialFailed = {};
-                    trainingTemplate.forEach(t => {
+                    getTrainingNamesOnly(trainingTemplate).forEach(t => {
                         initialTrainings[t] = false;
                         initialFailed[t] = false;
                     });
@@ -1153,6 +1231,7 @@
                         cloneId,
                         rank,
                         subunit,
+                        subunits,
                         isAway,
                         strikes,
                         awayNote,
@@ -1166,7 +1245,7 @@
                             name,
                             cloneId,
                             rank,
-                            subunit,
+                            subunits,
                             oldStrikes: 0,
                             newStrikes: strikes,
                             reason: actionReason
@@ -1208,7 +1287,7 @@
             }
 
             draftSubunits = [...subunitsTemplate];
-            draftTemplateItems = [...trainingTemplate];
+            draftTemplateItems = normalizeTemplateEntries(trainingTemplate);
             renderTemplateEditorList();
             toggleModal('template-modal', true);
         };
@@ -1239,14 +1318,29 @@
             if (draftTemplateItems.length === 0) {
                 listEl.innerHTML = `<p class="text-xs text-gray-500 italic">Noch keine Punkte in der Vorlage.</p>`;
             } else {
-                draftTemplateItems.forEach((item, idx) => {
+                let trainingCounter = 0;
+                draftTemplateItems.forEach((entry, idx) => {
+                    const isDivider = entry.type === 'divider';
+                    if (!isDivider) trainingCounter += 1;
+
                     const row = document.createElement('div');
-                    row.className = 'flex items-center justify-between gap-2 bg-black/60 border border-republicBorder rounded-lg px-3 py-2';
+                    row.className = isDivider
+                        ? 'flex items-center justify-between gap-2 bg-shockRed/15 border border-shockRed/50 rounded-lg px-3 py-2'
+                        : 'flex items-center justify-between gap-2 bg-black/60 border border-republicBorder rounded-lg px-3 py-2';
+
+                    const labelHtml = isDivider
+                        ? `<span class="text-xs font-orbitron font-bold uppercase tracking-wider text-shockRedBright truncate">— ${entry.title} —</span>`
+                        : `<span class="text-xs text-white truncate">${trainingCounter}. ${entry.title}</span>`;
+
                     row.innerHTML = `
-                        <span class="text-xs text-white truncate">${idx + 1}. ${item}</span>
-                        <button type="button" onclick="removeTemplateItem(${idx})" class="text-red-400 hover:text-red-300 p-1 shrink-0" title="Entfernen">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
+                        ${labelHtml}
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="moveTemplateItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Nach oben" class="px-1.5 py-0.5 bg-black/70 hover:bg-shockRed/30 disabled:opacity-30 border border-republicBorder rounded text-xs text-white transition">↑</button>
+                            <button type="button" onclick="moveTemplateItem(${idx}, 1)" ${idx === draftTemplateItems.length - 1 ? 'disabled' : ''} title="Nach unten" class="px-1.5 py-0.5 bg-black/70 hover:bg-shockRed/30 disabled:opacity-30 border border-republicBorder rounded text-xs text-white transition">↓</button>
+                            <button type="button" onclick="removeTemplateItem(${idx})" class="text-red-400 hover:text-red-300 p-1" title="Entfernen">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     `;
                     listEl.appendChild(row);
                 });
@@ -1275,8 +1369,28 @@
             const input = document.getElementById('new-template-item-input');
             const val = (input.value || '').trim();
             if (!val) return;
-            draftTemplateItems.push(val);
+            draftTemplateItems.push({ type: 'training', title: val });
             input.value = '';
+            renderTemplateEditorList();
+        };
+
+        window.addTemplateDivider = function() {
+            const input = document.getElementById('new-divider-title-input');
+            const val = (input.value || '').trim();
+            if (!val) {
+                showToast("Bitte einen Titel für die Trennung eingeben!");
+                return;
+            }
+            draftTemplateItems.push({ type: 'divider', title: val });
+            input.value = '';
+            renderTemplateEditorList();
+        };
+
+        window.moveTemplateItem = function(idx, delta) {
+            const target = idx + Number(delta);
+            if (target < 0 || target >= draftTemplateItems.length) return;
+            const [item] = draftTemplateItems.splice(idx, 1);
+            draftTemplateItems.splice(target, 0, item);
             renderTemplateEditorList();
         };
 
@@ -1287,7 +1401,7 @@
 
         window.resetDefaultTemplate = function() {
             draftSubunits = [...DEFAULT_SUBUNITS];
-            draftTemplateItems = [...DEFAULT_TRAINING_TEMPLATE];
+            draftTemplateItems = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
             renderTemplateEditorList();
         };
 
@@ -1305,7 +1419,7 @@
                     updatedAt: new Date().toLocaleDateString('de-DE')
                 });
                 subunitsTemplate = [...draftSubunits];
-                trainingTemplate = [...draftTemplateItems];
+                trainingTemplate = normalizeTemplateEntries(draftTemplateItems);
                 if (unitFilter !== 'ALL' && !subunitsTemplate.includes(unitFilter)) {
                     unitFilter = 'ALL';
                 }
