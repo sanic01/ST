@@ -242,7 +242,7 @@
 
                             <div id="info-dropdown-menu" class="hidden group-hover:block absolute left-0 top-full pt-1 w-48 z-50">
                                 <div class="bg-republicPanel border-2 border-shockRed rounded-xl shadow-2xl p-1.5 red-glow">
-                                    <a href="rsgb.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
+                                    <a href="rsgb.html?from=st_portal&auth=1" onclick="persistRsgbSessionContext()" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
                                         <i data-lucide="scale" class="w-4 h-4 text-shockRed"></i> RSGB
                                     </a>
                                     <a href="mitglieder.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
@@ -1280,6 +1280,31 @@
             else modal.classList.add('hidden');
         };
 
+
+
+        window.persistRsgbSessionContext = function() {
+            try {
+                const payload = {
+                    source: 'st_portal',
+                    authenticated: Boolean(currentUserData),
+                    klonId: currentUserData ? (currentUserData.klonId || currentUserData.email || 'Trooper') : null,
+                    level: currentUserData ? Number(currentUserData.level || 0) : 0,
+                    timestamp: Date.now()
+                };
+                sessionStorage.setItem('st_rsgb_session', JSON.stringify(payload));
+                localStorage.setItem('st_rsgb_session', JSON.stringify(payload));
+            } catch (err) {
+                console.warn('Session-Kontext konnte nicht gespeichert werden:', err);
+            }
+        };
+
+        const originalUpdateSecurityClearances = updateSecurityClearances;
+        updateSecurityClearances = function() {
+            originalUpdateSecurityClearances();
+            if (currentUserData && Number(currentUserData.level || 0) > 0) {
+                window.persistRsgbSessionContext();
+            }
+        };
 
         window.toggleInfoDropdown = function(e) {
             if (e) e.stopPropagation();
