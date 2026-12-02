@@ -49,6 +49,7 @@
                 </div>
                 <div>
                     <h1 class="font-orbitron font-bold text-lg sm:text-xl text-white uppercase tracking-wider">RSGB — Republikanisches Strafgesetzbuch</h1>
+                    
                 </div>
             </div>
 
@@ -61,6 +62,8 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-8">
+
+
         <!-- Exklusiv Stufe 4: Steuerleiste für Blöcke, Abschnitte & Verschieben -->
         <div id="stufe4-admin-toolbar" class="hidden bg-republicPanel border-2 border-shockRed/60 rounded-xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-republicBorder pb-3">
@@ -97,8 +100,8 @@
                 </div>
 
                 <div class="bg-black/50 border border-republicBorder rounded-lg p-4 space-y-3">
-                    <h3 class="font-orbitron font-bold text-sm text-white uppercase">Blöcke verwalten &amp; verschieben</h3>
-                    <p class="text-xs text-gray-400">Bearbeite Blocknamen, lösche Blöcke oder verschiebe sie nach oben/unten. Innerhalb jedes Blocks sind Einträge &amp; Abschnitte numerisch sortiert und lassen sich ebenfalls verschieben.</p>
+                    <h3 class="font-orbitron font-bold text-sm text-white uppercase">Blöcke verschieben (Reihenfolge)</h3>
+                    <p class="text-xs text-gray-400">Verschiebe Blöcke nach oben oder unten. Innerhalb jedes Blocks sind Einträge &amp; Abschnitte numerisch sortiert (kleinste Nummer zuerst) und lassen sich ebenfalls verschieben.</p>
                     <div id="block-order-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
                 </div>
             </div>
@@ -106,7 +109,7 @@
 
         <div class="bg-republicPanel border border-republicBorder rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div id="quick-nav-links" class="flex flex-wrap gap-2"></div>
-            <input id="rsgb-search" type="text" oninput="renderAllBlocks()" placeholder="Nummer, Begriff, Straftat oder Text durchsuchen..." class="w-full lg:w-80 bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg px-3.5 py-2 text-sm text-white font-mono focus:outline-none">
+            <input id="rsgb-search" type="text" oninput="renderAllBlocks()" placeholder="Nummer, Abschnitt, Begriff oder Text durchsuchen..." class="w-full lg:w-80 bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg px-3.5 py-2 text-sm text-white font-mono focus:outline-none">
         </div>
 
         <div id="rsgb-blocks-container" class="space-y-8"></div>
@@ -131,8 +134,8 @@
                 <div>
                     <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Tabellen-Layout</label>
                     <select id="new-block-type" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
-                        <option value="standard">Standard (Nr. / Bezeichnung / Beschreibung)</option>
-                        <option value="catalog">Strafenkatalog (Paragraph / Straftat / Beschreibung / Militär / Zivil)</option>
+                        <option value="standard">Standard (Nr. / Begriff / Beschreibung)</option>
+                        <option value="catalog">Strafenkatalog (Paragraph / Abschnitt / Straftat / Beschreibung / Militär / Zivil)</option>
                     </select>
                 </div>
             </div>
@@ -184,8 +187,8 @@
                         <input id="edit-entry-nr" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
                     </div>
                     <div>
-                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Abschnitt (intern)</label>
-                        <input id="edit-entry-section" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white">
+                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Ziel-Block (Verschieben in)</label>
+                        <select id="edit-entry-target-block" onchange="onEditEntryBlockChange()" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono"></select>
                     </div>
                 </div>
                 <div>
@@ -638,7 +641,7 @@
                                 "nr": "§4.8",
                                 "section": "4 Ermächtigungen von zuständigen Instanzen",
                                 "title": "Verbot von Doppelbestrafung",
-                                "desc": "Man darf wegen derselben Tat nicht mehrmals bestraft werden. Wenn auf eine Tat mehrere Paragraphen zutreffen, wird nur der schwerwiegendste Paragraph genommen. Es ist jedoch gestattet alle Paragraphen zu vermerken nur dürfen diese nicht in das Strafmaß einfließen",
+                                "desc": "Man darf wegen derselben Tat nicht mehrmals bestraft werden. Wenn auf eine Tat mehrere Paragraphen zutreffen, wird nur der schwerwiegendste Paragraph genommen. Es ist jedoch gestattet alle Paragrafen zu vermerken nur dürfen diese nicht in das Strafmaß einfließen",
                                 "mil": "—",
                                 "civ": "—"
                         },
@@ -1608,6 +1611,17 @@
             renderAllBlocks();
         }
 
+        function onEditEntryBlockChange() {
+            const targetBlockId = document.getElementById('edit-entry-target-block').value;
+            const targetBlock = rsgbBlocks.find(b => b.id === targetBlockId);
+            const catalogLevels = document.getElementById('edit-catalog-levels');
+            if (targetBlock && targetBlock.type === 'catalog') {
+                catalogLevels.classList.remove('hidden');
+            } else {
+                catalogLevels.classList.add('hidden');
+            }
+        }
+
         function openEditEntryModal(blockId, entryId) {
             if (!getSessionState().isLevel4) return;
             const block = rsgbBlocks.find(b => b.id === blockId);
@@ -1618,18 +1632,18 @@
             document.getElementById('edit-block-id').value = blockId;
             document.getElementById('edit-entry-id').value = entryId;
             document.getElementById('edit-entry-nr').value = entry.nr || '';
-            document.getElementById('edit-entry-section').value = entry.section || block.title;
+
+            const targetSelect = document.getElementById('edit-entry-target-block');
+            targetSelect.innerHTML = rsgbBlocks
+                .map(b => `<option value="${b.id}" ${b.id === blockId ? 'selected' : ''}>${b.title}</option>`)
+                .join('');
+
             document.getElementById('edit-entry-title').value = entry.title || '';
             document.getElementById('edit-entry-desc').value = entry.desc || '';
             document.getElementById('edit-entry-mil').value = entry.mil || '—';
             document.getElementById('edit-entry-civ').value = entry.civ || '—';
 
-            const catalogLevels = document.getElementById('edit-catalog-levels');
-            if (block.type === 'catalog') {
-                catalogLevels.classList.remove('hidden');
-            } else {
-                catalogLevels.classList.add('hidden');
-            }
+            onEditEntryBlockChange();
 
             const modal = document.getElementById('edit-entry-modal');
             modal.classList.remove('hidden');
@@ -1644,19 +1658,29 @@
 
         function saveEditedEntry() {
             if (!getSessionState().isLevel4) return;
-            const blockId = document.getElementById('edit-block-id').value;
+            const sourceBlockId = document.getElementById('edit-block-id').value;
+            const targetBlockId = document.getElementById('edit-entry-target-block').value || sourceBlockId;
             const entryId = document.getElementById('edit-entry-id').value;
-            const block = rsgbBlocks.find(b => b.id === blockId);
-            if (!block) return;
-            const entry = block.entries.find(e => e.id === entryId);
-            if (!entry) return;
+
+            const sourceBlock = rsgbBlocks.find(b => b.id === sourceBlockId);
+            const targetBlock = rsgbBlocks.find(b => b.id === targetBlockId) || sourceBlock;
+            if (!sourceBlock || !targetBlock) return;
+
+            const entryIndex = sourceBlock.entries.findIndex(e => e.id === entryId);
+            if (entryIndex === -1) return;
+            const entry = sourceBlock.entries[entryIndex];
 
             entry.nr = (document.getElementById('edit-entry-nr').value || '').trim();
-            entry.section = (document.getElementById('edit-entry-section').value || '').trim();
+            entry.section = targetBlock.title;
             entry.title = (document.getElementById('edit-entry-title').value || '').trim();
             entry.desc = (document.getElementById('edit-entry-desc').value || '').trim();
             entry.mil = (document.getElementById('edit-entry-mil').value || '—').trim() || '—';
             entry.civ = (document.getElementById('edit-entry-civ').value || '—').trim() || '—';
+
+            if (sourceBlock.id !== targetBlock.id) {
+                sourceBlock.entries.splice(entryIndex, 1);
+                targetBlock.entries.push(entry);
+            }
 
             saveBlocks();
             closeEditEntryModal();
@@ -1709,7 +1733,7 @@
             container.innerHTML = rsgbBlocks.map((block, bIdx) => {
                 const sortedEntries = [...block.entries]
                     .sort((a, b) => compareNumOrder(a.nr, b.nr))
-                    .filter(e => matchesQuery(q, e.nr, e.title, e.desc, e.mil, e.civ));
+                    .filter(e => matchesQuery(q, e.nr, e.section, e.title, e.desc, e.mil, e.civ));
 
                 const blockMoveButtons = isLevel4 ? `
                     <div class="flex items-center gap-1.5">
