@@ -49,14 +49,10 @@
                 </div>
                 <div>
                     <h1 class="font-orbitron font-bold text-lg sm:text-xl text-white uppercase tracking-wider">RSGB — Republikanisches Strafgesetzbuch</h1>
-                    <p id="rsgb-session-subtitle" class="text-xs font-mono text-gray-400">Prüfe Sitzungsstatus...</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-3">
-                <span id="rsgb-mode-badge" class="px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold uppercase border">
-                    Nur-Lese-Modus
-                </span>
                 <a href="index.html" class="bg-republicBorder hover:bg-shockRed text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase transition">
                     Zurück zum ST-Portal
                 </a>
@@ -65,14 +61,6 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-8">
-        <div id="rsgb-status-banner" class="bg-republicPanel border border-republicBorder rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h2 id="rsgb-banner-title" class="font-orbitron font-bold text-lg text-white uppercase">Ansichtsmodus</h2>
-                <p id="rsgb-banner-desc" class="text-sm text-gray-300 mt-1"></p>
-            </div>
-            <div id="rsgb-auth-actions" class="flex flex-wrap items-center gap-2 shrink-0"></div>
-        </div>
-
         <!-- Exklusiv Stufe 4: Steuerleiste für Blöcke, Abschnitte & Verschieben -->
         <div id="stufe4-admin-toolbar" class="hidden bg-republicPanel border-2 border-shockRed/60 rounded-xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-republicBorder pb-3">
@@ -109,8 +97,8 @@
                 </div>
 
                 <div class="bg-black/50 border border-republicBorder rounded-lg p-4 space-y-3">
-                    <h3 class="font-orbitron font-bold text-sm text-white uppercase">Blöcke verschieben (Reihenfolge)</h3>
-                    <p class="text-xs text-gray-400">Verschiebe Blöcke nach oben oder unten. Innerhalb jedes Blocks sind Einträge &amp; Abschnitte numerisch sortiert (kleinste Nummer zuerst) und lassen sich ebenfalls verschieben.</p>
+                    <h3 class="font-orbitron font-bold text-sm text-white uppercase">Blöcke verwalten &amp; verschieben</h3>
+                    <p class="text-xs text-gray-400">Bearbeite Blocknamen, lösche Blöcke oder verschiebe sie nach oben/unten. Innerhalb jedes Blocks sind Einträge &amp; Abschnitte numerisch sortiert und lassen sich ebenfalls verschieben.</p>
                     <div id="block-order-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
                 </div>
             </div>
@@ -118,7 +106,7 @@
 
         <div class="bg-republicPanel border border-republicBorder rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div id="quick-nav-links" class="flex flex-wrap gap-2"></div>
-            <input id="rsgb-search" type="text" oninput="renderAllBlocks()" placeholder="Nummer, Abschnitt, Begriff oder Text durchsuchen..." class="w-full lg:w-80 bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg px-3.5 py-2 text-sm text-white font-mono focus:outline-none">
+            <input id="rsgb-search" type="text" oninput="renderAllBlocks()" placeholder="Nummer, Begriff, Straftat oder Text durchsuchen..." class="w-full lg:w-80 bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg px-3.5 py-2 text-sm text-white font-mono focus:outline-none">
         </div>
 
         <div id="rsgb-blocks-container" class="space-y-8"></div>
@@ -143,14 +131,39 @@
                 <div>
                     <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Tabellen-Layout</label>
                     <select id="new-block-type" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
-                        <option value="standard">Standard (Nr. / Begriff / Beschreibung)</option>
-                        <option value="catalog">Strafenkatalog (Paragraph / Abschnitt / Straftat / Beschreibung / Militär / Zivil)</option>
+                        <option value="standard">Standard (Nr. / Bezeichnung / Beschreibung)</option>
+                        <option value="catalog">Strafenkatalog (Paragraph / Straftat / Beschreibung / Militär / Zivil)</option>
                     </select>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeAddBlockModal()" class="px-4 py-2 rounded-lg bg-republicBorder text-gray-200 text-xs font-orbitron font-bold uppercase">Abbrechen</button>
                 <button type="button" onclick="createNewBlock()" class="px-4 py-2 rounded-lg bg-shockRed hover:bg-shockRedBright text-white text-xs font-orbitron font-bold uppercase">Block anlegen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Blocknamen bearbeiten (Nur Stufe 4) -->
+    <div id="edit-block-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-republicPanel border-2 border-shockRed/60 rounded-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-republicBorder pb-2">
+                <h3 class="font-orbitron font-bold text-lg text-white uppercase">Blocknamen bearbeiten</h3>
+                <button type="button" onclick="closeEditBlockModal()" class="text-gray-400 hover:text-white font-mono text-sm">✕</button>
+            </div>
+            <input type="hidden" id="edit-block-target-id">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Blocknummer</label>
+                    <input id="edit-block-num" type="number" min="1" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Neuer Blockname</label>
+                    <input id="edit-block-title-input" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditBlockModal()" class="px-4 py-2 rounded-lg bg-republicBorder text-gray-200 text-xs font-orbitron font-bold uppercase">Abbrechen</button>
+                <button type="button" onclick="saveEditedBlockTitle()" class="px-4 py-2 rounded-lg bg-shockRed hover:bg-shockRedBright text-white text-xs font-orbitron font-bold uppercase">Speichern</button>
             </div>
         </div>
     </div>
@@ -171,7 +184,7 @@
                         <input id="edit-entry-nr" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white font-mono">
                     </div>
                     <div>
-                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Abschnitt</label>
+                        <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Abschnitt (intern)</label>
                         <input id="edit-entry-section" type="text" class="w-full bg-black/70 border border-republicBorder rounded-lg px-3 py-2 text-sm text-white">
                     </div>
                 </div>
@@ -625,7 +638,7 @@
                                 "nr": "§4.8",
                                 "section": "4 Ermächtigungen von zuständigen Instanzen",
                                 "title": "Verbot von Doppelbestrafung",
-                                "desc": "Man darf wegen derselben Tat nicht mehrmals bestraft werden. Wenn auf eine Tat mehrere Paragraphen zutreffen, wird nur der schwerwiegendste Paragraph genommen. Es ist jedoch gestattet alle Paragrafen zu vermerken nur dürfen diese nicht in das Strafmaß einfließen",
+                                "desc": "Man darf wegen derselben Tat nicht mehrmals bestraft werden. Wenn auf eine Tat mehrere Paragraphen zutreffen, wird nur der schwerwiegendste Paragraph genommen. Es ist jedoch gestattet alle Paragraphen zu vermerken nur dürfen diese nicht in das Strafmaß einfließen",
                                 "mil": "—",
                                 "civ": "—"
                         },
@@ -1425,6 +1438,39 @@
             renderAllBlocks();
         }
 
+        function openEditBlockModal(blockId) {
+            if (!getSessionState().isLevel4) return;
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block) return;
+            document.getElementById('edit-block-target-id').value = blockId;
+            document.getElementById('edit-block-num').value = block.num || 1;
+            document.getElementById('edit-block-title-input').value = block.title || '';
+            const modal = document.getElementById('edit-block-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditBlockModal() {
+            const modal = document.getElementById('edit-block-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEditedBlockTitle() {
+            if (!getSessionState().isLevel4) return;
+            const blockId = document.getElementById('edit-block-target-id').value;
+            const block = rsgbBlocks.find(b => b.id === blockId);
+            if (!block) return;
+            const newTitle = (document.getElementById('edit-block-title-input').value || '').trim();
+            const newNum = Number(document.getElementById('edit-block-num').value || block.num || 1);
+            if (!newTitle) return;
+            block.title = newTitle;
+            block.num = newNum;
+            saveBlocks();
+            closeEditBlockModal();
+            renderAllBlocks();
+        }
+
         function deleteBlock(blockId) {
             if (!getSessionState().isLevel4) return;
             const block = rsgbBlocks.find(b => b.id === blockId);
@@ -1645,6 +1691,7 @@
                     <div class="flex items-center justify-between bg-republicPanel border border-republicBorder rounded-lg px-3 py-2 text-xs">
                         <span class="font-mono text-white truncate pr-2">${idx + 1}. ${b.title}</span>
                         <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openEditBlockModal('${b.id}')" title="Blocknamen bearbeiten" class="px-2 py-1 rounded bg-black/70 border border-republicBorder text-gray-200 hover:border-shockRed font-mono">✎</button>
                             <button type="button" onclick="moveBlock('${b.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded bg-black/70 border border-republicBorder text-gray-200 disabled:opacity-30 hover:border-shockRed">↑</button>
                             <button type="button" onclick="moveBlock('${b.id}', 1)" ${idx === rsgbBlocks.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded bg-black/70 border border-republicBorder text-gray-200 disabled:opacity-30 hover:border-shockRed">↓</button>
                             <button type="button" onclick="deleteBlock('${b.id}')" title="Block löschen" class="px-2 py-1 rounded bg-red-950/80 hover:bg-shockRed border border-shockRed/60 text-red-200 hover:text-white font-mono">✕</button>
@@ -1662,10 +1709,11 @@
             container.innerHTML = rsgbBlocks.map((block, bIdx) => {
                 const sortedEntries = [...block.entries]
                     .sort((a, b) => compareNumOrder(a.nr, b.nr))
-                    .filter(e => matchesQuery(q, e.nr, e.section, e.title, e.desc, e.mil, e.civ));
+                    .filter(e => matchesQuery(q, e.nr, e.title, e.desc, e.mil, e.civ));
 
                 const blockMoveButtons = isLevel4 ? `
                     <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="openEditBlockModal('${block.id}')" title="Blocknamen bearbeiten" class="px-2.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-orbitron font-bold text-gray-200 hover:border-shockRed transition">Name</button>
                         <button type="button" onclick="moveBlock('${block.id}', -1)" ${bIdx === 0 ? 'disabled' : ''} title="Block nach oben" class="px-2.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-white disabled:opacity-30 hover:border-shockRed">↑ Block</button>
                         <button type="button" onclick="moveBlock('${block.id}', 1)" ${bIdx === rsgbBlocks.length - 1 ? 'disabled' : ''} title="Block nach unten" class="px-2.5 py-1 rounded bg-black/70 border border-republicBorder text-xs font-mono text-white disabled:opacity-30 hover:border-shockRed">↓ Block</button>
                         <button type="button" onclick="deleteBlock('${block.id}')" title="Block löschen" class="px-2.5 py-1 rounded bg-red-950/80 hover:bg-shockRed border border-shockRed/60 text-xs font-orbitron font-bold text-red-200 hover:text-white transition">Löschen</button>
@@ -1688,7 +1736,6 @@
                             return `
                                 <tr class="hover:bg-black/40 transition">
                                     <td class="p-3 font-mono font-bold text-red-400 whitespace-nowrap">${e.nr}</td>
-                                    <td class="p-3 text-xs font-mono text-gray-400">${e.section}</td>
                                     <td class="p-3 font-bold text-white">${e.title}</td>
                                     <td class="p-3 text-gray-300">${e.desc}</td>
                                     <td class="p-3 font-mono font-bold text-center text-white">${e.mil}</td>
@@ -1697,7 +1744,7 @@
                                 </tr>
                             `;
                         }).join('')
-                        : `<tr><td colspan="${isLevel4 ? 7 : 6}" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>`;
+                        : `<tr><td colspan="${isLevel4 ? 6 : 5}" class="p-4 text-gray-400 font-mono">Keine Einträge gefunden.</td></tr>`;
 
                     return `
                         <section id="${block.id}" class="bg-republicPanel border border-republicBorder rounded-xl p-6 space-y-4">
@@ -1713,7 +1760,6 @@
                                     <thead>
                                         <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-xs uppercase bg-black/60">
                                             <th class="p-3 w-28">Paragraph</th>
-                                            <th class="p-3 w-52">Abschnitt</th>
                                             <th class="p-3 w-56">Straftat</th>
                                             <th class="p-3">Beschreibung</th>
                                             <th class="p-3 w-24 text-center">Militär</th>
@@ -1782,36 +1828,6 @@
 
         function initRsgbPage() {
             rsgbBlocks = loadBlocks();
-            const state = getSessionState();
-            const badge = document.getElementById('rsgb-mode-badge');
-            const subtitle = document.getElementById('rsgb-session-subtitle');
-            const bannerTitle = document.getElementById('rsgb-banner-title');
-            const bannerDesc = document.getElementById('rsgb-banner-desc');
-            const actions = document.getElementById('rsgb-auth-actions');
-
-            if (state.isLevel4) {
-                badge.textContent = 'Stufe 4 — Vollzugriff (Bearbeiten & Verschieben)';
-                badge.className = 'px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold uppercase border bg-red-950/70 border-shockRed text-red-300';
-                subtitle.textContent = `Angemeldet als ${state.klonId} (Stufe 4)`;
-                bannerTitle.textContent = 'Stufe-4-Bearbeitungsmodus aktiv';
-                bannerDesc.textContent = 'Du kannst alle aktuellen Einträge bearbeiten, Abschnitte zu Blöcken hinzufügen, neue Blöcke anlegen sowie Blöcke und Abschnitte verschieben.';
-                actions.innerHTML = '';
-            } else if (state.isNormalMode) {
-                badge.textContent = `Normalansicht (Stufe ${state.level} — Nur Lesen)`;
-                badge.className = 'px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold uppercase border bg-emerald-950/60 border-emerald-500 text-emerald-300';
-                subtitle.textContent = `Angemeldet über ST-Portal als ${state.klonId} (Stufe ${state.level})`;
-                bannerTitle.textContent = 'Ansichtsmodus (Nur Lesen)';
-                bannerDesc.textContent = 'Das Bearbeiten von Einträgen, Hinzufügen von Blöcken/Abschnitten und Verschieben ist exklusiv für Stufe 4 freigeschaltet.';
-                actions.innerHTML = '';
-            } else {
-                badge.textContent = 'Nur-Lese-Modus';
-                badge.className = 'px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold uppercase border bg-amber-950/60 border-amber-500 text-amber-300';
-                subtitle.textContent = 'Externer / nicht authentifizierter Aufruf';
-                bannerTitle.textContent = 'Nur-Lese-Modus aktiv';
-                bannerDesc.textContent = 'Das RSGB wird angezeigt. Bearbeitungs- und Verschiebefunktionen stehen ausschließlich Stufe 4 zur Verfügung.';
-                actions.innerHTML = '<a href="index.html" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-3.5 py-2 rounded-lg text-xs uppercase transition">Im ST-Portal anmelden</a>';
-            }
-
             renderAllBlocks();
         }
 
