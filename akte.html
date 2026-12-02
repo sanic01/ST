@@ -469,8 +469,9 @@
             document.getElementById('user-display-name').innerText = displayName;
             document.getElementById('user-display-level').innerText = `STUFE ${level}`;
 
+            // Ab Stufe 1: Fälle erstellen & direkt inhaftieren erlaubt
             const controls = document.getElementById('akten-edit-controls');
-            if (level >= 2) controls.classList.remove('hidden');
+            if (level >= 1) controls.classList.remove('hidden');
             else controls.classList.add('hidden');
         }
 
@@ -591,6 +592,7 @@
             const container = document.getElementById('akten-list-container');
             container.innerHTML = '';
             const query = (document.getElementById('akten-search-input').value || '').toLowerCase();
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
 
             if (activeTab === 'cases') {
                 let list = cachedCases.filter(c => c.status === 'OFFEN' && (
@@ -646,10 +648,11 @@
                     return;
                 }
 
-                list.forEach(akte => {
-                    const canDelete = currentUserData && currentUserData.level >= 3;
-                    const canRelease = currentUserData && currentUserData.level >= 2;
+                // Löschen nur ab Stufe 3, Freilassen ab Stufe 1
+                const canDelete = level >= 3;
+                const canRelease = level >= 1;
 
+                list.forEach(akte => {
                     const card = document.createElement('div');
                     card.className = 'bg-black/60 border border-republicBorder hover:border-shockRed/60 rounded-xl p-5 flex flex-col justify-between transition-all duration-300 hover:shadow-[0_0_15px_rgba(230,28,28,0.2)] cursor-pointer group';
                     card.onclick = () => openPersonModal(akte.target);
@@ -720,7 +723,8 @@
                     return;
                 }
 
-                const canDelete = currentUserData && currentUserData.level >= 3;
+                // Ganze Person löschen nur ab Stufe 3
+                const canDelete = level >= 3;
 
                 personNames.forEach(name => {
                     const entries = personGroups[name];
@@ -783,6 +787,12 @@
         }
 
         window.deleteEntirePerson = async function(personName) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Zugriff verweigert: Sicherheitsstufe 3 erforderlich!");
+                return;
+            }
+
             if (!confirm(`Möchtest du wirklich die GESAMTE Person "${personName}" und ALLE ihre Akteneinträge unwiderruflich löschen?`)) return;
 
             const entriesToDelete = cachedAkten.filter(a => (a.target || '').trim().toLowerCase() === personName.trim().toLowerCase());
@@ -809,7 +819,7 @@
             
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             const btnEdit = document.getElementById('btn-edit-profile');
-            if (level >= 2) btnEdit.classList.remove('hidden');
+            if (level >= 1) btnEdit.classList.remove('hidden');
             else btnEdit.classList.add('hidden');
 
             renderPersonProfileData(personName);
@@ -830,7 +840,8 @@
 
             const container = document.getElementById('person-modal-entries');
             container.innerHTML = '';
-            const canDelete = currentUserData && currentUserData.level >= 3;
+            // Einzelne Akte löschen nur ab Stufe 3
+            const canDelete = level >= 3;
 
             if (entries.length === 0) {
                 container.innerHTML = `<p class="text-xs text-gray-500 italic p-3 text-center border border-republicBorder/30 rounded-lg">Keine registrierten Straftaten oder Vorfälle vorhanden.</p>`;
@@ -1097,7 +1108,8 @@
             document.getElementById('case-detail-level').innerText = `LEVEL ${c.level || 1}`;
 
             const btnArea = document.getElementById('case-action-buttons');
-            const canEdit = currentUserData && currentUserData.level >= 2;
+            // Ab Stufe 1: Festnehmen & Inhaftieren sowie Fall Abschließen erlaubt
+            const canEdit = currentUserData && Number(currentUserData.level || 0) >= 1;
             btnArea.innerHTML = canEdit ? `
                 <button onclick="closeCaseAndArrest('${c.id}')" class="w-full py-1.5 bg-red-600/30 hover:bg-red-600/60 border border-red-500 text-red-200 rounded font-orbitron text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Festnehmen & Inhaftieren</button>
                 <button onclick="closeCaseOnly('${c.id}')" class="w-full py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs flex items-center justify-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Fall Abschließen</button>
@@ -1263,7 +1275,7 @@
             if (!c) return;
 
             const dropReason = prompt("Fall ohne Inhaftierung abschließen.\nOptional: Grund für die Aufhebung angeben (oder leer lassen):", "");
-            if (dropReason === null) return; // Abbrechen geklickt
+            if (dropReason === null) return;
 
             try {
                 let caseDescription = c.initialNotes || '';
@@ -1310,6 +1322,12 @@
         };
 
         window.deleteAkte = async function(id) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 3) {
+                showToast("Zugriff verweigert: Sicherheitsstufe 3 erforderlich!");
+                return;
+            }
+
             if (!confirm("Fall/Eintrag löschen?")) return;
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'akten', id));
