@@ -839,19 +839,24 @@
                     const entryBox = document.createElement('div');
                     entryBox.className = 'bg-black/50 border border-republicBorder p-4 rounded-xl space-y-2 relative';
 
+                    let badgeStyle = 'text-gray-400 border-gray-600 bg-gray-900/40';
+                    if (e.status === 'INHAFTIERT') badgeStyle = 'text-red-400 border-red-500/40 bg-red-950/30';
+                    else if (e.status === 'FALL AUFGEHOBEN') badgeStyle = 'text-amber-400 border-amber-500/40 bg-amber-950/30';
+                    else if (e.status === 'ENTLASSEN') badgeStyle = 'text-emerald-400 border-emerald-500/40 bg-emerald-950/30';
+
                     entryBox.innerHTML = `
                         <div class="flex justify-between items-start border-b border-republicBorder/40 pb-2">
                             <span class="text-xs font-orbitron text-shockRed font-bold">Fall #${entries.length - idx}</span>
                             <div class="flex items-center gap-2">
-                                <span class="text-[9px] font-mono border px-1.5 py-0.5 rounded text-gray-400 border-gray-600 bg-gray-900/40">${e.status}</span>
+                                <span class="text-[9px] font-mono border px-1.5 py-0.5 rounded ${badgeStyle}">${e.status}</span>
                                 ${canDelete ? `<button onclick="deleteAkte('${e.id}')" class="text-red-400 hover:text-red-300 p-0.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
                             </div>
                         </div>
                         <div class="text-xs font-mono space-y-1">
                             <p><span class="text-gray-500">Vorfall / Straftat:</span> <strong class="text-white">${e.reason}</strong></p>
                             ${e.witnesses ? `<p><span class="text-gray-500">Zeugen:</span> ${e.witnesses}</p>` : ''}
-                            ${e.penalty ? `<p><span class="text-gray-500">Strafe:</span> ${e.penalty}</p>` : ''}
-                            ${e.notes ? `<p class="text-gray-300 italic bg-black/40 p-2 rounded mt-1 border border-republicBorder/30 break-words font-mono">"${e.notes}"</p>` : ''}
+                            ${e.penalty ? `<p><span class="text-gray-500">Strafe / Ausgang:</span> ${e.penalty}</p>` : ''}
+                            ${e.notes ? `<p class="text-gray-300 italic bg-black/40 p-2 rounded mt-1 border border-republicBorder/30 break-words whitespace-pre-wrap font-mono">"${e.notes}"</p>` : ''}
                         </div>
                         <div class="flex justify-between items-center text-[10px] text-gray-500 font-mono pt-2">
                             <span>Erfasst von: ${e.author || 'Unbekannt'}</span>
@@ -918,7 +923,7 @@
                                 </tr>` : ''}
                                 ${e.penalty ? `
                                 <tr>
-                                    <td style="color: #888; padding: 3px 0; vertical-align: top;">Strafmaß/Haft:</td>
+                                    <td style="color: #888; padding: 3px 0; vertical-align: top;">Strafmaß/Ausgang:</td>
                                     <td style="color: #FFD700; padding: 3px 0; word-break: break-word; white-space: pre-wrap;">${e.penalty}</td>
                                 </tr>` : ''}
                                 ${e.notes ? `
@@ -1223,7 +1228,6 @@
             try {
                 const releaseTime = new Date().getTime() + (parseInt(durationMin) * 60 * 1000);
 
-                // Beschreibung aus dem offenen Fall übernehmen (initialNotes oder erster Kommentar)
                 let caseDescription = c.initialNotes || '';
                 if (!caseDescription && Array.isArray(c.comments) && c.comments.length > 0) {
                     caseDescription = c.comments[0].text.replace(/^Erstnotiz:\s*/i, '');
@@ -1255,13 +1259,43 @@
         };
 
         window.closeCaseOnly = async function(caseId) {
-            if (!confirm("Fall ohne Inhaftierung als abgeschlossen archivieren?")) return;
+            const c = cachedCases.find(item => item.id === caseId);
+            if (!c) return;
+
+            const dropReason = prompt("Fall ohne Inhaftierung abschließen.\nOptional: Grund für die Aufhebung angeben (oder leer lassen):", "");
+            if (dropReason === null) return; // Abbrechen geklickt
+
             try {
+                let caseDescription = c.initialNotes || '';
+                if (!caseDescription && Array.isArray(c.comments) && c.comments.length > 0) {
+                    caseDescription = c.comments[0].text.replace(/^Erstnotiz:\s*/i, '');
+                }
+
+                const trimmedDropReason = dropReason.trim();
+                let finalNotes = caseDescription;
+                if (trimmedDropReason) {
+                    finalNotes = finalNotes 
+                        ? `${finalNotes}\n\n[Aufhebungsgrund]: ${trimmedDropReason}` 
+                        : `[Aufhebungsgrund]: ${trimmedDropReason}`;
+                }
+
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
+                    target: c.target,
+                    reason: c.crime,
+                    witnesses: c.witnesses || '',
+                    penalty: trimmedDropReason ? `Aufgehoben (${trimmedDropReason})` : 'Fall aufgehoben',
+                    status: 'FALL AUFGEHOBEN',
+                    notes: finalNotes,
+                    author: currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Officer',
+                    timestamp: new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute:'2-digit'})
+                });
+
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'open_cases', caseId), {
                     status: 'ABGESCHLOSSEN'
                 });
+
                 toggleModal('case-detail-modal', false);
-                showToast("Fall wurde geschlossen.");
+                showToast("Fall aufgehoben & in Personenakte gespeichert!");
             } catch (err) {
                 console.error("Fehler beim Schließen des Falls:", err);
             }
