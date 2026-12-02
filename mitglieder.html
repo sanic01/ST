@@ -140,7 +140,7 @@
             <!-- Suchfeld -->
             <div class="relative mb-6">
                 <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
-                <input type="text" id="member-search-input" onkeyup="renderBoard()" placeholder="Suchen nach Name, Klon-ID, Rang, Untereinheit oder Fortbildung..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+                <input type="text" id="member-search-input" onkeyup="renderBoard()" placeholder="Suchen nach Name, Klon-ID, Rang, Untereinheit, Sonderrolle oder Fortbildung..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
             </div>
 
             <!-- Trello-Style Board -->
@@ -194,6 +194,11 @@
                 </div>
 
                 <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1.5">Sonderrollen / Funktionen (mehrfach wählbar)</label>
+                    <div id="member-roles-checkboxes" class="flex flex-wrap gap-2 bg-black/60 border border-republicBorder rounded-lg p-2.5"></div>
+                </div>
+
+                <div>
                     <label class="block font-orbitron text-xs text-gray-400 mb-1">Abmelde-Status</label>
                     <select id="member-away" onchange="toggleAwayNoteField()" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
                         <option value="false">Aktiv (Nicht abgemeldet)</option>
@@ -244,7 +249,7 @@
         </div>
     </div>
 
-    <!-- Modal: Vorlage bearbeiten (Fortbildungen & Untereinheiten, Ab Stufe 3) -->
+    <!-- Modal: Vorlage bearbeiten (Fortbildungen, Untereinheiten & Sonderrollen, Ab Stufe 3) -->
     <div id="template-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="max-w-2xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
             <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
@@ -270,7 +275,22 @@
                     <div id="template-subunits-list" class="space-y-1.5"></div>
                 </div>
 
-                <!-- Abschnitt 2: Fortbildungs-Checkliste -->
+                <!-- Abschnitt 2: Sonderrollen / Funktionen (ohne Filter-Tabs, leuchtend grün) -->
+                <div class="bg-black/45 border border-republicBorder/80 rounded-xl p-4 space-y-3">
+                    <h4 class="font-orbitron font-bold text-sm text-emerald-400 uppercase">Sonderrollen / Funktionen</h4>
+                    <p class="text-[11px] text-gray-400">
+                        Allgemeine Rollen oder Zuständigkeiten (z. B. K9 Leitung, Ausbilder), die als leuchtend grüne Badges auf der Karte erscheinen (ohne Filter-Tab).
+                    </p>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-role-input" placeholder="Neue Sonderrolle, z. B. K9 Leitung..." class="flex-grow bg-black/80 border border-republicBorder focus:border-emerald-400 rounded-lg px-3 py-2 text-white text-xs focus:outline-none">
+                        <button type="button" onclick="addTemplateRole()" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-orbitron font-bold rounded-lg text-xs shrink-0">
+                            + Rolle
+                        </button>
+                    </div>
+                    <div id="template-roles-list" class="space-y-1.5"></div>
+                </div>
+
+                <!-- Abschnitt 3: Fortbildungs-Checkliste -->
                 <div class="bg-black/45 border border-republicBorder/80 rounded-xl p-4 space-y-3">
                     <h4 class="font-orbitron font-bold text-sm text-shockRed uppercase">Fortbildungs-Checkliste &amp; Trennungen</h4>
                     <p class="text-[11px] text-gray-400">
@@ -351,6 +371,7 @@
         ];
 
         const DEFAULT_SUBUNITS = ["K9", "RCT"];
+        const DEFAULT_SPECIAL_ROLES = ["K9 Leitung"];
 
         const DEFAULT_TRAINING_TEMPLATE = [
             { type: "divider", title: "Grundausbildung" },
@@ -392,8 +413,10 @@
         let currentUserData = null;
         let cachedMembers = [];
         let subunitsTemplate = [...DEFAULT_SUBUNITS];
+        let specialRolesTemplate = [...DEFAULT_SPECIAL_ROLES];
         let trainingTemplate = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
         let draftSubunits = [...DEFAULT_SUBUNITS];
+        let draftSpecialRoles = [...DEFAULT_SPECIAL_ROLES];
         let draftTemplateItems = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
         let unitFilter = 'ALL';
         let editingMemberId = null;
@@ -408,6 +431,14 @@
             }
             if (typeof member.subunit === 'string' && member.subunit.trim()) {
                 return [member.subunit.trim()];
+            }
+            return [];
+        }
+
+        function getMemberSpecialRoles(member) {
+            if (!member) return [];
+            if (Array.isArray(member.specialRoles)) {
+                return member.specialRoles.map(r => String(r || '').trim()).filter(Boolean);
             }
             return [];
         }
@@ -482,9 +513,15 @@
                     } else {
                         subunitsTemplate = [...DEFAULT_SUBUNITS];
                     }
+                    if (Array.isArray(data.specialRoles)) {
+                        specialRolesTemplate = data.specialRoles;
+                    } else {
+                        specialRolesTemplate = [...DEFAULT_SPECIAL_ROLES];
+                    }
                 } else {
                     trainingTemplate = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
                     subunitsTemplate = [...DEFAULT_SUBUNITS];
+                    specialRolesTemplate = [...DEFAULT_SPECIAL_ROLES];
                 }
 
                 if (unitFilter !== 'ALL' && !subunitsTemplate.includes(unitFilter)) {
@@ -666,6 +703,7 @@
 
             const filtered = cachedMembers.filter(m => {
                 const memberSubs = getMemberSubunits(m);
+                const memberRoles = getMemberSpecialRoles(m);
                 if (unitFilter !== 'ALL' && !memberSubs.includes(unitFilter)) return false;
                 if (onlyAway && !m.isAway) return false;
                 if (!query) return true;
@@ -678,6 +716,7 @@
                     (m.cloneId && m.cloneId.toLowerCase().includes(query)) ||
                     (m.rank && m.rank.toLowerCase().includes(query)) ||
                     memberSubs.some(s => s.toLowerCase().includes(query)) ||
+                    memberRoles.some(r => r.toLowerCase().includes(query)) ||
                     (m.awayNote && m.awayNote.toLowerCase().includes(query)) ||
                     inTrainings;
             });
@@ -745,6 +784,7 @@
             const strikes = Math.max(0, Math.min(3, Number(member.strikes || 0)));
             const isAway = Boolean(member.isAway);
             const memberSubs = getMemberSubunits(member);
+            const memberRoles = getMemberSpecialRoles(member);
 
             card.className = `bg-republicPanel border ${strikes >= 3 ? 'border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.35)]' : 'border-republicBorder hover:border-shockRed/60'} rounded-xl p-4 space-y-3 transition flex flex-col justify-between`;
 
@@ -754,6 +794,10 @@
 
             const subunitBadges = memberSubs
                 .map(sub => `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-shockRedBright border-shockRed/50 bg-shockRed/15 font-bold uppercase">${sub}</span>`)
+                .join('');
+
+            const roleBadges = memberRoles
+                .map(role => `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-200 border-emerald-400/70 bg-emerald-500/25 shadow-[0_0_10px_rgba(16,185,129,0.45)] font-bold uppercase">${role}</span>`)
                 .join('');
 
             const strikeDotsHtml = [1, 2, 3].map(n => {
@@ -826,6 +870,7 @@
                                 <span class="font-orbitron font-bold text-white text-base truncate">${member.name || 'Unbekannt'}</span>
                                 <span class="text-xs font-mono text-shockRedBright font-bold">[${member.cloneId || 'ID-??'}]</span>
                                 ${subunitBadges}
+                                ${roleBadges}
                             </div>
                             <p class="text-xs font-mono text-gray-300 mt-0.5">
                                 <span class="text-gray-500">Rang:</span> <strong class="text-white">${member.rank || 'Private'}</strong>
@@ -1072,6 +1117,34 @@
             return [...wrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value);
         }
 
+        function renderSpecialRolesCheckboxes(selectedRoles = []) {
+            const wrap = document.getElementById('member-roles-checkboxes');
+            if (!wrap) return;
+
+            const available = [...new Set([...specialRolesTemplate, ...selectedRoles])];
+            if (available.length === 0) {
+                wrap.innerHTML = `<span class="text-xs text-gray-500 italic">Keine Sonderrollen in der Vorlage definiert.</span>`;
+                return;
+            }
+
+            wrap.innerHTML = available.map((role, idx) => {
+                const checked = selectedRoles.includes(role);
+                const id = `member_role_chk_${idx}`;
+                return `
+                    <label for="${id}" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono cursor-pointer transition ${checked ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 font-bold shadow-[0_0_10px_rgba(16,185,129,0.35)]' : 'bg-black/70 border-republicBorder text-gray-300 hover:border-emerald-400/50'}">
+                        <input id="${id}" type="checkbox" value="${role}" ${checked ? 'checked' : ''} class="accent-emerald-400">
+                        <span>${role}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function getSelectedMemberSpecialRoles() {
+            const wrap = document.getElementById('member-roles-checkboxes');
+            if (!wrap) return [];
+            return [...wrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value);
+        }
+
         window.toggleAwayNoteField = function() {
             const isAway = document.getElementById('member-away').value === 'true';
             const wrap = document.getElementById('member-away-note-wrap');
@@ -1123,6 +1196,7 @@
                 document.getElementById('member-id').value = m.cloneId || '';
                 populateRankSelect(editingInitialRank);
                 renderSubunitCheckboxes(getMemberSubunits(m));
+                renderSpecialRolesCheckboxes(getMemberSpecialRoles(m));
                 document.getElementById('member-away').value = m.isAway ? 'true' : 'false';
                 document.getElementById('member-strikes').value = String(editingInitialStrikes);
                 document.getElementById('member-away-note').value = m.awayNote || '';
@@ -1136,6 +1210,7 @@
                 document.getElementById('member-id').value = '';
                 populateRankSelect('Private');
                 renderSubunitCheckboxes([]);
+                renderSpecialRolesCheckboxes([]);
                 document.getElementById('member-away').value = 'false';
                 document.getElementById('member-strikes').value = '0';
                 document.getElementById('member-away-note').value = '';
@@ -1159,6 +1234,7 @@
             const cloneId = document.getElementById('member-id').value.trim();
             const rank = document.getElementById('member-rank').value;
             const subunits = getSelectedMemberSubunits();
+            const specialRoles = getSelectedMemberSpecialRoles();
             const subunit = subunits[0] || '';
             const isAway = document.getElementById('member-away').value === 'true';
             const strikes = Math.max(0, Math.min(3, parseInt(document.getElementById('member-strikes').value, 10) || 0));
@@ -1182,6 +1258,7 @@
                         rank,
                         subunit,
                         subunits,
+                        specialRoles,
                         isAway,
                         strikes,
                         awayNote
@@ -1232,6 +1309,7 @@
                         rank,
                         subunit,
                         subunits,
+                        specialRoles,
                         isAway,
                         strikes,
                         awayNote,
@@ -1287,6 +1365,7 @@
             }
 
             draftSubunits = [...subunitsTemplate];
+            draftSpecialRoles = [...specialRolesTemplate];
             draftTemplateItems = normalizeTemplateEntries(trainingTemplate);
             renderTemplateEditorList();
             toggleModal('template-modal', true);
@@ -1309,6 +1388,25 @@
                         </button>
                     `;
                     subListEl.appendChild(row);
+                });
+            }
+
+            const roleListEl = document.getElementById('template-roles-list');
+            roleListEl.innerHTML = '';
+
+            if (draftSpecialRoles.length === 0) {
+                roleListEl.innerHTML = `<p class="text-xs text-gray-500 italic">Keine Sonderrollen eingetragen.</p>`;
+            } else {
+                draftSpecialRoles.forEach((role, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-black/60 border border-emerald-500/30 rounded-lg px-3 py-1.5';
+                    row.innerHTML = `
+                        <span class="text-xs text-emerald-300 font-bold truncate">${role}</span>
+                        <button type="button" onclick="removeTemplateRole(${idx})" class="text-red-400 hover:text-red-300 p-1 shrink-0" title="Entfernen">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    `;
+                    roleListEl.appendChild(row);
                 });
             }
 
@@ -1365,6 +1463,22 @@
             renderTemplateEditorList();
         };
 
+        window.addTemplateRole = function() {
+            const input = document.getElementById('new-role-input');
+            const val = (input.value || '').trim();
+            if (!val) return;
+            if (!draftSpecialRoles.some(r => r.toLowerCase() === val.toLowerCase())) {
+                draftSpecialRoles.push(val);
+            }
+            input.value = '';
+            renderTemplateEditorList();
+        };
+
+        window.removeTemplateRole = function(idx) {
+            draftSpecialRoles.splice(idx, 1);
+            renderTemplateEditorList();
+        };
+
         window.addTemplateChecklistItem = function() {
             const input = document.getElementById('new-template-item-input');
             const val = (input.value || '').trim();
@@ -1401,6 +1515,7 @@
 
         window.resetDefaultTemplate = function() {
             draftSubunits = [...DEFAULT_SUBUNITS];
+            draftSpecialRoles = [...DEFAULT_SPECIAL_ROLES];
             draftTemplateItems = normalizeTemplateEntries(DEFAULT_TRAINING_TEMPLATE);
             renderTemplateEditorList();
         };
@@ -1415,10 +1530,12 @@
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_training_template', 'default'), {
                     subunits: draftSubunits,
+                    specialRoles: draftSpecialRoles,
                     items: draftTemplateItems,
                     updatedAt: new Date().toLocaleDateString('de-DE')
                 });
                 subunitsTemplate = [...draftSubunits];
+                specialRolesTemplate = [...draftSpecialRoles];
                 trainingTemplate = normalizeTemplateEntries(draftTemplateItems);
                 if (unitFilter !== 'ALL' && !subunitsTemplate.includes(unitFilter)) {
                     unitFilter = 'ALL';
