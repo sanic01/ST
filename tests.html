@@ -129,7 +129,7 @@
                         <i data-lucide="clipboard-check" class="w-4 h-4"></i> Verfügbare Tests
                     </button>
                     <button id="tab-btn-results" onclick="switchTab('results')" class="hidden px-4 py-2 rounded-lg font-orbitron font-bold text-xs uppercase flex items-center gap-2 transition border border-republicBorder bg-black/40 text-gray-400 hover:text-white">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Auswertung (Stufe 2+)
+                        <i data-lucide="folder" class="w-4 h-4"></i> Auswertung (Stufe 2+)
                     </button>
                 </div>
 
@@ -144,6 +144,22 @@
             <div class="relative mb-6">
                 <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
                 <input type="text" id="tests-search-input" onkeyup="renderCurrentView()" placeholder="Suchen nach Testtitel, Beschreibung, Teilnehmer..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+            </div>
+
+            <!-- Geöffneter Teilnehmer-Ordner Banner (nur in Auswertung) -->
+            <div id="selected-folder-banner" class="hidden mb-6 bg-black/60 border border-shockRed/50 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-shockRed/20 border border-shockRed/50 flex items-center justify-center text-shockRed">
+                        <i data-lucide="folder-open" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-mono uppercase text-gray-400">Auswertungs-Ordner</p>
+                        <h2 id="selected-folder-title" class="font-orbitron font-bold text-lg text-white">Teilnehmer</h2>
+                    </div>
+                </div>
+                <button onclick="closeParticipantFolder()" class="px-3.5 py-2 bg-republicPanel hover:bg-shockRed/30 border border-republicBorder hover:border-shockRed rounded-lg text-xs font-orbitron font-bold text-white flex items-center gap-1.5 transition">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-shockRed"></i> Alle Ordner
+                </button>
             </div>
 
             <!-- Dynamischer Inhalt -->
@@ -222,7 +238,7 @@
         </div>
     </div>
 
-    <!-- Modal: Einzelne Auswertung ansehen (Ab Stufe 2) -->
+    <!-- Modal: Einzelne Auswertung ansehen & Textfragen bewerten (Ab Stufe 2) -->
     <div id="result-detail-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="max-w-2xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
             <div class="flex justify-between items-start border-b border-republicBorder pb-3">
@@ -236,7 +252,11 @@
 
             <div id="result-detail-answers" class="overflow-y-auto pr-2 space-y-3 flex-grow my-4 text-xs"></div>
 
-            <div class="flex justify-end pt-3 border-t border-republicBorder">
+            <div class="flex justify-between items-center gap-3 pt-3 border-t border-republicBorder">
+                <button id="save-manual-grades-btn" onclick="saveManualGrades()" class="hidden px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-orbitron font-bold rounded text-xs flex items-center gap-1.5 transition">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Bewertung Speichern
+                </button>
+                <div class="flex-grow"></div>
                 <button onclick="toggleModal('result-detail-modal', false)" class="px-5 py-1.5 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Schließen</button>
             </div>
         </div>
@@ -272,8 +292,10 @@
         let cachedTests = [];
         let cachedSubmissions = [];
         let activeTab = 'tests';
+        let selectedParticipantFolder = null;
         let activeTakingTestId = null;
         let editingTestId = null;
+        let activeResultSubId = null;
         let builderQuestions = [];
 
         onAuthStateChanged(auth, (user) => {
@@ -342,6 +364,9 @@
                 cachedSubmissions = [];
                 snap.forEach(d => cachedSubmissions.push({ id: d.id, ...d.data() }));
                 if (activeTab === 'results') renderCurrentView();
+                if (activeResultSubId && !document.getElementById('result-detail-modal').classList.contains('hidden')) {
+                    openResultDetails(activeResultSubId);
+                }
             });
         }
 
@@ -353,6 +378,10 @@
             }
 
             activeTab = tab;
+            if (tab !== 'results') {
+                selectedParticipantFolder = null;
+            }
+
             const btnTests = document.getElementById('tab-btn-tests');
             const btnResults = document.getElementById('tab-btn-results');
 
@@ -365,11 +394,31 @@
             renderCurrentView();
         };
 
+        window.openParticipantFolder = function(participantName) {
+            selectedParticipantFolder = participantName;
+            renderCurrentView();
+        };
+
+        window.closeParticipantFolder = function() {
+            selectedParticipantFolder = null;
+            renderCurrentView();
+        };
+
         window.renderCurrentView = function() {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const banner = document.getElementById('selected-folder-banner');
+
             if (activeTab === 'results' && level >= 2) {
-                renderResultsList();
+                if (selectedParticipantFolder) {
+                    banner.classList.remove('hidden');
+                    document.getElementById('selected-folder-title').innerText = selectedParticipantFolder;
+                    renderFolderSubmissions(selectedParticipantFolder);
+                } else {
+                    banner.classList.add('hidden');
+                    renderParticipantFolders();
+                }
             } else {
+                banner.classList.add('hidden');
                 renderTestsList();
             }
         };
@@ -451,7 +500,11 @@
             if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
         }
 
-        function renderResultsList() {
+        function hasPendingManualGrading(sub) {
+            return (sub.answers || []).some(a => a.type === 'text' && (a.awardedPoints === null || a.awardedPoints === undefined));
+        }
+
+        function renderParticipantFolders() {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 2) return;
 
@@ -459,40 +512,116 @@
             container.innerHTML = '';
             const query = (document.getElementById('tests-search-input').value || '').toLowerCase();
 
-            const filtered = cachedSubmissions.filter(s =>
+            // Gruppieren nach Teilnehmer-Name
+            const folderMap = new Map();
+            cachedSubmissions.forEach(sub => {
+                const name = (sub.participant || 'Unbekannt').trim() || 'Unbekannt';
+                if (!folderMap.has(name)) {
+                    folderMap.set(name, []);
+                }
+                folderMap.get(name).push(sub);
+            });
+
+            const folders = Array.from(folderMap.entries())
+                .filter(([name, subs]) =>
+                    name.toLowerCase().includes(query) ||
+                    subs.some(s => s.testTitle && s.testTitle.toLowerCase().includes(query))
+                )
+                .sort((a, b) => a[0].localeCompare(b[0], 'de'));
+
+            if (folders.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Noch keine Teilnehmer-Ordner vorhanden. Sobald jemand einen Test abgibt, erscheint hier sein Ordner.</p>`;
+                return;
+            }
+
+            folders.forEach(([name, subs]) => {
+                const totalTests = subs.length;
+                const avgPercent = Math.round(subs.reduce((acc, s) => acc + Number(s.scorePercent || 0), 0) / totalTests);
+                const pendingCount = subs.filter(s => hasPendingManualGrading(s)).length;
+                const latestDate = subs[subs.length - 1]?.submittedAt || '--';
+
+                const card = document.createElement('div');
+                card.className = 'bg-black/60 border border-republicBorder hover:border-shockRed rounded-xl p-5 flex flex-col justify-between cursor-pointer transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.25)] group';
+                card.onclick = () => openParticipantFolder(name);
+
+                const statusBadge = pendingCount > 0
+                    ? `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-amber-400 border-amber-500/40 bg-amber-950/30 font-bold">${pendingCount} OFFEN</span>`
+                    : `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-shockRedBright border-shockRed/40 bg-shockRed/10 font-bold">${totalTests} ${totalTests === 1 ? 'TEST' : 'TESTS'}</span>`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start gap-2 mb-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <i data-lucide="folder" class="w-6 h-6 text-shockRed shrink-0 group-hover:scale-110 transition-transform"></i>
+                                <h3 class="font-orbitron font-bold text-white text-lg truncate">${name}</h3>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <div class="text-xs font-mono text-gray-300 bg-black/40 p-2.5 rounded border border-republicBorder/40 space-y-1">
+                            <p><span class="text-gray-500">Abgegebene Tests:</span> <strong class="text-white">${totalTests}</strong></p>
+                            <p><span class="text-gray-500">Schnitt:</span> <strong class="text-white">${avgPercent}%</strong></p>
+                            <p><span class="text-gray-500">Letzte Abgabe:</span> ${latestDate}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end items-center text-[11px] text-shockRed font-orbitron font-bold pt-3 border-t border-republicBorder/40 mt-4">
+                        <span>Ordner öffnen <i data-lucide="chevron-right" class="w-4 h-4 inline"></i></span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        function renderFolderSubmissions(participantName) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 2) return;
+
+            const container = document.getElementById('tests-main-container');
+            container.innerHTML = '';
+            const query = (document.getElementById('tests-search-input').value || '').toLowerCase();
+
+            const userSubs = cachedSubmissions.filter(s => ((s.participant || 'Unbekannt').trim() || 'Unbekannt') === participantName);
+            const filtered = userSubs.filter(s =>
+                !query ||
                 (s.testTitle && s.testTitle.toLowerCase().includes(query)) ||
-                (s.participant && s.participant.toLowerCase().includes(query))
+                (s.submittedAt && s.submittedAt.toLowerCase().includes(query))
             );
 
             if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Noch keine Test-Auswertungen vorhanden.</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Keine passenden Tests in diesem Ordner gefunden.</p>`;
                 return;
             }
 
             filtered.forEach(sub => {
+                const pendingManual = hasPendingManualGrading(sub);
                 const passed = Number(sub.scorePercent || 0) >= Number(sub.passPercent ?? 70);
                 const card = document.createElement('div');
                 card.className = 'bg-black/60 border border-republicBorder hover:border-shockRed/60 rounded-xl p-5 flex flex-col justify-between cursor-pointer transition';
                 card.onclick = () => openResultDetails(sub.id);
 
-                const badge = passed
-                    ? `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-400 border-emerald-500/40 bg-emerald-950/30 font-bold">BESTANDEN</span>`
-                    : `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-red-400 border-red-500/40 bg-red-950/30 font-bold">NICHT BESTANDEN</span>`;
+                let badge = '';
+                if (pendingManual) {
+                    badge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-amber-400 border-amber-500/40 bg-amber-950/30 font-bold">BEWERTUNG OFFEN</span>`;
+                } else if (passed) {
+                    badge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-emerald-400 border-emerald-500/40 bg-emerald-950/30 font-bold">BESTANDEN</span>`;
+                } else {
+                    badge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-red-400 border-red-500/40 bg-red-950/30 font-bold">NICHT BESTANDEN</span>`;
+                }
 
                 card.innerHTML = `
                     <div>
                         <div class="flex justify-between items-start gap-2 mb-2">
-                            <h3 class="font-orbitron font-bold text-white text-base truncate">${sub.participant || 'Unbekannt'}</h3>
+                            <h3 class="font-orbitron font-bold text-white text-base truncate">${sub.testTitle || 'Test'}</h3>
                             ${badge}
                         </div>
-                        <p class="text-xs font-mono text-shockRedBright font-bold mb-2 truncate">${sub.testTitle || 'Test'}</p>
                         <div class="text-xs font-mono text-gray-300 bg-black/40 p-2.5 rounded border border-republicBorder/40 space-y-1">
                             <p><span class="text-gray-500">Ergebnis:</span> <strong class="text-white">${sub.scorePercent ?? 0}%</strong> (${sub.earnedPoints ?? 0} / ${sub.maxPoints ?? 0} Pkt.)</p>
                             <p><span class="text-gray-500">Datum:</span> ${sub.submittedAt || '--'}</p>
                         </div>
                     </div>
                     <div class="flex justify-end items-center text-[10px] text-shockRed font-orbitron font-bold pt-3 border-t border-republicBorder/40 mt-4">
-                        <span>Antworten prüfen <i data-lucide="chevron-right" class="w-3.5 h-3.5 inline"></i></span>
+                        <span>${pendingManual ? 'Textantworten bewerten' : 'Antworten prüfen'} <i data-lucide="chevron-right" class="w-3.5 h-3.5 inline"></i></span>
                     </div>
                 `;
                 container.appendChild(card);
@@ -609,7 +738,7 @@
                         </div>
                     `;
                 } else {
-                    answerConfigHtml = `<p class="text-[10px] text-gray-500 italic">Freitext wird in der Auswertung manuell von Stufe 2+ geprüft.</p>`;
+                    answerConfigHtml = `<p class="text-[10px] text-gray-400 italic">Freitext: Die festgelegten Punkte (${q.points || 1} Pkt.) werden in der Auswertung manuell durch Stufe 2+ vergeben.</p>`;
                 }
 
                 box.innerHTML = `
@@ -640,7 +769,10 @@
 
         window.updateBuilderQuestionPoints = function(qId, val) {
             const q = builderQuestions.find(item => item.id === qId);
-            if (q) q.points = Math.max(1, parseInt(val, 10) || 1);
+            if (q) {
+                q.points = Math.max(1, parseInt(val, 10) || 1);
+                if (q.type === 'text') renderBuilderQuestions();
+            }
         };
 
         window.updateBuilderQuestionMultiple = function(qId, allowMultiple) {
@@ -847,9 +979,11 @@
 
             const detailedAnswers = (test.questions || []).map(q => {
                 const pts = Number(q.points || 1);
+                maxPoints += pts;
                 let isCorrect = null;
                 let givenDisplay = '';
                 let expectedDisplay = '';
+                let awardedPoints = 0;
 
                 if (q.type === 'mc' && q.allowMultiple) {
                     const selectedValues = formData.getAll(`ans_${q.id}`).map(v => String(v).trim()).filter(Boolean);
@@ -858,26 +992,27 @@
                         : (q.correctAnswer ? String(q.correctAnswer).split(',') : [])
                     ).map(v => String(v).trim()).filter(Boolean);
 
-                    maxPoints += pts;
                     const normSelected = [...new Set(selectedValues.map(s => s.toLowerCase()))].sort();
                     const normExpected = [...new Set(expectedValues.map(s => s.toLowerCase()))].sort();
 
                     isCorrect = normSelected.length === normExpected.length && normSelected.every((val, i) => val === normExpected[i]);
-                    if (isCorrect) earnedPoints += pts;
+                    awardedPoints = isCorrect ? pts : 0;
+                    earnedPoints += awardedPoints;
 
                     givenDisplay = selectedValues.join(', ') || '-';
                     expectedDisplay = expectedValues.join(', ') || '-';
                 } else if (q.type === 'mc' || q.type === 'yn') {
                     const given = (formData.get(`ans_${q.id}`) || '').toString().trim();
                     const expected = (q.correctAnswer || '').toString().trim();
-                    maxPoints += pts;
                     isCorrect = given.toLowerCase() === expected.toLowerCase();
-                    if (isCorrect) earnedPoints += pts;
+                    awardedPoints = isCorrect ? pts : 0;
+                    earnedPoints += awardedPoints;
 
                     givenDisplay = given || '-';
                     expectedDisplay = expected || '-';
                 } else {
                     givenDisplay = (formData.get(`ans_${q.id}`) || '').toString().trim() || '-';
+                    awardedPoints = null; // Wird durch Stufe 2+ in der Auswertung vergeben
                 }
 
                 return {
@@ -888,7 +1023,8 @@
                     givenAnswer: givenDisplay,
                     correctAnswer: expectedDisplay,
                     isCorrect,
-                    points: pts
+                    points: pts,
+                    awardedPoints
                 };
             });
 
@@ -917,7 +1053,7 @@
             }
         };
 
-        // Auswertung Detail (Ab Stufe 2)
+        // Auswertung Detail & Punktevergabe für Textfragen (Ab Stufe 2)
         window.openResultDetails = function(subId) {
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
             if (level < 2) {
@@ -928,12 +1064,21 @@
             const sub = cachedSubmissions.find(s => s.id === subId);
             if (!sub) return;
 
+            activeResultSubId = subId;
+
+            const pendingManual = hasPendingManualGrading(sub);
             const passed = Number(sub.scorePercent || 0) >= Number(sub.passPercent ?? 70);
             const badge = document.getElementById('result-detail-badge');
-            badge.innerText = passed ? `BESTANDEN (${sub.scorePercent}%)` : `NICHT BESTANDEN (${sub.scorePercent}%)`;
-            badge.className = passed
-                ? 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-emerald-400 border-emerald-500/40 bg-emerald-950/30 font-bold'
-                : 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-red-400 border-red-500/40 bg-red-950/30 font-bold';
+
+            if (pendingManual) {
+                badge.innerText = `BEWERTUNG OFFEN (${sub.scorePercent ?? 0}%)`;
+                badge.className = 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-amber-400 border-amber-500/40 bg-amber-950/30 font-bold';
+            } else {
+                badge.innerText = passed ? `BESTANDEN (${sub.scorePercent}%)` : `NICHT BESTANDEN (${sub.scorePercent}%)`;
+                badge.className = passed
+                    ? 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-emerald-400 border-emerald-500/40 bg-emerald-950/30 font-bold'
+                    : 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-red-400 border-red-500/40 bg-red-950/30 font-bold';
+            }
 
             document.getElementById('result-detail-title').innerText = `${sub.testTitle} — ${sub.participant}`;
             document.getElementById('result-detail-meta').innerText = `Punkte: ${sub.earnedPoints ?? 0} / ${sub.maxPoints ?? 0} | Abgegeben: ${sub.submittedAt || '--'}`;
@@ -941,27 +1086,120 @@
             const ansContainer = document.getElementById('result-detail-answers');
             ansContainer.innerHTML = '';
 
+            let hasTextQuestions = false;
+
             (sub.answers || []).forEach((a, idx) => {
                 const item = document.createElement('div');
-                item.className = 'bg-black/60 border border-republicBorder rounded-xl p-3 space-y-1';
+                item.className = 'bg-black/60 border border-republicBorder rounded-xl p-3 space-y-1.5';
+                const maxQPoints = Number(a.points || 1);
 
-                let statusText = '<span class="text-gray-400">[Manuelle Prüfung]</span>';
-                if (a.isCorrect === true) statusText = '<span class="text-emerald-400 font-bold">[Richtig]</span>';
-                else if (a.isCorrect === false) statusText = '<span class="text-red-400 font-bold">[Falsch]</span>';
+                let statusText = '';
+                let manualGradeControl = '';
+
+                if (a.type === 'text') {
+                    hasTextQuestions = true;
+                    const isGraded = a.awardedPoints !== null && a.awardedPoints !== undefined;
+                    const currentVal = isGraded ? Number(a.awardedPoints) : '';
+                    statusText = isGraded
+                        ? `<span class="text-emerald-400 font-bold">[Bewertet: ${currentVal} / ${maxQPoints} Pkt.]</span>`
+                        : `<span class="text-amber-400 font-bold">[Manuelle Bewertung offen]</span>`;
+
+                    manualGradeControl = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 mt-2 border-t border-republicBorder/40 bg-republicPanel/60 p-2 rounded-lg">
+                            <label class="text-[11px] text-gray-300 font-orbitron">Punkte vergeben (0 – ${maxQPoints}):</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" data-manual-grade-idx="${idx}" min="0" max="${maxQPoints}" step="0.5" value="${currentVal}" placeholder="0" class="w-20 bg-black border border-shockRed rounded px-2 py-1 text-white text-xs text-center focus:outline-none">
+                                <span class="text-gray-400">/ ${maxQPoints} Pkt.</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (a.isCorrect === true) {
+                    statusText = `<span class="text-emerald-400 font-bold">[Richtig — ${maxQPoints} / ${maxQPoints} Pkt.]</span>`;
+                } else {
+                    statusText = `<span class="text-red-400 font-bold">[Falsch — 0 / ${maxQPoints} Pkt.]</span>`;
+                }
 
                 item.innerHTML = `
-                    <div class="flex justify-between items-center">
+                    <div class="flex justify-between items-center gap-2">
                         <span class="font-orbitron text-[11px] text-shockRed font-bold">Frage ${idx + 1}</span>
                         ${statusText}
                     </div>
                     <p class="text-white font-semibold">${a.prompt}</p>
-                    <p class="text-gray-300"><span class="text-gray-500">Antwort:</span> ${a.givenAnswer || '-'}</p>
+                    <p class="text-gray-300 whitespace-pre-wrap"><span class="text-gray-500">Antwort:</span> ${a.givenAnswer || '-'}</p>
                     ${(a.type === 'mc' || a.type === 'yn') ? `<p class="text-gray-400 text-[11px]"><span class="text-gray-500">Musterlösung:</span> ${a.correctAnswer || '-'}</p>` : ''}
+                    ${manualGradeControl}
                 `;
                 ansContainer.appendChild(item);
             });
 
+            const saveGradesBtn = document.getElementById('save-manual-grades-btn');
+            if (hasTextQuestions) saveGradesBtn.classList.remove('hidden');
+            else saveGradesBtn.classList.add('hidden');
+
             toggleModal('result-detail-modal', true);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.saveManualGrades = async function() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 2) {
+                showToast("Zugriff verweigert: Bewertung erst ab Stufe 2!");
+                return;
+            }
+            if (!activeResultSubId) return;
+
+            const sub = cachedSubmissions.find(s => s.id === activeResultSubId);
+            if (!sub) return;
+
+            const updatedAnswers = JSON.parse(JSON.stringify(sub.answers || []));
+            const inputs = document.querySelectorAll('[data-manual-grade-idx]');
+
+            inputs.forEach(inp => {
+                const idx = parseInt(inp.getAttribute('data-manual-grade-idx'), 10);
+                const ans = updatedAnswers[idx];
+                if (!ans) return;
+                const maxPts = Number(ans.points || 1);
+                const raw = inp.value.trim();
+                if (raw === '') {
+                    ans.awardedPoints = null;
+                } else {
+                    const num = Math.max(0, Math.min(maxPts, parseFloat(raw) || 0));
+                    ans.awardedPoints = num;
+                    ans.isCorrect = num >= maxPts;
+                }
+            });
+
+            let earnedPoints = 0;
+            let maxPoints = 0;
+            updatedAnswers.forEach(a => {
+                const pts = Number(a.points || 1);
+                maxPoints += pts;
+                if (a.type === 'text') {
+                    if (a.awardedPoints !== null && a.awardedPoints !== undefined) {
+                        earnedPoints += Number(a.awardedPoints) || 0;
+                    }
+                } else if (a.isCorrect) {
+                    earnedPoints += pts;
+                }
+            });
+
+            const scorePercent = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 100;
+            const grader = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Ausbilder';
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'st_test_submissions', activeResultSubId), {
+                    answers: updatedAnswers,
+                    earnedPoints,
+                    maxPoints,
+                    scorePercent,
+                    gradedBy: grader,
+                    gradedAt: new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+                });
+                showToast("Punktebewertung gespeichert!");
+            } catch (err) {
+                console.error("Fehler beim Speichern der Bewertung:", err);
+                showToast("Fehler beim Speichern der Bewertung!");
+            }
         };
 
         window.toggleModal = function(id, show) {
