@@ -215,14 +215,20 @@
                             <span id="lock-icon-regeln"></span> <i data-lucide="book-open" class="w-4 h-4"></i> Regeln
                         </button>
 
-                        <!-- Ausbildung mit Hover-Dropdown für Tests -->
+                        <!-- Ausbildung mit Hover-Dropdown -->
                         <div class="relative group">
                             <button onclick="switchTab('ausbildung')" id="btn-ausbildung" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2">
                                 <span id="lock-icon-ausbildung"></span> <i data-lucide="award" class="w-4 h-4"></i> Ausbildung <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-red-400 transition-transform group-hover:rotate-180"></i>
                             </button>
 
                             <div class="absolute left-0 top-full pt-1 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                                <div class="bg-republicPanel border-2 border-shockRed rounded-xl shadow-2xl p-1.5 red-glow">
+                                <div class="bg-republicPanel border-2 border-shockRed rounded-xl shadow-2xl p-1.5 red-glow space-y-0.5">
+                                    <a href="handbuch.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
+                                        <i data-lucide="book" class="w-4 h-4 text-shockRed"></i> Handbuch
+                                    </a>
+                                    <a href="fortbildung.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
+                                        <i data-lucide="graduation-cap" class="w-4 h-4 text-shockRed"></i> Fortbildungen
+                                    </a>
                                     <a href="tests.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
                                         <i data-lucide="clipboard-check" class="w-4 h-4 text-shockRed"></i> Tests
                                     </a>
