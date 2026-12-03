@@ -184,8 +184,12 @@
 
                 <!-- Search & User Controls -->
                 <div class="flex items-center gap-3">
+                    <span id="save-status-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded border border-republicBorder bg-black/60 text-gray-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Cloud Synchron
+                    </span>
+
                     <!-- Schnellsuche -->
-                    <div class="relative hidden md:block w-56 lg:w-64">
+                    <div class="relative hidden md:block w-52 lg:w-60">
                         <i data-lucide="search" class="w-4 h-4 text-gray-500 absolute left-3 top-2.5"></i>
                         <input type="text" id="handbook-search" oninput="handleSearch(this.value)" placeholder="Im Handbuch suchen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-1.5 pl-9 pr-3 text-xs text-white font-mono focus:outline-none">
                     </div>
@@ -296,6 +300,9 @@
                                         <i data-lucide="shield-alert" class="w-4 h-4 text-shockRed"></i> Commander Seiten-Editor (Stufe 4)
                                     </span>
                                     <div class="flex items-center gap-2">
+                                        <button onclick="saveHandbookToCloud(true)" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-xs font-orbitron font-bold flex items-center gap-1 transition">
+                                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Jetzt Speichern
+                                        </button>
                                         <button onclick="moveCurrentPage(-1)" title="Seite nach vorne verschieben" class="p-1.5 bg-black/70 hover:bg-shockRed/30 border border-republicBorder rounded text-gray-300 hover:text-white">
                                             <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
                                         </button>
@@ -510,6 +517,7 @@
         let handbookPages = [];
         let currentPageIndex = 0;
         let editingImageBlockId = null;
+        let isSaving = false;
 
         // VORGEFERTIGTE STANDARD-SEITEN AUS DEINEM DOKUMENT
         const DEFAULT_HANDBOOK_PAGES = [
@@ -709,6 +717,13 @@
             }
         ];
 
+        function setSaveBadge(stateText, colorClass = 'text-gray-400') {
+            const badge = document.getElementById('save-status-badge');
+            if (!badge) return;
+            badge.className = `hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded border border-republicBorder bg-black/60 ${colorClass}`;
+            badge.innerHTML = stateText;
+        }
+
         // AUTHENTIFIZIERUNG & BERECHTIGUNG PRÜFEN
         onAuthStateChanged(auth, async (user) => {
             const overlay = document.getElementById('access-overlay');
@@ -767,15 +782,16 @@
         // ECHTZEIT-DATENBANK FÜR DAS HANDBUCH
         function initHandbookListener() {
             onSnapshot(HANDBOOK_DOC_REF, async (snap) => {
+                if (isSaving) return;
+
                 if (snap.exists() && Array.isArray(snap.data().pages) && snap.data().pages.length > 0) {
                     handbookPages = snap.data().pages;
                 } else {
                     handbookPages = JSON.parse(JSON.stringify(DEFAULT_HANDBOOK_PAGES));
-                    // Initial in Firestore speichern, damit alle Trooper dieselbe Version sehen
                     try {
                         await setDoc(HANDBOOK_DOC_REF, { pages: handbookPages });
                     } catch (e) {
-                        console.warn('Lokaler Fallback aktiv:', e);
+                        console.warn('Initiales Speichern des Standard-Handbuchs nicht möglich:', e);
                     }
                 }
 
@@ -783,29 +799,55 @@
                     currentPageIndex = Math.max(0, handbookPages.length - 1);
                 }
                 renderHandbookUI(false);
+            }, (err) => {
+                console.error('Firestore Listener Fehler:', err);
+                setSaveBadge('<span class="w-2 h-2 rounded-full bg-red-500"></span> Cloud-Lese-Fehler', 'text-red-400');
             });
         }
 
-        async function saveHandbookToCloud() {
-            if (userLevel < 4) return;
+        window.saveHandbookToCloud = async function(showConfirmation = false) {
+            if (userLevel < 4) {
+                alert('Nur Sicherheitsstufe 4 (Commander) darf Änderungen speichern.');
+                return false;
+            }
+
+            isSaving = true;
+            setSaveBadge('<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Speichere...', 'text-amber-300');
+
             try {
-                await setDoc(HANDBOOK_DOC_REF, {
+                const payload = {
                     pages: handbookPages,
                     updatedBy: userName,
                     updatedAt: Date.now()
-                });
+                };
+
+                const approxBytes = new Blob([JSON.stringify(payload)]).size;
+                if (approxBytes > 950000) {
+                    throw new Error('Das Handbuch-Dokument ist mit über 950 KB zu groß für ein einzelnes Firestore-Dokument (z. B. durch zu viele große Bilder).');
+                }
+
+                await setDoc(HANDBOOK_DOC_REF, payload);
+                setSaveBadge('<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Gespeichert', 'text-emerald-400');
+
+                if (showConfirmation) {
+                    alert('Änderungen erfolgreich in der Cloud gespeichert!');
+                }
+                return true;
             } catch (err) {
                 console.error('Fehler beim Speichern des Handbuchs:', err);
-                alert('Fehler beim Speichern in der Cloud.');
+                setSaveBadge('<span class="w-2 h-2 rounded-full bg-red-500"></span> Speicherfehler', 'text-red-400');
+                alert(`Konnte nicht in der Cloud gespeichert werden.\nGrund: ${err.code ? err.code + ' – ' : ''}${err.message}`);
+                return false;
+            } finally {
+                isSaving = false;
             }
-        }
+        };
 
         // UI RENDERN
         function renderHandbookUI(animate = true) {
             const page = handbookPages[currentPageIndex];
             if (!page) return;
 
-            // Kapitel-Register (Sidebar)
             const tabsList = document.getElementById('chapter-tabs-list');
             const mobileSelect = document.getElementById('mobile-chapter-select');
             tabsList.innerHTML = '';
@@ -831,17 +873,14 @@
                 mobileSelect.appendChild(opt);
             });
 
-            // Kopf- & Fußzeile der Seite
             document.getElementById('page-category-label').innerText = page.category || 'Kapitel';
             document.getElementById('page-number-top').innerText = `SEITE ${currentPageIndex + 1} / ${handbookPages.length}`;
             document.getElementById('page-footer-indicator').innerText = `— SEITE ${currentPageIndex + 1} VON ${handbookPages.length} —`;
             document.getElementById('page-title-display').innerText = page.title;
 
-            // Blättern-Buttons Status
             document.getElementById('prev-page-btn').disabled = currentPageIndex === 0;
             document.getElementById('next-page-btn').disabled = currentPageIndex >= handbookPages.length - 1;
 
-            // Stufe 4 Admin-Leiste
             const adminBar = document.getElementById('page-admin-bar');
             if (userLevel >= 4 && isEditMode) {
                 adminBar.classList.remove('hidden');
@@ -851,7 +890,6 @@
                 adminBar.classList.add('hidden');
             }
 
-            // Blöcke der Seite rendern
             const blocksContainer = document.getElementById('page-blocks-container');
             if (animate) {
                 blocksContainer.classList.remove('page-animate');
@@ -875,7 +913,6 @@
             const wrapper = document.createElement('div');
             const canEdit = userLevel >= 4 && isEditMode;
 
-            // Admin Toolbar pro Block
             let adminControlsHtml = '';
             if (canEdit) {
                 adminControlsHtml = `
@@ -893,7 +930,6 @@
                 `;
             }
 
-            // TYP 1: TEXT / SECTION
             if (block.type === 'section') {
                 wrapper.className = 'bg-black/45 border border-republicBorder hover:border-shockRed/50 rounded-xl p-5 transition';
                 if (canEdit) {
@@ -910,10 +946,7 @@
                         <div class="text-[15px] sm:text-base text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(block.content || '')}</div>
                     `;
                 }
-            }
-
-            // TYP 2: TABELLE
-            else if (block.type === 'table') {
+            } else if (block.type === 'table') {
                 wrapper.className = 'bg-black/45 border border-republicBorder rounded-xl p-5 overflow-hidden';
                 const headers = block.headers || ['Spalte 1', 'Spalte 2'];
                 const rows = block.rows || [];
@@ -970,10 +1003,7 @@
                         </div>
                     `;
                 }
-            }
-
-            // TYP 3: BILD
-            else if (block.type === 'image') {
+            } else if (block.type === 'image') {
                 wrapper.className = canEdit ? 'bg-black/45 border border-shockRed/50 rounded-xl p-4' : 'py-2';
 
                 const sizeMap = {
@@ -1026,7 +1056,6 @@
             }
         };
 
-        // Tastatur-Pfeile zum Blättern (wenn man nicht gerade in einem Input tippt)
         document.addEventListener('keydown', (e) => {
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
             if (e.key === 'ArrowRight') changePage(1);
@@ -1062,9 +1091,7 @@
 
             matches.forEach(m => {
                 const btn = document.createElement('button');
-                btn.onclick = () => {
-                    goToPage(m.idx);
-                };
+                btn.onclick = () => goToPage(m.idx);
                 btn.className = 'px-3 py-1.5 bg-black/80 hover:bg-shockRed border border-shockRed/50 rounded-lg text-xs font-orbitron text-white transition';
                 btn.innerText = `Seite ${m.idx + 1}: ${m.title}`;
                 list.appendChild(btn);
@@ -1122,6 +1149,9 @@
                 }] : []
             };
 
+            const previousPages = JSON.parse(JSON.stringify(handbookPages));
+            const previousIndex = currentPageIndex;
+
             handbookPages.push(newPage);
             currentPageIndex = handbookPages.length - 1;
             isEditMode = true;
@@ -1129,7 +1159,12 @@
 
             closeNewPageModal();
             e.target.reset();
-            await saveHandbookToCloud();
+
+            const saved = await saveHandbookToCloud(false);
+            if (!saved) {
+                handbookPages = previousPages;
+                currentPageIndex = previousIndex;
+            }
             renderHandbookUI(true);
         };
 
@@ -1139,7 +1174,7 @@
             if (!page) return;
             page.category = document.getElementById('edit-page-category').value;
             page.title = document.getElementById('edit-page-title').value || 'Unbenannte Seite';
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
@@ -1151,7 +1186,7 @@
             handbookPages[currentPageIndex] = handbookPages[targetIdx];
             handbookPages[targetIdx] = temp;
             currentPageIndex = targetIdx;
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
@@ -1164,7 +1199,7 @@
             if (!confirm(`Möchtest du die Seite "${handbookPages[currentPageIndex].title}" wirklich löschen?`)) return;
             handbookPages.splice(currentPageIndex, 1);
             if (currentPageIndex >= handbookPages.length) currentPageIndex = handbookPages.length - 1;
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(true);
         };
 
@@ -1189,33 +1224,33 @@
                     rows: [['Eintrag 1', 'Beschreibung 1']]
                 });
             }
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
         window.updateSectionBlock = async function(bIdx, field, value) {
             if (userLevel < 4) return;
             handbookPages[currentPageIndex].blocks[bIdx][field] = value;
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
         };
 
         window.updateTableHeader = async function(bIdx, hIdx, value) {
             if (userLevel < 4) return;
             handbookPages[currentPageIndex].blocks[bIdx].headers[hIdx] = value;
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
         };
 
         window.updateTableCell = async function(bIdx, rIdx, cIdx, value) {
             if (userLevel < 4) return;
             handbookPages[currentPageIndex].blocks[bIdx].rows[rIdx][cIdx] = value;
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
         };
 
         window.addTableRow = async function(bIdx) {
             if (userLevel < 4) return;
             const block = handbookPages[currentPageIndex].blocks[bIdx];
             block.rows.push(new Array(block.headers.length).fill(''));
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
@@ -1224,14 +1259,14 @@
             const block = handbookPages[currentPageIndex].blocks[bIdx];
             block.headers.push('Neue Spalte');
             block.rows.forEach(r => r.push(''));
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
         window.deleteTableRow = async function(bIdx, rIdx) {
             if (userLevel < 4) return;
             handbookPages[currentPageIndex].blocks[bIdx].rows.splice(rIdx, 1);
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
@@ -1243,14 +1278,14 @@
             const temp = blocks[bIdx];
             blocks[bIdx] = blocks[target];
             blocks[target] = temp;
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
         window.deleteBlock = async function(bIdx) {
             if (userLevel < 4) return;
             handbookPages[currentPageIndex].blocks.splice(bIdx, 1);
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
@@ -1295,7 +1330,6 @@
             document.getElementById('image-editor-modal').classList.add('hidden');
         };
 
-        // Bild automatisch skalieren/komprimieren, damit es sicher in Firestore gespeichert werden kann
         window.handleImageFileSelect = function(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1305,7 +1339,7 @@
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const maxDim = 1000;
+                    const maxDim = 800;
                     let w = img.width;
                     let h = img.height;
 
@@ -1324,7 +1358,7 @@
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, w, h);
 
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
                     document.getElementById('image-url-input').value = compressedDataUrl;
                     updateImagePreview();
                 };
@@ -1381,7 +1415,7 @@
             }
 
             closeImageModal();
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
@@ -1390,7 +1424,7 @@
             if (!confirm('Alle eigenen Änderungen verwerfen und das ursprüngliche Standard-Handbuch wiederherstellen?')) return;
             handbookPages = JSON.parse(JSON.stringify(DEFAULT_HANDBOOK_PAGES));
             currentPageIndex = 0;
-            await saveHandbookToCloud();
+            await saveHandbookToCloud(true);
             renderHandbookUI(true);
         };
 
