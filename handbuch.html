@@ -717,6 +717,46 @@
             }
         ];
 
+        // Firestore unterstützt keine verschachtelten Arrays (Array -> Array).
+        // Daher wandeln wir Tabellenzeilen beim Speichern in { cells: [...] } um und beim Laden zurück in Arrays.
+        function serializePagesForFirestore(pages) {
+            return pages.map(page => ({
+                ...page,
+                blocks: (page.blocks || []).map(block => {
+                    if (block.type === 'table') {
+                        return {
+                            ...block,
+                            rows: (block.rows || []).map(row => {
+                                if (Array.isArray(row)) return { cells: row };
+                                if (row && Array.isArray(row.cells)) return { cells: row.cells };
+                                return { cells: [] };
+                            })
+                        };
+                    }
+                    return { ...block };
+                })
+            }));
+        }
+
+        function deserializePagesFromFirestore(pages) {
+            return (pages || []).map(page => ({
+                ...page,
+                blocks: (page.blocks || []).map(block => {
+                    if (block.type === 'table') {
+                        return {
+                            ...block,
+                            rows: (block.rows || []).map(row => {
+                                if (Array.isArray(row)) return row;
+                                if (row && Array.isArray(row.cells)) return row.cells;
+                                return [];
+                            })
+                        };
+                    }
+                    return { ...block };
+                })
+            }));
+        }
+
         function setSaveBadge(stateText, colorClass = 'text-gray-400') {
             const badge = document.getElementById('save-status-badge');
             if (!badge) return;
@@ -749,14 +789,12 @@
                     return;
                 }
 
-                // Zugriff gewährt (Stufe 1+)
                 overlay.classList.add('hidden');
                 appContainer.classList.remove('hidden');
 
                 document.getElementById('badge-user-name').innerText = userName;
                 document.getElementById('badge-user-level').innerText = `STUFE ${userLevel}`;
 
-                // Stufe 4: Bearbeitungsfunktionen freischalten
                 if (userLevel >= 4) {
                     const editBtn = document.getElementById('toggle-edit-mode-btn');
                     editBtn.classList.remove('hidden');
@@ -785,11 +823,13 @@
                 if (isSaving) return;
 
                 if (snap.exists() && Array.isArray(snap.data().pages) && snap.data().pages.length > 0) {
-                    handbookPages = snap.data().pages;
+                    handbookPages = deserializePagesFromFirestore(snap.data().pages);
                 } else {
                     handbookPages = JSON.parse(JSON.stringify(DEFAULT_HANDBOOK_PAGES));
                     try {
-                        await setDoc(HANDBOOK_DOC_REF, { pages: handbookPages });
+                        await setDoc(HANDBOOK_DOC_REF, {
+                            pages: serializePagesForFirestore(handbookPages)
+                        });
                     } catch (e) {
                         console.warn('Initiales Speichern des Standard-Handbuchs nicht möglich:', e);
                     }
@@ -816,7 +856,7 @@
 
             try {
                 const payload = {
-                    pages: handbookPages,
+                    pages: serializePagesForFirestore(handbookPages),
                     updatedBy: userName,
                     updatedAt: Date.now()
                 };
@@ -853,595 +893,4 @@
             tabsList.innerHTML = '';
             mobileSelect.innerHTML = '';
 
-            handbookPages.forEach((p, idx) => {
-                const isActive = idx === currentPageIndex;
-                const btn = document.createElement('button');
-                btn.onclick = () => goToPage(idx);
-                btn.className = isActive
-                    ? 'w-full text-left px-3 py-2.5 rounded-lg bg-shockRed text-white font-orbitron font-bold text-xs flex items-center justify-between red-glow transition'
-                    : 'w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:bg-republicBorder/70 hover:text-white font-rajdhani font-semibold text-sm flex items-center justify-between transition';
-                btn.innerHTML = `
-                    <span class="truncate pr-2">${idx + 1}. ${escapeHtml(p.title)}</span>
-                    <span class="text-[10px] font-mono opacity-75 shrink-0">S.${idx + 1}</span>
-                `;
-                tabsList.appendChild(btn);
-
-                const opt = document.createElement('option');
-                opt.value = idx;
-                opt.text = `Seite ${idx + 1}: ${p.title}`;
-                if (isActive) opt.selected = true;
-                mobileSelect.appendChild(opt);
-            });
-
-            document.getElementById('page-category-label').innerText = page.category || 'Kapitel';
-            document.getElementById('page-number-top').innerText = `SEITE ${currentPageIndex + 1} / ${handbookPages.length}`;
-            document.getElementById('page-footer-indicator').innerText = `— SEITE ${currentPageIndex + 1} VON ${handbookPages.length} —`;
-            document.getElementById('page-title-display').innerText = page.title;
-
-            document.getElementById('prev-page-btn').disabled = currentPageIndex === 0;
-            document.getElementById('next-page-btn').disabled = currentPageIndex >= handbookPages.length - 1;
-
-            const adminBar = document.getElementById('page-admin-bar');
-            if (userLevel >= 4 && isEditMode) {
-                adminBar.classList.remove('hidden');
-                document.getElementById('edit-page-category').value = page.category || '';
-                document.getElementById('edit-page-title').value = page.title || '';
-            } else {
-                adminBar.classList.add('hidden');
-            }
-
-            const blocksContainer = document.getElementById('page-blocks-container');
-            if (animate) {
-                blocksContainer.classList.remove('page-animate');
-                void blocksContainer.offsetWidth;
-                blocksContainer.classList.add('page-animate');
-            }
-            blocksContainer.innerHTML = '';
-
-            if (!page.blocks || page.blocks.length === 0) {
-                blocksContainer.innerHTML = `<p class="text-sm text-gray-500 font-mono italic">Diese Handbuch-Seite enthält noch keine Einträge.</p>`;
-            } else {
-                page.blocks.forEach((block, bIdx) => {
-                    blocksContainer.appendChild(renderBlockElement(block, bIdx));
-                });
-            }
-
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function renderBlockElement(block, bIdx) {
-            const wrapper = document.createElement('div');
-            const canEdit = userLevel >= 4 && isEditMode;
-
-            let adminControlsHtml = '';
-            if (canEdit) {
-                adminControlsHtml = `
-                    <div class="flex items-center justify-end gap-1.5 mb-2 pb-1.5 border-b border-shockRed/30">
-                        <span class="text-[10px] font-mono text-red-400 mr-auto uppercase">Block #${bIdx + 1} (${block.type})</span>
-                        ${block.type === 'image' ? `
-                            <button onclick="openImageModal('${block.id}')" class="px-2 py-1 bg-shockRed/20 hover:bg-shockRed text-white rounded text-[11px] font-orbitron flex items-center gap-1">
-                                <i data-lucide="sliders" class="w-3 h-3"></i> Bild bearbeiten
-                            </button>
-                        ` : ''}
-                        <button onclick="moveBlock(${bIdx}, -1)" class="p-1 bg-black/70 hover:bg-shockRed/30 rounded text-gray-300" title="Nach oben"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
-                        <button onclick="moveBlock(${bIdx}, 1)" class="p-1 bg-black/70 hover:bg-shockRed/30 rounded text-gray-300" title="Nach unten"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
-                        <button onclick="deleteBlock(${bIdx})" class="p-1 bg-red-950 hover:bg-red-700 text-red-200 rounded" title="Block löschen"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </div>
-                `;
-            }
-
-            if (block.type === 'section') {
-                wrapper.className = 'bg-black/45 border border-republicBorder hover:border-shockRed/50 rounded-xl p-5 transition';
-                if (canEdit) {
-                    wrapper.innerHTML = `
-                        ${adminControlsHtml}
-                        <div class="space-y-2.5">
-                            <input type="text" value="${escapeAttr(block.heading || '')}" onchange="updateSectionBlock(${bIdx}, 'heading', this.value)" placeholder="Abschnitts-Überschrift (z. B. §1.0 ...)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 font-orbitron font-bold text-shockRed text-base">
-                            <textarea rows="5" onchange="updateSectionBlock(${bIdx}, 'content', this.value)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-3 text-sm text-gray-200 leading-relaxed font-rajdhani">${escapeHtml(block.content || '')}</textarea>
-                        </div>
-                    `;
-                } else {
-                    wrapper.innerHTML = `
-                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-2.5 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${escapeHtml(block.heading)}</h3>` : ''}
-                        <div class="text-[15px] sm:text-base text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(block.content || '')}</div>
-                    `;
-                }
-            } else if (block.type === 'table') {
-                wrapper.className = 'bg-black/45 border border-republicBorder rounded-xl p-5 overflow-hidden';
-                const headers = block.headers || ['Spalte 1', 'Spalte 2'];
-                const rows = block.rows || [];
-
-                if (canEdit) {
-                    let headerInputs = headers.map((h, hIdx) => `
-                        <th class="p-2 bg-black/80 border border-republicBorder">
-                            <input type="text" value="${escapeAttr(h)}" onchange="updateTableHeader(${bIdx}, ${hIdx}, this.value)" class="w-full bg-transparent text-red-400 font-orbitron text-xs uppercase focus:outline-none">
-                        </th>
-                    `).join('');
-
-                    let rowsHtml = rows.map((row, rIdx) => `
-                        <tr>
-                            ${headers.map((_, cIdx) => `
-                                <td class="p-1.5 border border-republicBorder bg-black/50">
-                                    <input type="text" value="${escapeAttr(row[cIdx] || '')}" onchange="updateTableCell(${bIdx}, ${rIdx}, ${cIdx}, this.value)" class="w-full bg-transparent text-xs text-gray-200 font-mono focus:outline-none">
-                                </td>
-                            `).join('')}
-                            <td class="p-1.5 border border-republicBorder text-center w-10">
-                                <button onclick="deleteTableRow(${bIdx}, ${rIdx})" class="text-red-400 hover:text-red-200"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-                            </td>
-                        </tr>
-                    `).join('');
-
-                    wrapper.innerHTML = `
-                        ${adminControlsHtml}
-                        <input type="text" value="${escapeAttr(block.heading || '')}" onchange="updateSectionBlock(${bIdx}, 'heading', this.value)" placeholder="Tabellen-Überschrift" class="w-full mb-3 bg-black/80 border border-republicBorder rounded px-3 py-1.5 font-orbitron font-bold text-shockRed text-sm">
-                        <div class="overflow-x-auto">
-                            <table class="w-full border-collapse text-left">
-                                <thead><tr>${headerInputs}<th class="p-2 bg-black/80 border border-republicBorder w-10"></th></tr></thead>
-                                <tbody>${rowsHtml}</tbody>
-                            </table>
-                        </div>
-                        <div class="mt-3 flex gap-2">
-                            <button onclick="addTableRow(${bIdx})" class="px-3 py-1 bg-shockRed/20 hover:bg-shockRed text-white rounded text-xs font-orbitron">+ Zeile hinzufügen</button>
-                            <button onclick="addTableColumn(${bIdx})" class="px-3 py-1 bg-black/80 hover:bg-republicBorder text-gray-300 rounded text-xs font-orbitron">+ Spalte</button>
-                        </div>
-                    `;
-                } else {
-                    const ths = headers.map(h => `<th class="p-3 font-orbitron text-xs uppercase text-red-400 border-b-2 border-shockRed/50 bg-black/70">${escapeHtml(h)}</th>`).join('');
-                    const trs = rows.map(row => `
-                        <tr class="border-b border-republicBorder/60 hover:bg-shockRed/5 transition">
-                            ${headers.map((_, cIdx) => `<td class="p-3 text-sm text-gray-200 ${cIdx === 0 ? 'font-bold text-white font-orbitron text-xs' : ''}">${escapeHtml(row[cIdx] || '')}</td>`).join('')}
-                        </tr>
-                    `).join('');
-
-                    wrapper.innerHTML = `
-                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-3 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${escapeHtml(block.heading)}</h3>` : ''}
-                        <div class="overflow-x-auto rounded-lg border border-republicBorder">
-                            <table class="w-full text-left border-collapse">
-                                <thead><tr>${ths}</tr></thead>
-                                <tbody>${trs}</tbody>
-                            </table>
-                        </div>
-                    `;
-                }
-            } else if (block.type === 'image') {
-                wrapper.className = canEdit ? 'bg-black/45 border border-shockRed/50 rounded-xl p-4' : 'py-2';
-
-                const sizeMap = {
-                    small: 'max-w-xs',
-                    medium: 'max-w-lg',
-                    large: 'max-w-2xl',
-                    full: 'w-full'
-                };
-                const alignMap = {
-                    left: 'mr-auto text-left',
-                    center: 'mx-auto text-center',
-                    right: 'ml-auto text-right'
-                };
-                const styleMap = {
-                    glow: 'border-2 border-shockRed/70 rounded-xl red-glow',
-                    dossier: 'border border-republicBorder rounded-lg p-1.5 bg-black/80',
-                    clean: 'rounded-lg'
-                };
-
-                const widthClass = sizeMap[block.size || 'medium'] || 'max-w-lg';
-                const alignClass = alignMap[block.align || 'center'] || 'mx-auto text-center';
-                const frameClass = styleMap[block.style || 'glow'] || styleMap.glow;
-
-                wrapper.innerHTML = `
-                    ${adminControlsHtml}
-                    <figure class="${widthClass} ${alignClass}">
-                        <img src="${escapeAttr(block.url)}" alt="${escapeAttr(block.caption || 'Handbuch Bild')}" class="w-full h-auto object-contain ${frameClass}">
-                        ${block.caption ? `<figcaption class="mt-2 text-xs font-mono text-gray-400 italic">${escapeHtml(block.caption)}</figcaption>` : ''}
-                    </figure>
-                `;
-            }
-
-            return wrapper;
-        }
-
-        // NAVIGATION & BLÄTTERN
-        window.changePage = function(delta) {
-            const next = currentPageIndex + delta;
-            if (next >= 0 && next < handbookPages.length) {
-                currentPageIndex = next;
-                renderHandbookUI(true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        };
-
-        window.goToPage = function(index) {
-            if (index >= 0 && index < handbookPages.length) {
-                currentPageIndex = index;
-                renderHandbookUI(true);
-            }
-        };
-
-        document.addEventListener('keydown', (e) => {
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-            if (e.key === 'ArrowRight') changePage(1);
-            if (e.key === 'ArrowLeft') changePage(-1);
-        });
-
-        // SUCHE IM HANDBUCH
-        window.handleSearch = function(query) {
-            const bar = document.getElementById('search-results-bar');
-            const list = document.getElementById('search-results-list');
-            const q = query.trim().toLowerCase();
-
-            if (!q) {
-                bar.classList.add('hidden');
-                return;
-            }
-
-            const matches = [];
-            handbookPages.forEach((p, idx) => {
-                const fullText = JSON.stringify(p).toLowerCase();
-                if (fullText.includes(q)) {
-                    matches.push({ idx, title: p.title, category: p.category });
-                }
-            });
-
-            bar.classList.remove('hidden');
-            list.innerHTML = '';
-
-            if (matches.length === 0) {
-                list.innerHTML = `<span class="text-xs font-mono text-gray-400">Keine Treffer gefunden.</span>`;
-                return;
-            }
-
-            matches.forEach(m => {
-                const btn = document.createElement('button');
-                btn.onclick = () => goToPage(m.idx);
-                btn.className = 'px-3 py-1.5 bg-black/80 hover:bg-shockRed border border-shockRed/50 rounded-lg text-xs font-orbitron text-white transition';
-                btn.innerText = `Seite ${m.idx + 1}: ${m.title}`;
-                list.appendChild(btn);
-            });
-        };
-
-        window.clearSearch = function() {
-            document.getElementById('handbook-search').value = '';
-            document.getElementById('search-results-bar').classList.add('hidden');
-        };
-
-        // STUFE 4 EDITOR-FUNKTIONEN
-        window.toggleEditMode = function() {
-            if (userLevel < 4) return;
-            isEditMode = !isEditMode;
-            const btn = document.getElementById('toggle-edit-mode-btn');
-            const label = document.getElementById('edit-mode-label');
-
-            if (isEditMode) {
-                btn.classList.add('bg-shockRed', 'text-white');
-                label.innerText = 'Editor Aktiv';
-            } else {
-                btn.classList.remove('bg-shockRed');
-                label.innerText = 'Bearbeiten';
-            }
-            renderHandbookUI(false);
-        };
-
-        window.openNewPageModal = function() {
-            if (userLevel < 4) return;
-            document.getElementById('new-page-modal').classList.remove('hidden');
-        };
-
-        window.closeNewPageModal = function() {
-            document.getElementById('new-page-modal').classList.add('hidden');
-        };
-
-        window.handleCreateNewPage = async function(e) {
-            e.preventDefault();
-            if (userLevel < 4) return;
-
-            const category = document.getElementById('new-page-category').value.trim();
-            const title = document.getElementById('new-page-title').value.trim();
-            const initialText = document.getElementById('new-page-initial-text').value.trim();
-
-            const newPage = {
-                id: 'page-' + Date.now(),
-                category: category || `Kapitel ${handbookPages.length + 1}`,
-                title,
-                blocks: initialText ? [{
-                    id: 'block-' + Date.now(),
-                    type: 'section',
-                    heading: title,
-                    content: initialText
-                }] : []
-            };
-
-            const previousPages = JSON.parse(JSON.stringify(handbookPages));
-            const previousIndex = currentPageIndex;
-
-            handbookPages.push(newPage);
-            currentPageIndex = handbookPages.length - 1;
-            isEditMode = true;
-            document.getElementById('edit-mode-label').innerText = 'Editor Aktiv';
-
-            closeNewPageModal();
-            e.target.reset();
-
-            const saved = await saveHandbookToCloud(false);
-            if (!saved) {
-                handbookPages = previousPages;
-                currentPageIndex = previousIndex;
-            }
-            renderHandbookUI(true);
-        };
-
-        window.updatePageMeta = async function() {
-            if (userLevel < 4) return;
-            const page = handbookPages[currentPageIndex];
-            if (!page) return;
-            page.category = document.getElementById('edit-page-category').value;
-            page.title = document.getElementById('edit-page-title').value || 'Unbenannte Seite';
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.moveCurrentPage = async function(dir) {
-            if (userLevel < 4) return;
-            const targetIdx = currentPageIndex + dir;
-            if (targetIdx < 0 || targetIdx >= handbookPages.length) return;
-            const temp = handbookPages[currentPageIndex];
-            handbookPages[currentPageIndex] = handbookPages[targetIdx];
-            handbookPages[targetIdx] = temp;
-            currentPageIndex = targetIdx;
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.deleteCurrentPage = async function() {
-            if (userLevel < 4) return;
-            if (handbookPages.length <= 1) {
-                alert('Das Handbuch muss mindestens eine Seite enthalten.');
-                return;
-            }
-            if (!confirm(`Möchtest du die Seite "${handbookPages[currentPageIndex].title}" wirklich löschen?`)) return;
-            handbookPages.splice(currentPageIndex, 1);
-            if (currentPageIndex >= handbookPages.length) currentPageIndex = handbookPages.length - 1;
-            await saveHandbookToCloud(false);
-            renderHandbookUI(true);
-        };
-
-        window.addBlockToCurrentPage = async function(type) {
-            if (userLevel < 4) return;
-            const page = handbookPages[currentPageIndex];
-            if (!page.blocks) page.blocks = [];
-
-            if (type === 'section') {
-                page.blocks.push({
-                    id: 'b-' + Date.now(),
-                    type: 'section',
-                    heading: 'Neuer Abschnitt',
-                    content: 'Hier den Text eintragen...'
-                });
-            } else if (type === 'table') {
-                page.blocks.push({
-                    id: 'b-' + Date.now(),
-                    type: 'table',
-                    heading: 'Neue Tabelle',
-                    headers: ['Bezeichnung', 'Details'],
-                    rows: [['Eintrag 1', 'Beschreibung 1']]
-                });
-            }
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.updateSectionBlock = async function(bIdx, field, value) {
-            if (userLevel < 4) return;
-            handbookPages[currentPageIndex].blocks[bIdx][field] = value;
-            await saveHandbookToCloud(false);
-        };
-
-        window.updateTableHeader = async function(bIdx, hIdx, value) {
-            if (userLevel < 4) return;
-            handbookPages[currentPageIndex].blocks[bIdx].headers[hIdx] = value;
-            await saveHandbookToCloud(false);
-        };
-
-        window.updateTableCell = async function(bIdx, rIdx, cIdx, value) {
-            if (userLevel < 4) return;
-            handbookPages[currentPageIndex].blocks[bIdx].rows[rIdx][cIdx] = value;
-            await saveHandbookToCloud(false);
-        };
-
-        window.addTableRow = async function(bIdx) {
-            if (userLevel < 4) return;
-            const block = handbookPages[currentPageIndex].blocks[bIdx];
-            block.rows.push(new Array(block.headers.length).fill(''));
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.addTableColumn = async function(bIdx) {
-            if (userLevel < 4) return;
-            const block = handbookPages[currentPageIndex].blocks[bIdx];
-            block.headers.push('Neue Spalte');
-            block.rows.forEach(r => r.push(''));
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.deleteTableRow = async function(bIdx, rIdx) {
-            if (userLevel < 4) return;
-            handbookPages[currentPageIndex].blocks[bIdx].rows.splice(rIdx, 1);
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.moveBlock = async function(bIdx, dir) {
-            if (userLevel < 4) return;
-            const blocks = handbookPages[currentPageIndex].blocks;
-            const target = bIdx + dir;
-            if (target < 0 || target >= blocks.length) return;
-            const temp = blocks[bIdx];
-            blocks[bIdx] = blocks[target];
-            blocks[target] = temp;
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.deleteBlock = async function(bIdx) {
-            if (userLevel < 4) return;
-            handbookPages[currentPageIndex].blocks.splice(bIdx, 1);
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        // BILDER HINZUFÜGEN & BEARBEITEN (STUFE 4)
-        window.openImageModal = function(blockId) {
-            if (userLevel < 4) return;
-            editingImageBlockId = blockId;
-            const modal = document.getElementById('image-editor-modal');
-            const titleEl = document.getElementById('image-modal-title');
-            const urlInput = document.getElementById('image-url-input');
-            const captionInput = document.getElementById('image-caption-input');
-            const sizeInput = document.getElementById('image-size-input');
-            const alignInput = document.getElementById('image-align-input');
-            const styleInput = document.getElementById('image-style-input');
-            document.getElementById('image-file-input').value = '';
-
-            if (blockId) {
-                titleEl.innerHTML = `<i data-lucide="sliders" class="text-shockRed"></i> Bild bearbeiten`;
-                const block = handbookPages[currentPageIndex].blocks.find(b => b.id === blockId);
-                if (block) {
-                    urlInput.value = block.url || '';
-                    captionInput.value = block.caption || '';
-                    sizeInput.value = block.size || 'medium';
-                    alignInput.value = block.align || 'center';
-                    styleInput.value = block.style || 'glow';
-                }
-            } else {
-                titleEl.innerHTML = `<i data-lucide="image-plus" class="text-shockRed"></i> Bild im Handbuch einfügen`;
-                urlInput.value = '';
-                captionInput.value = '';
-                sizeInput.value = 'medium';
-                alignInput.value = 'center';
-                styleInput.value = 'glow';
-            }
-
-            updateImagePreview();
-            modal.classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        };
-
-        window.closeImageModal = function() {
-            document.getElementById('image-editor-modal').classList.add('hidden');
-        };
-
-        window.handleImageFileSelect = function(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    const canvas = document.createElement('canvas');
-                    const maxDim = 800;
-                    let w = img.width;
-                    let h = img.height;
-
-                    if (w > maxDim || h > maxDim) {
-                        if (w > h) {
-                            h = Math.round((h * maxDim) / w);
-                            w = maxDim;
-                        } else {
-                            w = Math.round((w * maxDim) / h);
-                            h = maxDim;
-                        }
-                    }
-
-                    canvas.width = w;
-                    canvas.height = h;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, w, h);
-
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
-                    document.getElementById('image-url-input').value = compressedDataUrl;
-                    updateImagePreview();
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        };
-
-        window.updateImagePreview = function() {
-            const url = document.getElementById('image-url-input').value.trim();
-            const wrapper = document.getElementById('image-preview-wrapper');
-            const img = document.getElementById('image-preview-img');
-            if (url) {
-                img.src = url;
-                wrapper.classList.remove('hidden');
-            } else {
-                wrapper.classList.add('hidden');
-            }
-        };
-
-        window.handleSaveImageBlock = async function(e) {
-            e.preventDefault();
-            if (userLevel < 4) return;
-
-            const url = document.getElementById('image-url-input').value.trim();
-            if (!url) {
-                alert('Bitte wähle ein Bild aus oder gib eine Bild-URL ein.');
-                return;
-            }
-
-            const caption = document.getElementById('image-caption-input').value.trim();
-            const size = document.getElementById('image-size-input').value;
-            const align = document.getElementById('image-align-input').value;
-            const style = document.getElementById('image-style-input').value;
-
-            const page = handbookPages[currentPageIndex];
-            if (!page.blocks) page.blocks = [];
-
-            if (editingImageBlockId) {
-                const idx = page.blocks.findIndex(b => b.id === editingImageBlockId);
-                if (idx !== -1) {
-                    page.blocks[idx] = { ...page.blocks[idx], url, caption, size, align, style };
-                }
-            } else {
-                page.blocks.push({
-                    id: 'img-' + Date.now(),
-                    type: 'image',
-                    url,
-                    caption,
-                    size,
-                    align,
-                    style
-                });
-            }
-
-            closeImageModal();
-            await saveHandbookToCloud(false);
-            renderHandbookUI(false);
-        };
-
-        window.resetToDefaultHandbook = async function() {
-            if (userLevel < 4) return;
-            if (!confirm('Alle eigenen Änderungen verwerfen und das ursprüngliche Standard-Handbuch wiederherstellen?')) return;
-            handbookPages = JSON.parse(JSON.stringify(DEFAULT_HANDBOOK_PAGES));
-            currentPageIndex = 0;
-            await saveHandbookToCloud(true);
-            renderHandbookUI(true);
-        };
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        }
-
-        function escapeAttr(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/"/g, '&quot;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        }
-    </script>
-</body>
-</html>
+            handbookPages.forEach((
