@@ -519,6 +519,33 @@
         let editingImageBlockId = null;
         let isSaving = false;
 
+        // Farb-Definitionen für Textschrift, Textmarker & Tabellenzeilen
+        const TEXT_COLOR_CLASSES = {
+            red: 'text-red-400 font-semibold',
+            green: 'text-emerald-400 font-semibold',
+            amber: 'text-amber-300 font-semibold',
+            blue: 'text-sky-400 font-semibold',
+            purple: 'text-purple-400 font-semibold',
+            white: 'text-white font-semibold'
+        };
+
+        const HIGHLIGHT_CLASSES = {
+            red: 'bg-red-600/35 text-red-100 px-1.5 py-0.5 rounded border border-red-500/40',
+            green: 'bg-emerald-600/30 text-emerald-100 px-1.5 py-0.5 rounded border border-emerald-500/40',
+            amber: 'bg-amber-500/30 text-amber-100 px-1.5 py-0.5 rounded border border-amber-400/40',
+            blue: 'bg-sky-600/30 text-sky-100 px-1.5 py-0.5 rounded border border-sky-400/40',
+            purple: 'bg-purple-600/30 text-purple-100 px-1.5 py-0.5 rounded border border-purple-400/40'
+        };
+
+        const ROW_BG_OPTIONS = [
+            { value: 'none', label: 'Standard', readClass: 'border-b border-republicBorder/60 hover:bg-shockRed/5', editClass: 'bg-black/50' },
+            { value: 'red', label: 'Rot', readClass: 'border-b border-red-500/30 bg-red-950/45 hover:bg-red-900/55', editClass: 'bg-red-950/60' },
+            { value: 'green', label: 'Grün', readClass: 'border-b border-emerald-500/30 bg-emerald-950/40 hover:bg-emerald-900/50', editClass: 'bg-emerald-950/55' },
+            { value: 'amber', label: 'Gelb', readClass: 'border-b border-amber-500/30 bg-amber-950/40 hover:bg-amber-900/50', editClass: 'bg-amber-950/55' },
+            { value: 'blue', label: 'Blau', readClass: 'border-b border-sky-500/30 bg-sky-950/40 hover:bg-sky-900/50', editClass: 'bg-sky-950/55' },
+            { value: 'purple', label: 'Violett', readClass: 'border-b border-purple-500/30 bg-purple-950/40 hover:bg-purple-900/50', editClass: 'bg-purple-950/55' }
+        ];
+
         // VORGEFERTIGTE STANDARD-SEITEN AUS DEINEM DOKUMENT
         const DEFAULT_HANDBOOK_PAGES = [
             {
@@ -717,8 +744,19 @@
             }
         ];
 
-        // Firestore unterstützt keine verschachtelten Arrays (Array -> Array).
-        // Daher wandeln wir Tabellenzeilen beim Speichern in { cells: [...] } um und beim Laden zurück in Arrays.
+        // Hilfsfunktion: Normalisiert Tabellenzeilen intern zu { cells: [...], bg: 'none' }
+        function normalizeTableRows(rawRows) {
+            return (rawRows || []).map(row => {
+                if (Array.isArray(row)) {
+                    return { cells: [...row], bg: 'none' };
+                }
+                if (row && Array.isArray(row.cells)) {
+                    return { cells: [...row.cells], bg: row.bg || 'none' };
+                }
+                return { cells: [], bg: 'none' };
+            });
+        }
+
         function serializePagesForFirestore(pages) {
             return pages.map(page => ({
                 ...page,
@@ -726,11 +764,10 @@
                     if (block.type === 'table') {
                         return {
                             ...block,
-                            rows: (block.rows || []).map(row => {
-                                if (Array.isArray(row)) return { cells: row };
-                                if (row && Array.isArray(row.cells)) return { cells: row.cells };
-                                return { cells: [] };
-                            })
+                            rows: normalizeTableRows(block.rows).map(r => ({
+                                cells: r.cells,
+                                bg: r.bg || 'none'
+                            }))
                         };
                     }
                     return { ...block };
@@ -745,16 +782,51 @@
                     if (block.type === 'table') {
                         return {
                             ...block,
-                            rows: (block.rows || []).map(row => {
-                                if (Array.isArray(row)) return row;
-                                if (row && Array.isArray(row.cells)) return row.cells;
-                                return [];
-                            })
+                            rows: normalizeTableRows(block.rows)
                         };
                     }
                     return { ...block };
                 })
             }));
+        }
+
+        // Formatiert Text mit Farbcodes wie [rot]Text[/rot] oder [marker-gelb]Text[/marker-gelb]
+        function formatRichTextToHtml(rawText) {
+            let safe = escapeHtml(rawText || '');
+
+            // Schriftfarben: [rot]...[/rot], [gruen]...[/gruen], [gelb]...[/gelb], [blau]...[/blau], [violett]...[/violett], [weiss]...[/weiss]
+            const colorMap = {
+                rot: TEXT_COLOR_CLASSES.red,
+                gruen: TEXT_COLOR_CLASSES.green,
+                grün: TEXT_COLOR_CLASSES.green,
+                gelb: TEXT_COLOR_CLASSES.amber,
+                blau: TEXT_COLOR_CLASSES.blue,
+                violett: TEXT_COLOR_CLASSES.purple,
+                weiss: TEXT_COLOR_CLASSES.white,
+                weiß: TEXT_COLOR_CLASSES.white
+            };
+
+            Object.entries(colorMap).forEach(([tag, cls]) => {
+                const regex = new RegExp(`\\[${tag}\\]([\\s\\S]*?)\\[\\/${tag}\\]`, 'gi');
+                safe = safe.replace(regex, `<span class="${cls}">$1</span>`);
+            });
+
+            // Textmarker-Hintergrund: [marker-rot]...[/marker-rot], [marker-gelb]...[/marker-gelb] usw.
+            const markerMap = {
+                'marker-rot': HIGHLIGHT_CLASSES.red,
+                'marker-gruen': HIGHLIGHT_CLASSES.green,
+                'marker-grün': HIGHLIGHT_CLASSES.green,
+                'marker-gelb': HIGHLIGHT_CLASSES.amber,
+                'marker-blau': HIGHLIGHT_CLASSES.blue,
+                'marker-violett': HIGHLIGHT_CLASSES.purple
+            };
+
+            Object.entries(markerMap).forEach(([tag, cls]) => {
+                const regex = new RegExp(`\\[${tag}\\]([\\s\\S]*?)\\[\\/${tag}\\]`, 'gi');
+                safe = safe.replace(regex, `<mark class="${cls}">$1</mark>`);
+            });
+
+            return safe;
         }
 
         function setSaveBadge(stateText, colorClass = 'text-gray-400') {
@@ -973,23 +1045,43 @@
             if (block.type === 'section') {
                 wrapper.className = 'bg-black/45 border border-republicBorder hover:border-shockRed/50 rounded-xl p-5 transition';
                 if (canEdit) {
+                    const textareaId = `section-ta-${bIdx}`;
                     wrapper.innerHTML = `
                         ${adminControlsHtml}
                         <div class="space-y-2.5">
                             <input type="text" value="${escapeAttr(block.heading || '')}" onchange="updateSectionBlock(${bIdx}, 'heading', this.value)" placeholder="Abschnitts-Überschrift (z. B. §1.0 ...)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 font-orbitron font-bold text-shockRed text-base">
-                            <textarea rows="5" onchange="updateSectionBlock(${bIdx}, 'content', this.value)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-3 text-sm text-gray-200 leading-relaxed font-rajdhani">${escapeHtml(block.content || '')}</textarea>
+                            
+                            <!-- Farb- & Marker-Leiste für Text -->
+                            <div class="flex flex-wrap items-center gap-1.5 bg-black/70 border border-republicBorder rounded-lg p-2">
+                                <span class="text-[10px] font-mono text-gray-400 uppercase mr-1">Schriftfarbe:</span>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'rot')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-950 text-red-400 border border-red-500/40 hover:bg-red-900">Rot</button>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'gruen')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-900">Grün</button>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'gelb')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950 text-amber-300 border border-amber-400/40 hover:bg-amber-900">Gelb</button>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'blau')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-950 text-sky-400 border border-sky-400/40 hover:bg-sky-900">Blau</button>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'violett')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-950 text-purple-400 border border-purple-400/40 hover:bg-purple-900">Violett</button>
+
+                                <span class="h-4 w-px bg-republicBorder mx-1"></span>
+                                <span class="text-[10px] font-mono text-gray-400 uppercase mr-1">Textmarker:</span>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'marker-rot')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-600/35 text-red-100 border border-red-500/50 hover:bg-red-600/50">Rot</button>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'marker-gruen')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-600/30 text-emerald-100 border border-emerald-500/50 hover:bg-emerald-600/45">Grün</button>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'marker-gelb')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/30 text-amber-100 border border-amber-400/50 hover:bg-amber-500/45">Gelb</button>
+                                <button type="button" onclick="applyColorTag('${textareaId}', ${bIdx}, 'marker-blau')" class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-600/30 text-sky-100 border border-sky-400/50 hover:bg-sky-600/45">Blau</button>
+                            </div>
+
+                            <textarea id="${textareaId}" rows="6" onchange="updateSectionBlock(${bIdx}, 'content', this.value)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-3 text-sm text-gray-200 leading-relaxed font-mono">${escapeHtml(block.content || '')}</textarea>
+                            <p class="text-[11px] font-mono text-gray-500">Tipp: Markiere Text im Feld und klicke oben auf eine Farbe oder einen Textmarker.</p>
                         </div>
                     `;
                 } else {
                     wrapper.innerHTML = `
-                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-2.5 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${escapeHtml(block.heading)}</h3>` : ''}
-                        <div class="text-[15px] sm:text-base text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(block.content || '')}</div>
+                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-2.5 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${formatRichTextToHtml(block.heading)}</h3>` : ''}
+                        <div class="text-[15px] sm:text-base text-gray-200 leading-relaxed whitespace-pre-line">${formatRichTextToHtml(block.content || '')}</div>
                     `;
                 }
             } else if (block.type === 'table') {
                 wrapper.className = 'bg-black/45 border border-republicBorder rounded-xl p-5 overflow-hidden';
                 const headers = block.headers || ['Spalte 1', 'Spalte 2'];
-                const rows = block.rows || [];
+                const rows = normalizeTableRows(block.rows);
 
                 if (canEdit) {
                     let headerInputs = headers.map((h, hIdx) => `
@@ -998,43 +1090,65 @@
                         </th>
                     `).join('');
 
-                    let rowsHtml = rows.map((row, rIdx) => `
-                        <tr>
-                            ${headers.map((_, cIdx) => `
-                                <td class="p-1.5 border border-republicBorder bg-black/50">
-                                    <input type="text" value="${escapeAttr(row[cIdx] || '')}" onchange="updateTableCell(${bIdx}, ${rIdx}, ${cIdx}, this.value)" class="w-full bg-transparent text-xs text-gray-200 font-mono focus:outline-none">
+                    let rowsHtml = rows.map((row, rIdx) => {
+                        const rowBgOpt = ROW_BG_OPTIONS.find(o => o.value === (row.bg || 'none')) || ROW_BG_OPTIONS[0];
+                        const bgSelectOptions = ROW_BG_OPTIONS.map(opt =>
+                            `<option value="${opt.value}" ${row.bg === opt.value ? 'selected' : ''}>${opt.label}</option>`
+                        ).join('');
+
+                        return `
+                            <tr class="${rowBgOpt.editClass}">
+                                <td class="p-1.5 border border-republicBorder w-24">
+                                    <select onchange="updateTableRowBg(${bIdx}, ${rIdx}, this.value)" title="Zeilen-Hintergrundfarbe" class="w-full bg-black/80 border border-republicBorder rounded px-1.5 py-1 text-[11px] font-mono text-gray-200 focus:outline-none">
+                                        ${bgSelectOptions}
+                                    </select>
                                 </td>
-                            `).join('')}
-                            <td class="p-1.5 border border-republicBorder text-center w-10">
-                                <button onclick="deleteTableRow(${bIdx}, ${rIdx})" class="text-red-400 hover:text-red-200"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-                            </td>
-                        </tr>
-                    `).join('');
+                                ${headers.map((_, cIdx) => `
+                                    <td class="p-1.5 border border-republicBorder">
+                                        <input type="text" value="${escapeAttr(row.cells[cIdx] || '')}" onchange="updateTableCell(${bIdx}, ${rIdx}, ${cIdx}, this.value)" class="w-full bg-black/40 border border-transparent focus:border-shockRed rounded px-2 py-1 text-xs text-gray-200 font-mono focus:outline-none">
+                                    </td>
+                                `).join('')}
+                                <td class="p-1.5 border border-republicBorder text-center w-10">
+                                    <button onclick="deleteTableRow(${bIdx}, ${rIdx})" class="text-red-400 hover:text-red-200"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
 
                     wrapper.innerHTML = `
                         ${adminControlsHtml}
                         <input type="text" value="${escapeAttr(block.heading || '')}" onchange="updateSectionBlock(${bIdx}, 'heading', this.value)" placeholder="Tabellen-Überschrift" class="w-full mb-3 bg-black/80 border border-republicBorder rounded px-3 py-1.5 font-orbitron font-bold text-shockRed text-sm">
                         <div class="overflow-x-auto">
                             <table class="w-full border-collapse text-left">
-                                <thead><tr>${headerInputs}<th class="p-2 bg-black/80 border border-republicBorder w-10"></th></tr></thead>
+                                <thead>
+                                    <tr>
+                                        <th class="p-2 bg-black/80 border border-republicBorder text-[10px] font-mono text-gray-400 uppercase w-24">Zeilen-Farbe</th>
+                                        ${headerInputs}
+                                        <th class="p-2 bg-black/80 border border-republicBorder w-10"></th>
+                                    </tr>
+                                </thead>
                                 <tbody>${rowsHtml}</tbody>
                             </table>
                         </div>
-                        <div class="mt-3 flex gap-2">
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
                             <button onclick="addTableRow(${bIdx})" class="px-3 py-1 bg-shockRed/20 hover:bg-shockRed text-white rounded text-xs font-orbitron">+ Zeile hinzufügen</button>
                             <button onclick="addTableColumn(${bIdx})" class="px-3 py-1 bg-black/80 hover:bg-republicBorder text-gray-300 rounded text-xs font-orbitron">+ Spalte</button>
+                            <span class="text-[11px] font-mono text-gray-500 ml-auto">In Zellen gehen auch [rot]...[/rot] & [marker-gelb]...[/marker-gelb]</span>
                         </div>
                     `;
                 } else {
-                    const ths = headers.map(h => `<th class="p-3 font-orbitron text-xs uppercase text-red-400 border-b-2 border-shockRed/50 bg-black/70">${escapeHtml(h)}</th>`).join('');
-                    const trs = rows.map(row => `
-                        <tr class="border-b border-republicBorder/60 hover:bg-shockRed/5 transition">
-                            ${headers.map((_, cIdx) => `<td class="p-3 text-sm text-gray-200 ${cIdx === 0 ? 'font-bold text-white font-orbitron text-xs' : ''}">${escapeHtml(row[cIdx] || '')}</td>`).join('')}
-                        </tr>
-                    `).join('');
+                    const ths = headers.map(h => `<th class="p-3 font-orbitron text-xs uppercase text-red-400 border-b-2 border-shockRed/50 bg-black/70">${formatRichTextToHtml(h)}</th>`).join('');
+                    const trs = rows.map(row => {
+                        const rowBgOpt = ROW_BG_OPTIONS.find(o => o.value === (row.bg || 'none')) || ROW_BG_OPTIONS[0];
+                        return `
+                            <tr class="${rowBgOpt.readClass} transition">
+                                ${headers.map((_, cIdx) => `<td class="p-3 text-sm text-gray-200 ${cIdx === 0 ? 'font-bold text-white font-orbitron text-xs' : ''}">${formatRichTextToHtml(row.cells[cIdx] || '')}</td>`).join('')}
+                            </tr>
+                        `;
+                    }).join('');
 
                     wrapper.innerHTML = `
-                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-3 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${escapeHtml(block.heading)}</h3>` : ''}
+                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-3 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${formatRichTextToHtml(block.heading)}</h3>` : ''}
                         <div class="overflow-x-auto rounded-lg border border-republicBorder">
                             <table class="w-full text-left border-collapse">
                                 <thead><tr>${ths}</tr></thead>
@@ -1071,13 +1185,32 @@
                     ${adminControlsHtml}
                     <figure class="${widthClass} ${alignClass}">
                         <img src="${escapeAttr(block.url)}" alt="${escapeAttr(block.caption || 'Handbuch Bild')}" class="w-full h-auto object-contain ${frameClass}">
-                        ${block.caption ? `<figcaption class="mt-2 text-xs font-mono text-gray-400 italic">${escapeHtml(block.caption)}</figcaption>` : ''}
+                        ${block.caption ? `<figcaption class="mt-2 text-xs font-mono text-gray-400 italic">${formatRichTextToHtml(block.caption)}</figcaption>` : ''}
                     </figure>
                 `;
             }
 
             return wrapper;
         }
+
+        // FARB-TAG IN TEXTAREA EINFÜGEN
+        window.applyColorTag = async function(textareaId, bIdx, tagName) {
+            if (userLevel < 4) return;
+            const ta = document.getElementById(textareaId);
+            const block = handbookPages[currentPageIndex]?.blocks?.[bIdx];
+            if (!ta || !block) return;
+
+            const start = ta.selectionStart ?? ta.value.length;
+            const end = ta.selectionEnd ?? ta.value.length;
+            const selected = ta.value.slice(start, end) || 'markierter Text';
+            const wrapped = `[${tagName}]${selected}[/${tagName}]`;
+
+            const updatedValue = ta.value.slice(0, start) + wrapped + ta.value.slice(end);
+            ta.value = updatedValue;
+            block.content = updatedValue;
+
+            await saveHandbookToCloud(false);
+        };
 
         // NAVIGATION & BLÄTTERN
         window.changePage = function(delta) {
@@ -1261,7 +1394,7 @@
                     type: 'table',
                     heading: 'Neue Tabelle',
                     headers: ['Bezeichnung', 'Details'],
-                    rows: [['Eintrag 1', 'Beschreibung 1']]
+                    rows: [{ cells: ['Eintrag 1', 'Beschreibung 1'], bg: 'none' }]
                 });
             }
             await saveHandbookToCloud(false);
@@ -1282,14 +1415,29 @@
 
         window.updateTableCell = async function(bIdx, rIdx, cIdx, value) {
             if (userLevel < 4) return;
-            handbookPages[currentPageIndex].blocks[bIdx].rows[rIdx][cIdx] = value;
+            const block = handbookPages[currentPageIndex].blocks[bIdx];
+            block.rows = normalizeTableRows(block.rows);
+            block.rows[rIdx].cells[cIdx] = value;
             await saveHandbookToCloud(false);
+        };
+
+        window.updateTableRowBg = async function(bIdx, rIdx, bgValue) {
+            if (userLevel < 4) return;
+            const block = handbookPages[currentPageIndex].blocks[bIdx];
+            block.rows = normalizeTableRows(block.rows);
+            block.rows[rIdx].bg = bgValue || 'none';
+            await saveHandbookToCloud(false);
+            renderHandbookUI(false);
         };
 
         window.addTableRow = async function(bIdx) {
             if (userLevel < 4) return;
             const block = handbookPages[currentPageIndex].blocks[bIdx];
-            block.rows.push(new Array(block.headers.length).fill(''));
+            block.rows = normalizeTableRows(block.rows);
+            block.rows.push({
+                cells: new Array(block.headers.length).fill(''),
+                bg: 'none'
+            });
             await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
@@ -1297,15 +1445,18 @@
         window.addTableColumn = async function(bIdx) {
             if (userLevel < 4) return;
             const block = handbookPages[currentPageIndex].blocks[bIdx];
+            block.rows = normalizeTableRows(block.rows);
             block.headers.push('Neue Spalte');
-            block.rows.forEach(r => r.push(''));
+            block.rows.forEach(r => r.cells.push(''));
             await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
 
         window.deleteTableRow = async function(bIdx, rIdx) {
             if (userLevel < 4) return;
-            handbookPages[currentPageIndex].blocks[bIdx].rows.splice(rIdx, 1);
+            const block = handbookPages[currentPageIndex].blocks[bIdx];
+            block.rows = normalizeTableRows(block.rows);
+            block.rows.splice(rIdx, 1);
             await saveHandbookToCloud(false);
             renderHandbookUI(false);
         };
