@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klon Guard - Taktisches Feldhandbuch</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        shockRed: '#E61C1C',
+                        shockRedBright: '#FF2A2A',
+                        shockRedDark: '#6A0505',
+                        republicDark: '#080A0E',
+                        republicPanel: '#0F131C',
+                        republicBorder: '#232A3B',
+                        republicText: '#C8D1E0'
+                    },
+                    fontFamily: {
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        rajdhani: ['Rajdhani', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080A0E;
+            color: #C8D1E0;
+            font-family: 'Rajdhani', sans-serif;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(230, 28, 28, 0.22), transparent 60%),
+                radial-gradient(circle at 10% 90%, rgba(230, 28, 28, 0.08), transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .red-glow {
+            box-shadow: 0 0 25px rgba(230, 28, 28, 0.55), 0 0 5px rgba(255, 42, 42, 0.7);
+        }
+
+        .red-glow-intense {
+            box-shadow: 0 0 35px rgba(230, 28, 28, 0.8), inset 0 0 15px rgba(230, 28, 28, 0.35);
+        }
+
+        .text-red-glow {
+            text-shadow: 0 0 12px rgba(230, 28, 28, 0.9), 0 0 25px rgba(230, 28, 28, 0.5);
+        }
+
+        /* Buch- / Dossier-Optik */
+        .book-cover {
+            background: linear-gradient(145deg, #131824 0%, #0A0D14 100%);
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.9),
+                0 0 30px rgba(230, 28, 28, 0.25),
+                inset 0 0 0 1px rgba(230, 28, 28, 0.4);
+        }
+
+        .book-spine {
+            background: linear-gradient(90deg, 
+                rgba(0,0,0,0.9) 0%, 
+                rgba(230,28,28,0.35) 25%, 
+                rgba(15,19,28,0.95) 50%, 
+                rgba(0,0,0,0.85) 75%, 
+                rgba(230,28,28,0.2) 100%
+            );
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9);
+        }
+
+        .book-page {
+            background-color: #0D1119;
+            background-image: 
+                linear-gradient(to right, rgba(0, 0, 0, 0.55) 0%, transparent 4%, transparent 97%, rgba(255, 255, 255, 0.03) 100%),
+                radial-gradient(rgba(230, 28, 28, 0.06) 1px, transparent 0);
+            background-size: 100% 100%, 24px 24px;
+            box-shadow: 
+                6px 0 0 #161C29,
+                7px 0 0 rgba(230, 28, 28, 0.35),
+                12px 0 0 #111621,
+                13px 0 0 rgba(230, 28, 28, 0.25),
+                18px 8px 30px rgba(0, 0, 0, 0.8);
+            position: relative;
+        }
+
+        /* Eselsohr unten rechts */
+        .page-corner {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, transparent 50%, rgba(230, 28, 28, 0.25) 52%, #1A2130 65%, #080A0E 100%);
+            border-top-left-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .page-corner:hover {
+            width: 48px;
+            height: 48px;
+        }
+
+        @keyframes pageFlipIn {
+            0% {
+                opacity: 0;
+                transform: perspective(1200px) rotateY(-6deg) translateX(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: perspective(1200px) rotateY(0deg) translateX(0);
+            }
+        }
+
+        .page-animate {
+            animation: pageFlipIn 0.28s ease-out;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #080A0E;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E61C1C;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-shockRed selection:text-white">
+
+    <!-- LOADING / ACCESS OVERLAY -->
+    <div id="access-overlay" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-8 red-glow-intense text-center">
+            <div class="w-16 h-16 bg-shockRed rounded-xl mx-auto flex items-center justify-center font-orbitron font-black text-white text-3xl mb-4 red-glow border border-red-400">
+                ST
+            </div>
+            <h2 id="overlay-title" class="font-orbitron font-bold text-xl text-white uppercase tracking-wider mb-2">
+                Authentifizierung läuft...
+            </h2>
+            <p id="overlay-desc" class="text-sm text-gray-300 mb-6">
+                Überprüfe Sicherheitsfreigabe für das Taktische Feldhandbuch...
+            </p>
+            <a id="overlay-back-btn" href="index.html" class="hidden inline-flex items-center gap-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-6 py-2.5 rounded-lg text-xs uppercase transition red-glow">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Zurück zum Hauptterminal
+            </a>
+        </div>
+    </div>
+
+    <!-- MAIN HANDBOOK CONTAINER -->
+    <div id="handbook-app" class="hidden min-h-screen flex flex-col">
+
+        <!-- TOP HEADER -->
+        <header class="bg-republicPanel/95 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <a href="index.html" class="flex items-center gap-2 bg-black/60 hover:bg-shockRed/20 border border-shockRed/40 hover:border-shockRed px-3 py-2 rounded-lg text-xs font-orbitron font-bold text-gray-200 hover:text-white transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4 text-shockRed"></i>
+                        <span class="hidden sm:inline">Hauptquartier</span>
+                    </a>
+                    <div class="h-8 w-px bg-republicBorder hidden sm:block"></div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 bg-shockRed rounded-lg flex items-center justify-center font-orbitron font-black text-white text-lg red-glow border border-red-400">
+                            <i data-lucide="book-open" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-orbitron font-bold text-base sm:text-lg text-white tracking-wider uppercase">
+                                Taktisches <span class="text-shockRed text-red-glow">Handbuch</span>
+                            </h1>
+                            <p class="text-[11px] text-gray-400 font-mono uppercase tracking-widest">Klon Guard — Vorschriftendienst</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search & User Controls -->
+                <div class="flex items-center gap-3">
+                    <!-- Schnellsuche -->
+                    <div class="relative hidden md:block w-56 lg:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-500 absolute left-3 top-2.5"></i>
+                        <input type="text" id="handbook-search" oninput="handleSearch(this.value)" placeholder="Im Handbuch suchen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-1.5 pl-9 pr-3 text-xs text-white font-mono focus:outline-none">
+                    </div>
+
+                    <!-- Stufe 4 Edit Mode Toggle -->
+                    <button id="toggle-edit-mode-btn" onclick="toggleEditMode()" class="hidden items-center gap-2 px-3.5 py-2 rounded-lg font-orbitron font-bold text-xs uppercase border border-shockRed bg-shockRed/20 hover:bg-shockRed text-white transition red-glow">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        <span id="edit-mode-label">Bearbeiten</span>
+                    </button>
+
+                    <!-- User Badge -->
+                    <div class="bg-black/60 border border-shockRed/40 px-3 py-1.5 rounded-lg text-right hidden sm:block">
+                        <div id="badge-user-name" class="font-orbitron font-bold text-xs text-white truncate max-w-[130px]">Trooper</div>
+                        <div id="badge-user-level" class="text-[10px] font-mono text-red-400">STUFE 1</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SEARCH RESULTS DROPDOWN (IF ACTIVE) -->
+        <div id="search-results-bar" class="hidden bg-republicPanel border-b border-shockRed/50 px-4 py-3">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-orbitron text-red-400 uppercase">Suchergebnisse im Handbuch:</span>
+                    <button onclick="clearSearch()" class="text-xs text-gray-400 hover:text-white font-mono">Schließen [X]</button>
+                </div>
+                <div id="search-results-list" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+
+        <!-- BOOK VIEWPORT -->
+        <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex-grow w-full">
+
+            <!-- Mobile Kapitel-Auswahl -->
+            <div class="lg:hidden mb-4 flex gap-2">
+                <select id="mobile-chapter-select" onchange="goToPage(Number(this.value))" class="w-full bg-republicPanel border border-shockRed rounded-lg p-2.5 text-sm font-orbitron text-white focus:outline-none"></select>
+                <button id="mobile-add-page-btn" onclick="openNewPageModal()" class="hidden shrink-0 bg-shockRed text-white px-3 rounded-lg font-orbitron text-xs font-bold">
+                    + Seite
+                </button>
+            </div>
+
+            <!-- DAS HANDBUCH (BOOK COVER + SPINE + PAGE) -->
+            <div class="book-cover rounded-2xl p-2 sm:p-4 border-2 border-shockRed/50 relative">
+                
+                <!-- Ecken-Beschläge im Star-Wars-Stil -->
+                <div class="hidden sm:block absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-shockRed"></div>
+                <div class="hidden sm:block absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-shockRed"></div>
+                <div class="hidden sm:block absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-shockRed"></div>
+                <div class="hidden sm:block absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-shockRed"></div>
+
+                <div class="flex flex-col lg:flex-row min-h-[72vh]">
+
+                    <!-- LINKE SEITE: BUCH-REGISTER / KAPITEL-LESEZEICHEN -->
+                    <aside class="hidden lg:flex lg:w-72 flex-col justify-between bg-[#090C12] border-r border-republicBorder rounded-l-xl p-4 shrink-0">
+                        <div>
+                            <!-- Buchdeckel-Emblem -->
+                            <div class="border-b border-shockRed/40 pb-4 mb-4 flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-lg bg-shockRed/20 border border-shockRed flex items-center justify-center text-shockRed font-orbitron font-black">
+                                    ST
+                                </div>
+                                <div>
+                                    <div class="font-orbitron font-bold text-xs text-white uppercase tracking-wider">Inhaltsverzeichnis</div>
+                                    <div class="text-[11px] font-mono text-gray-400">Offizielle Vorschrift</div>
+                                </div>
+                            </div>
+
+                            <!-- Kapitel-Liste -->
+                            <div id="chapter-tabs-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-1">
+                                <!-- Wird per JS befüllt -->
+                            </div>
+                        </div>
+
+                        <!-- Stufe 4: Neue Seite hinzufügen Button -->
+                        <div id="sidebar-admin-controls" class="hidden pt-4 border-t border-republicBorder space-y-2">
+                            <button onclick="openNewPageModal()" class="w-full bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold py-2.5 px-3 rounded-lg text-xs uppercase flex items-center justify-center gap-2 transition red-glow">
+                                <i data-lucide="file-plus-2" class="w-4 h-4"></i> Neue Seite Hinzufügen
+                            </button>
+                            <button onclick="resetToDefaultHandbook()" class="w-full bg-black/60 hover:bg-red-950/60 border border-republicBorder hover:border-shockRed text-gray-400 hover:text-red-300 font-mono py-1.5 px-2 rounded text-[11px] transition">
+                                Standard-Handbuch wiederherstellen
+                            </button>
+                        </div>
+                    </aside>
+
+                    <!-- BUCHRÜCKEN (OPTISCHER FALZ) -->
+                    <div class="hidden lg:block w-5 book-spine shrink-0"></div>
+
+                    <!-- RECHTE SEITE: DIE AKTUELLE HANDBUCH-SEITE -->
+                    <div class="flex-grow book-page rounded-xl lg:rounded-l-none lg:rounded-r-xl p-5 sm:p-8 lg:p-10 flex flex-col justify-between mr-0 sm:mr-3">
+                        
+                        <!-- KOPFZEILE DER BUCHSEITE -->
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-shockRed/40 pb-3 mb-6">
+                                <div class="flex items-center gap-2 text-xs font-mono text-red-400 uppercase tracking-widest">
+                                    <i data-lucide="bookmark" class="w-3.5 h-3.5 text-shockRed"></i>
+                                    <span id="page-category-label">KAPITEL</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span id="page-number-top" class="text-xs font-mono text-gray-400 bg-black/60 px-2.5 py-1 rounded border border-republicBorder">
+                                        SEITE 1 / 1
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- EDITIERBARER SEITENTITEL & CONTROLS (NUR STUFE 4 IM EDIT-MODUS) -->
+                            <div id="page-admin-bar" class="hidden mb-6 bg-red-950/40 border border-shockRed rounded-xl p-4 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-xs font-orbitron font-bold text-red-300 uppercase flex items-center gap-1.5">
+                                        <i data-lucide="shield-alert" class="w-4 h-4 text-shockRed"></i> Commander Seiten-Editor (Stufe 4)
+                                    </span>
+                                    <div class="flex items-center gap-2">
+                                        <button onclick="moveCurrentPage(-1)" title="Seite nach vorne verschieben" class="p-1.5 bg-black/70 hover:bg-shockRed/30 border border-republicBorder rounded text-gray-300 hover:text-white">
+                                            <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button onclick="moveCurrentPage(1)" title="Seite nach hinten verschieben" class="p-1.5 bg-black/70 hover:bg-shockRed/30 border border-republicBorder rounded text-gray-300 hover:text-white">
+                                            <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button onclick="deleteCurrentPage()" class="px-2.5 py-1.5 bg-red-900/70 hover:bg-red-700 text-white rounded text-xs font-orbitron flex items-center gap-1">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Seite löschen
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Kapitel-Bezeichnung (Register)</label>
+                                        <input type="text" id="edit-page-category" onchange="updatePageMeta()" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 text-xs text-white font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Seitentitel (Überschrift)</label>
+                                        <input type="text" id="edit-page-title" onchange="updatePageMeta()" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 text-xs text-white font-orbitron font-bold">
+                                    </div>
+                                </div>
+
+                                <!-- Neue Blöcke hinzufügen -->
+                                <div class="pt-2 border-t border-shockRed/30 flex flex-wrap gap-2">
+                                    <button onclick="addBlockToCurrentPage('section')" class="bg-black/80 hover:bg-shockRed/30 border border-shockRed/50 text-white px-3 py-1.5 rounded-lg text-xs font-orbitron flex items-center gap-1.5 transition">
+                                        <i data-lucide="align-left" class="w-3.5 h-3.5 text-shockRed"></i> + Text / Paragraph
+                                    </button>
+                                    <button onclick="addBlockToCurrentPage('table')" class="bg-black/80 hover:bg-shockRed/30 border border-shockRed/50 text-white px-3 py-1.5 rounded-lg text-xs font-orbitron flex items-center gap-1.5 transition">
+                                        <i data-lucide="table" class="w-3.5 h-3.5 text-shockRed"></i> + Tabelle
+                                    </button>
+                                    <button onclick="openImageModal(null)" class="bg-shockRed hover:bg-shockRedBright text-white px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold flex items-center gap-1.5 transition red-glow">
+                                        <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> + Bild hinzufügen
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- SEITENTITEL -->
+                            <h2 id="page-title-display" class="font-orbitron font-black text-2xl sm:text-4xl text-white uppercase tracking-wide mb-6 border-l-4 border-shockRed pl-4">
+                                Lade Seite...
+                            </h2>
+
+                            <!-- INHALTS-BLÖCKE DER SEITE -->
+                            <div id="page-blocks-container" class="space-y-6">
+                                <!-- Wird dynamisch gerendert -->
+                            </div>
+                        </div>
+
+                        <!-- FUSSZEILE DER BUCHSEITE (BLÄTTER-NAVIGATION) -->
+                        <div class="mt-10 pt-4 border-t border-republicBorder flex items-center justify-between gap-4">
+                            <button id="prev-page-btn" onclick="changePage(-1)" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-black/70 hover:bg-shockRed/30 border border-republicBorder hover:border-shockRed text-xs font-orbitron font-bold text-gray-200 disabled:opacity-30 disabled:pointer-events-none transition">
+                                <i data-lucide="chevron-left" class="w-4 h-4 text-shockRed"></i> Vorherige Seite
+                            </button>
+
+                            <div class="text-center">
+                                <span id="page-footer-indicator" class="font-orbitron text-xs text-gray-400 tracking-widest">
+                                    — 1 —
+                                </span>
+                            </div>
+
+                            <button id="next-page-btn" onclick="changePage(1)" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-black/70 hover:bg-shockRed/30 border border-republicBorder hover:border-shockRed text-xs font-orbitron font-bold text-gray-200 disabled:opacity-30 disabled:pointer-events-none transition">
+                                Nächste Seite <i data-lucide="chevron-right" class="w-4 h-4 text-shockRed"></i>
+                            </button>
+                        </div>
+
+                        <!-- Eselsohr zum Weiterblättern -->
+                        <div onclick="changePage(1)" title="Nächste Seite umblättern" class="page-corner hidden sm:block"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: NEUE SEITE ERSTELLEN (STUFE 4) -->
+    <div id="new-page-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-orbitron font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="file-plus-2" class="text-shockRed"></i> Neue Handbuch-Seite
+                </h3>
+                <button onclick="closeNewPageModal()" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+            <form onsubmit="handleCreateNewPage(event)" class="space-y-4">
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Kapitel / Register-Name</label>
+                    <input type="text" id="new-page-category" required placeholder="z. B. Taktik & Formationen" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2.5 text-white text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Seitentitel</label>
+                    <input type="text" id="new-page-title" required placeholder="z. B. VIP-Eskorte & Schutz" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2.5 text-white text-sm font-orbitron">
+                </div>
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Erster Textabschnitt (Optional)</label>
+                    <textarea id="new-page-initial-text" rows="4" placeholder="Inhalt der neuen Seite..." class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2.5 text-white text-sm font-mono"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeNewPageModal()" class="px-4 py-2 bg-gray-800 text-gray-300 rounded-lg font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow">Seite Anlegen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: BILD HINZUFÜGEN / BEARBEITEN (STUFE 4) -->
+    <div id="image-editor-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-lg w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="image-modal-title" class="font-orbitron font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="image" class="text-shockRed"></i> Bild im Handbuch einfügen
+                </h3>
+                <button onclick="closeImageModal()" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveImageBlock(event)" class="space-y-4">
+                <!-- Bild-Datei hochladen -->
+                <div class="bg-black/60 border border-dashed border-shockRed/60 rounded-xl p-4 text-center">
+                    <label class="cursor-pointer flex flex-col items-center gap-1.5">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-shockRed"></i>
+                        <span class="font-orbitron text-xs text-white font-bold">Bilddatei vom PC auswählen</span>
+                        <span class="text-[11px] text-gray-400 font-mono">PNG, JPG oder WEBP (wird automatisch optimiert)</span>
+                        <input type="file" id="image-file-input" accept="image/*" onchange="handleImageFileSelect(event)" class="hidden">
+                    </label>
+                </div>
+
+                <div class="text-center text-[11px] font-mono text-gray-500">— ODER DIREKTE BILD-URL ANGEBEN —</div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Bild-URL / Datenquelle</label>
+                    <input type="text" id="image-url-input" oninput="updateImagePreview()" placeholder="https://... oder hochgeladene Datei" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-xs font-mono">
+                </div>
+
+                <!-- Vorschau -->
+                <div id="image-preview-wrapper" class="hidden bg-black/80 border border-republicBorder rounded-lg p-3 text-center">
+                    <p class="text-[10px] font-mono text-gray-400 mb-2 uppercase">Vorschau</p>
+                    <img id="image-preview-img" src="" alt="Vorschau" class="max-h-44 mx-auto rounded object-contain border border-shockRed/40">
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Bildunterschrift / Beschreibung</label>
+                    <input type="text" id="image-caption-input" placeholder="z. B. Abb. 1: Standard-Ausrüstung eines Shock Troopers" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-xs font-mono">
+                </div>
+
+                <!-- Bild-Bearbeitungsoptionen: Größe, Ausrichtung, Rahmen -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-[10px] text-gray-400 mb-1">Breite / Größe</label>
+                        <select id="image-size-input" class="w-full bg-black/80 border border-republicBorder rounded p-2 text-white text-xs font-mono">
+                            <option value="small">Klein (35%)</option>
+                            <option value="medium" selected>Mittel (60%)</option>
+                            <option value="large">Groß (85%)</option>
+                            <option value="full">Volle Breite (100%)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-[10px] text-gray-400 mb-1">Ausrichtung</label>
+                        <select id="image-align-input" class="w-full bg-black/80 border border-republicBorder rounded p-2 text-white text-xs font-mono">
+                            <option value="left">Links</option>
+                            <option value="center" selected>Zentriert</option>
+                            <option value="right">Rechts</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-[10px] text-gray-400 mb-1">Rahmen-Stil</label>
+                        <select id="image-style-input" class="w-full bg-black/80 border border-republicBorder rounded p-2 text-white text-xs font-mono">
+                            <option value="glow" selected>ST Rot-Glow</option>
+                            <option value="dossier">Taktik-Rahmen</option>
+                            <option value="clean">Schlicht</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeImageModal()" class="px-4 py-2 bg-gray-800 text-gray-300 rounded-lg font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow">Bild Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- FIREBASE & HANDBOOK LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            onSnapshot 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAp3If3RjAzS4gG8sfKiwhnBgCOmXsGiEo",
+            authDomain: "klon-guard.firebaseapp.com",
+            projectId: "klon-guard",
+            storageBucket: "klon-guard.firebasestorage.app",
+            messagingSenderId: "8951878701",
+            appId: "1:8951878701:web:c0a44b5a0d98eca23514a4",
+            measurementId: "G-HJR08W0QGF"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
+
+        const HANDBOOK_DOC_REF = doc(db, 'artifacts', appId, 'public', 'data', 'handbook_data', 'main_book');
+
+        let userLevel = 0;
+        let userName = 'Trooper';
+        let isEditMode = false;
+        let handbookPages = [];
+        let currentPageIndex = 0;
+        let editingImageBlockId = null;
+
+        // VORGEFERTIGTE STANDARD-SEITEN AUS DEINEM DOKUMENT
+        const DEFAULT_HANDBOOK_PAGES = [
+            {
+                id: 'page-regelwerk',
+                category: 'Kapitel 1 • Disziplin',
+                title: 'Einheitsregelwerk',
+                blocks: [
+                    {
+                        id: 'b-reg-1',
+                        type: 'section',
+                        heading: '§1.0 Allgemeines Verhalten',
+                        content: '§1.1 ST haben auf ein respektvolles Verhalten zu achten. IC sowie OOC.\n§1.2 Gegenüber anderen Einheiten ist in jeder Situation auf ein professionelles Verhalten zu achten.\n§1.3 Die Kleiderordnung muss eingehalten werden, man darf nur das nutzen, was dem eigenen Rang entspricht.\n§1.4 Stun darf nicht genutzt werden um jemanden scharf abzuschießen (z. B. jemanden stunnen und dann mit normaler Munition umschießen).\n§1.5 Es muss immer ein ST auf dem Server sein solange jemand in der Zelle ist.\n§1.6 Im Discord Kanal „Offene Fälle“ wird nie OOC geschrieben, da dies ein RP Kanal ist.'
+                    },
+                    {
+                        id: 'b-reg-2',
+                        type: 'section',
+                        heading: '§2.0 Fortbildungen',
+                        content: '§2.1 Fortbildungen dürfen ab Sergeant geleitet werden, sofern er diese Fortbildung einmal unter Aufsicht eines Vorgesetzten geleitet hat.\n§2.2 Fortbildungen, die man als Private machen kann, müssen innerhalb von 1 Woche absolviert werden. Ausnahmen nach Absprache.'
+                    },
+                    {
+                        id: 'b-reg-3',
+                        type: 'section',
+                        heading: '§3.0 Aktivität',
+                        content: 'Es gibt keine feste Aktivitätspflicht, jedoch sollte darauf geachtet werden, zwischendurch mal Präsenz zu zeigen.'
+                    },
+                    {
+                        id: 'b-reg-4',
+                        type: 'section',
+                        heading: '§4.0 Verstoß gegen das Regelwerk (3-Strike-System)',
+                        content: 'Bei Verstößen kann es zu IC-Bestrafungen kommen oder Strikes. Nur die Führungsebene darf Strikes verteilen.\n\n• 1. Strike = Verwarnung\n• 2. Strike = Degradierung möglich\n• 3. Strike = Degradierung, Rauswurf möglich\n• Nach dem 3. Strike = Rauswurf'
+                    }
+                ]
+            },
+            {
+                id: 'page-vorschriften',
+                category: 'Kapitel 2 • Einsatzrecht',
+                title: 'Dienstvorschriften',
+                blocks: [
+                    {
+                        id: 'b-vor-1',
+                        type: 'section',
+                        heading: 'Wichtige Grundsätze im Dienst',
+                        content: '• Stun muss vor dem Einsatz angekündigt werden.\n• Handschellen dürfen nicht missbraucht werden und nur genutzt werden, wenn die Person nicht kooperiert, ein Gewaltverbrechen im Raum steht oder Fluchtgefahr besteht.\n• Bevor auf jemanden geschossen wird, muss es angekündigt werden (Ausnahme: Wenn die andere Person das Feuer eröffnet).\n• Jeder, der nicht zur ST gehört, muss seine Ausrüstung abgeben, bevor er das Gefängnis betritt.\n• Straftäter oder Personen in Gewahrsam müssen vor der Waffenabnahme durchsucht werden und der Comlink muss abgenommen werden.\n• Es muss immer ein ST im Dienst sein, wenn es einen Gefangenen gibt. Es darf kein Gefangener bewusst allein gelassen werden oder länger eingesperrt bleiben als nötig.\n• Handschellen werden dem Straftäter in der Zelle angelegt, wenn von ihm eine Gefahr ausgeht.'
+                    }
+                ]
+            },
+            {
+                id: 'page-kleiderordnung',
+                category: 'Kapitel 3 • Ausrüstung',
+                title: 'Kleiderordnung',
+                blocks: [
+                    {
+                        id: 'b-kleid-1',
+                        type: 'table',
+                        heading: 'Ausrüstungs- & Bodygroup-Vorschrift nach Rang',
+                        headers: ['Rang', 'Pflicht-Ausrüstung', 'Optionale Ausrüstung'],
+                        rows: [
+                            ['Private', 'Nichts', 'Backpack'],
+                            ['Private First Class', 'Macrobinocular', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Suspenders 1'],
+                            ['Specialist', 'Strap 1 | 2, Sunvisor oder Macrobinocular', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right'],
+                            ['Lance Corporal', 'Straps 1 | 2, Sunvisor oder Macrobinocular', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Back Ammo'],
+                            ['Corporal', 'Straps 1 | 2, Sunvisor oder Macrobinocular', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Back Ammo, Ammo Shoulder Left'],
+                            ['Chief Corporal', 'Straps 1 | 2, Sunvisor', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Back Ammo, Ammo Shoulder Left, Suspenders 2'],
+                            ['Sergeant', 'Pauldron 1 | 3, Sunvisor', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Back Ammo, Ammo Shoulder Left, Suspenders 1'],
+                            ['Staff Sergeant', 'Pauldron 1 | 2 | 3, Sunvisor', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Back Ammo, Ammo Shoulder Left, Suspenders 1, Rangefinder'],
+                            ['Master Sergeant', 'Pauldron 1 | 2 | 3 | 6, Sunvisor', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Back Ammo, Ammo Shoulder Left, Suspenders 1, Rangefinder, Helmet Armor'],
+                            ['Sergeant Major', 'Kama 2', 'Backpack, Holster 3 | 4, Sideback, Ammo Arm Right, Back Ammo, Ammo Shoulder Left, Suspenders 1 | 2, Rangefinder, Helmet Armor, Straps 1 | 2, Helmet Equipment'],
+                            ['Höhere Führungsebene', 'Nicht an Kleiderordnung gebunden', 'Trägt vorzugsweise Pauldron und Kama']
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'page-fortbildungen',
+                category: 'Kapitel 4 • Ausbildung',
+                title: 'Fortbildungen',
+                blocks: [
+                    {
+                        id: 'b-fort-1',
+                        type: 'table',
+                        heading: 'Übersicht der Einheits-Fortbildungen',
+                        headers: ['Fortbildung', 'Ab Rang', 'Leiter', 'Beschreibung & Relevanz'],
+                        rows: [
+                            ['Alpha', 'Private', 'Sergeant+', 'Erlangung der LEO Rechte (Pflicht-Fortbildung)'],
+                            ['Straffall Leitung', 'Private', 'Sergeant+', 'Erlernung, wie man einen Straffall leitet (Pflicht-Fortbildung)'],
+                            ['Funk Ausbildung', 'Private - Private First Class', 'Sergeant+', 'Erlernung der Funkcodes (Pflicht-Fortbildung)'],
+                            ['GF Stürmung', 'Private First Class', 'Sergeant+', 'Erlernung, wie man sich bei einer GF-Stürmung verhält'],
+                            ['Ausbildung Geiselnahme', 'Private First Class', 'Sergeant+', 'Wie man sich bei einer Geiselnahme verhält'],
+                            ['Abschluss Prüfung', 'Lance Corporal', 'Sergeant+', 'Prüfung, um die Grundausbildung abzuschließen (Pflicht)'],
+                            ['Einsatzleitung Geiselnahme', 'Chief Corporal', 'Führungsebene', 'Schriftlicher Test / Praktischer Test']
+                        ]
+                    },
+                    {
+                        id: 'b-fort-2',
+                        type: 'section',
+                        heading: 'Kategorien der Fortbildungen',
+                        content: '• Pflicht-Fortbildung: Zwingend erforderlich für den regulären Dienst und Aufstieg.\n• Nicht beförderungsrelevant: Für die nächste Beförderung nicht zwingend erforderlich.\n• Freiwillig: Zusatzqualifikation für spezialisierte Einsätze.'
+                    }
+                ]
+            },
+            {
+                id: 'page-statuscodes',
+                category: 'Kapitel 5 • Funkverkehr',
+                title: 'Statuscodes & Binds',
+                blocks: [
+                    {
+                        id: 'b-stat-1',
+                        type: 'table',
+                        heading: 'Offizielle Funk-Statuscodes der Klon Guard',
+                        headers: ['Code', 'Bedeutung', 'Konsolen-Bind (Optional)'],
+                        rows: [
+                            ['Status 1', 'Einsatzbereit über Funk', 'bind kp_multiply "say /funk an ST* [Status 1]"'],
+                            ['Status 2', 'Einsatzbereit im GF', 'bind kp_minus "say /funk an ST* [Status 2]"'],
+                            ['Status 3', 'Einsatz übernommen', 'bind kp_plus "say /funk an ST* [Status 3]"'],
+                            ['Status 4', 'Am Einsatzort angekommen', 'bind kp_leftarrow "say /funk an ST* [Status 4]"'],
+                            ['Status 5', 'Benötige LEOS', 'bind kp_5 "say /funk an LEOS* [Status 5]"'],
+                            ['Status 6', 'Melde mich außendienst', 'bind kp_rightarrow "say /funk an ST* [Status 6]"'],
+                            ['Status 7', 'Straftäter aufgenommen', 'bind kp_home "say /funk an ST* [Status 7]"'],
+                            ['Status 8', 'VIP aufgenommen', 'bind kp_uparrow "say /funk an ST* [Status 8]"'],
+                            ['Status 9', 'Notfall, benötige dringend Unterstützung', 'bind kp_pgup "say /funk an ST* [Status 9]"'],
+                            ['Code Red', 'Gefängnis Stürmung', 'bind kp_enter "say /funk an ST* [Code Red]"']
+                        ]
+                    },
+                    {
+                        id: 'b-stat-2',
+                        type: 'section',
+                        heading: 'Numpad Tasten-Bezeichnungen (GMod)',
+                        content: 'Numpad 0: KP_INS | Numpad 1: KP_END | Numpad 2: KP_DOWNARROW | Numpad 3: KP_PGDN\nNumpad 4: KP_LEFTARROW | Numpad 5: KP_5 | Numpad 6: KP_RIGHTARROW\nNumpad 7: KP_HOME | Numpad 8: KP_UPARROW | Numpad 9: KP_PGUP\nNumpad Punkt (.): KP_DEL | Numpad ENTER: KP_ENTER | Numpad +: KP_PLUS | Numpad -: KP_MINUS\nNumpad *: KP_MULTIPLY | Numpad /: KP_SLASH | NumLock: KP_NUMLOCK'
+                    }
+                ]
+            },
+            {
+                id: 'page-ausruestung',
+                category: 'Kapitel 6 • Bewaffnung',
+                title: 'Ausrüstung der Einheiten',
+                blocks: [
+                    {
+                        id: 'b-aus-1',
+                        type: 'section',
+                        heading: 'Standard- & Spezialausrüstung',
+                        content: 'Dieser Bereich dient zur Dokumentation der dienstlichen Bewaffnung, Betäubungswaffen, Schilde und Spezialausrüstung der Klon Guard. (Kann von der Führungsebene über den Editor-Modus mit Bildern und Tabellen ergänzt werden.)'
+                    }
+                ]
+            },
+            {
+                id: 'page-straffall',
+                category: 'Kapitel 7 • Ermittlung',
+                title: 'Leitfaden Straffall',
+                blocks: [
+                    {
+                        id: 'b-straf-1',
+                        type: 'section',
+                        heading: 'Ablauf einer Festnahme & Fallbearbeitung',
+                        content: '1. Festnahme des Straftäters sowie Identität der Beteiligten aufnehmen.\n2. Vorlesung der Rechte sowie Aufklärung des Festnahmegrundes.\n3. Wenn eine Gefahr vom Straftäter ausgeht, werden vor Ort die Waffen sowie das Comlink abgenommen.\n4. Straftäter in das Gefängnis bringen (Straffälle werden nie in der Öffentlichkeit geführt, es sei denn, es ist aktuell nicht anders möglich).\n5. Im Gefängnis wird der Straftäter durchsucht und falls noch nicht geschehen, Waffen und Comlink abgenommen.\n6. Die Identität des Straftäters sowie von anderen Beteiligten / Zeugen wird protokolliert.\n7. Der Straftäter wird in einem gesicherten Bereich vernommen, mit allen Vorwürfen konfrontiert und verhört.\n8. Wenn verfügbar und nötig, werden Zeugen möglichst getrennt befragt, um Widersprüche bzw. Lügen aufzudecken.\n9. Falls nötig, wird weiter ermittelt, um die Wahrheit aufzudecken.\n10. Sobald die Ermittlungen abgeschlossen sind, wird festgelegt, gegen welche Paragraphen verstoßen wurde.\n11. Es wird nun das Strafmaß bestimmt oder der Fall fallen gelassen (z. B. wegen fehlenden Beweisen oder Aussage gegen Aussage).'
+                    },
+                    {
+                        id: 'b-straf-2',
+                        type: 'section',
+                        heading: 'Bestimmung des Strafmaßes',
+                        content: 'Zur Bestimmung des Strafmaßes wird die Akte des Straftäters geprüft: Sind bereits Strafakten vorhanden? Kam die begangene Tat schon einmal vor und wie oft? Des Weiteren wird darauf geachtet, wie kooperativ der Straftäter war. Am Ende entscheidet der Leitende LEO über das Strafmaß, wobei darauf geachtet werden muss, dass die Strafe gerecht ausfällt.'
+                    }
+                ]
+            },
+            {
+                id: 'page-tribunal',
+                category: 'Kapitel 8 • Militärgericht',
+                title: 'Tribunal Leitfaden',
+                blocks: [
+                    {
+                        id: 'b-trib-1',
+                        type: 'section',
+                        heading: 'Durchführung eines Militär-Tribunals (Schritte 1–9)',
+                        content: '1) Der Leitende LEO bzw. der Ankläger organisiert das Tribunal und bestimmt, ob es öffentlich ist oder nicht.\n\n2) Ein LEOS übernimmt den Richterposten, falls nicht verfügbar ein SGT+ der ST. Der Richter darf 2 Nebenrichter bestimmen; dabei ist egal, wer es ist, sie dürfen nur keinen Bezug zu dem Angeklagten haben und beide dürfen nicht in derselben Einheit sein.\n\n3) Es wird eine Anklage aufgestellt und dem Straftäter wird eine Verteidigung gestellt (oder er verteidigt sich selbst, wenn er es wünscht oder keiner verfügbar ist).\n\n4) Der Ankläger organisiert die Zeugen (falls vorhanden) und die Beweise, um sie im Verlauf des Tribunals vorzubringen; dasselbe macht die Verteidigung.\n\n5) Es wird ein Funk eingerichtet für alle Tribunal-Beteiligten und es wird darauf geachtet, dass der Angeklagte ein Comlink erhält, das nur für den Tribunals-Funk ausgelegt ist.\n\n6) Sobald alles bereit ist und beginnt, hält zuerst die Anklage eine Anfangsrede. Dort stellt sie kurz vor, worum es in diesem Tribunal geht und welche Strafe sie für den Angeklagten fordert.\n\n7) Die Verteidigung erhält auch die Möglichkeit, eine kurze Anrede zu halten, und stellt ebenfalls eine Forderung, was mit dem Angeklagten passieren soll.\n\n8) Der Richter entscheidet nun über den weiteren Ablauf und leitet das Tribunal. Sobald die Anklage einen Beweis vorgestellt oder einen Zeugen befragt hat, erhält die Verteidigung die Möglichkeit, den Zeugen zu befragen oder Fragen/Anmerkungen zum Beweis zu stellen; danach sind Richter und Nebenrichter dran. Danach kann die Verteidigung einen Zeugen oder Beweis vorbringen – so lange, bis keine Zeugen oder Beweise mehr vorliegen.\n\n9) Am Ende ziehen sich Richter und Nebenrichter zurück, beraten sich über das Urteil und verkünden es danach.'
+                    }
+                ]
+            },
+            {
+                id: 'page-vorlage',
+                category: 'Kapitel 9 • Formulare',
+                title: 'Strafakte Vorlage',
+                blocks: [
+                    {
+                        id: 'b-vorl-1',
+                        type: 'table',
+                        heading: 'Standard-Vorlage für Gefängnis- & Strafakten',
+                        headers: ['Feld', 'Auszufüllender Inhalt'],
+                        rows: [
+                            ['Name', 'Rang und Name des Erstellers'],
+                            ['Soldier', 'Name des Straftäters'],
+                            ['Crime', 'Paragraf / Paragrafen aus dem RSGB'],
+                            ['Story', 'Story: [Kurzbeschreibung was passiert ist] | Zeugen: ... | Sonstiges: LEOS angefordert (Ja/Nein, wer war LEOS und ob er das Strafmaß angepasst hat) | Wie kooperativ war der Straftäter'],
+                            ['Arrest Time', 'Strafminuten | Verwarnung']
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // AUTHENTIFIZIERUNG & BERECHTIGUNG PRÜFEN
+        onAuthStateChanged(auth, async (user) => {
+            const overlay = document.getElementById('access-overlay');
+            const appContainer = document.getElementById('handbook-app');
+
+            if (!user) {
+                showAccessDenied('Nicht angemeldet', 'Bitte melde dich zuerst über das Klon Guard Hauptterminal an.');
+                return;
+            }
+
+            try {
+                const profileSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid));
+                if (profileSnap.exists()) {
+                    const data = profileSnap.data();
+                    userLevel = Number(data.level || 0);
+                    userName = data.klonId || user.email.split('@')[0];
+                } else {
+                    userLevel = 0;
+                }
+
+                if (userLevel < 1) {
+                    showAccessDenied('Freischaltung Ausstehend (Stufe 0)', 'Dein Konto muss erst durch die Führungsebene freigeschaltet werden (mindestens Sicherheitsstufe 1).');
+                    return;
+                }
+
+                // Zugriff gewährt (Stufe 1+)
+                overlay.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+
+                document.getElementById('badge-user-name').innerText = userName;
+                document.getElementById('badge-user-level').innerText = `STUFE ${userLevel}`;
+
+                // Stufe 4: Bearbeitungsfunktionen freischalten
+                if (userLevel >= 4) {
+                    const editBtn = document.getElementById('toggle-edit-mode-btn');
+                    editBtn.classList.remove('hidden');
+                    editBtn.classList.add('flex');
+                    document.getElementById('sidebar-admin-controls').classList.remove('hidden');
+                    document.getElementById('mobile-add-page-btn').classList.remove('hidden');
+                }
+
+                initHandbookListener();
+            } catch (err) {
+                console.error('Fehler beim Prüfen der Berechtigung:', err);
+                showAccessDenied('Verbindungsfehler', 'Sicherheitsprofil konnte nicht geladen werden.');
+            }
+        });
+
+        function showAccessDenied(title, desc) {
+            document.getElementById('overlay-title').innerText = title;
+            document.getElementById('overlay-desc').innerText = desc;
+            document.getElementById('overlay-back-btn').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ECHTZEIT-DATENBANK FÜR DAS HANDBUCH
+        function initHandbookListener() {
+            onSnapshot(HANDBOOK_DOC_REF, async (snap) => {
+                if (snap.exists() && Array.isArray(snap.data().pages) && snap.data().pages.length > 0) {
+                    handbookPages = snap.data().pages;
+                } else {
+                    handbookPages = JSON.parse(JSON.stringify(DEFAULT_HANDBOOK_PAGES));
+                    // Initial in Firestore speichern, damit alle Trooper dieselbe Version sehen
+                    try {
+                        await setDoc(HANDBOOK_DOC_REF, { pages: handbookPages });
+                    } catch (e) {
+                        console.warn('Lokaler Fallback aktiv:', e);
+                    }
+                }
+
+                if (currentPageIndex >= handbookPages.length) {
+                    currentPageIndex = Math.max(0, handbookPages.length - 1);
+                }
+                renderHandbookUI(false);
+            });
+        }
+
+        async function saveHandbookToCloud() {
+            if (userLevel < 4) return;
+            try {
+                await setDoc(HANDBOOK_DOC_REF, {
+                    pages: handbookPages,
+                    updatedBy: userName,
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error('Fehler beim Speichern des Handbuchs:', err);
+                alert('Fehler beim Speichern in der Cloud.');
+            }
+        }
+
+        // UI RENDERN
+        function renderHandbookUI(animate = true) {
+            const page = handbookPages[currentPageIndex];
+            if (!page) return;
+
+            // Kapitel-Register (Sidebar)
+            const tabsList = document.getElementById('chapter-tabs-list');
+            const mobileSelect = document.getElementById('mobile-chapter-select');
+            tabsList.innerHTML = '';
+            mobileSelect.innerHTML = '';
+
+            handbookPages.forEach((p, idx) => {
+                const isActive = idx === currentPageIndex;
+                const btn = document.createElement('button');
+                btn.onclick = () => goToPage(idx);
+                btn.className = isActive
+                    ? 'w-full text-left px-3 py-2.5 rounded-lg bg-shockRed text-white font-orbitron font-bold text-xs flex items-center justify-between red-glow transition'
+                    : 'w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:bg-republicBorder/70 hover:text-white font-rajdhani font-semibold text-sm flex items-center justify-between transition';
+                btn.innerHTML = `
+                    <span class="truncate pr-2">${idx + 1}. ${escapeHtml(p.title)}</span>
+                    <span class="text-[10px] font-mono opacity-75 shrink-0">S.${idx + 1}</span>
+                `;
+                tabsList.appendChild(btn);
+
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.text = `Seite ${idx + 1}: ${p.title}`;
+                if (isActive) opt.selected = true;
+                mobileSelect.appendChild(opt);
+            });
+
+            // Kopf- & Fußzeile der Seite
+            document.getElementById('page-category-label').innerText = page.category || 'Kapitel';
+            document.getElementById('page-number-top').innerText = `SEITE ${currentPageIndex + 1} / ${handbookPages.length}`;
+            document.getElementById('page-footer-indicator').innerText = `— SEITE ${currentPageIndex + 1} VON ${handbookPages.length} —`;
+            document.getElementById('page-title-display').innerText = page.title;
+
+            // Blättern-Buttons Status
+            document.getElementById('prev-page-btn').disabled = currentPageIndex === 0;
+            document.getElementById('next-page-btn').disabled = currentPageIndex >= handbookPages.length - 1;
+
+            // Stufe 4 Admin-Leiste
+            const adminBar = document.getElementById('page-admin-bar');
+            if (userLevel >= 4 && isEditMode) {
+                adminBar.classList.remove('hidden');
+                document.getElementById('edit-page-category').value = page.category || '';
+                document.getElementById('edit-page-title').value = page.title || '';
+            } else {
+                adminBar.classList.add('hidden');
+            }
+
+            // Blöcke der Seite rendern
+            const blocksContainer = document.getElementById('page-blocks-container');
+            if (animate) {
+                blocksContainer.classList.remove('page-animate');
+                void blocksContainer.offsetWidth;
+                blocksContainer.classList.add('page-animate');
+            }
+            blocksContainer.innerHTML = '';
+
+            if (!page.blocks || page.blocks.length === 0) {
+                blocksContainer.innerHTML = `<p class="text-sm text-gray-500 font-mono italic">Diese Handbuch-Seite enthält noch keine Einträge.</p>`;
+            } else {
+                page.blocks.forEach((block, bIdx) => {
+                    blocksContainer.appendChild(renderBlockElement(block, bIdx));
+                });
+            }
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderBlockElement(block, bIdx) {
+            const wrapper = document.createElement('div');
+            const canEdit = userLevel >= 4 && isEditMode;
+
+            // Admin Toolbar pro Block
+            let adminControlsHtml = '';
+            if (canEdit) {
+                adminControlsHtml = `
+                    <div class="flex items-center justify-end gap-1.5 mb-2 pb-1.5 border-b border-shockRed/30">
+                        <span class="text-[10px] font-mono text-red-400 mr-auto uppercase">Block #${bIdx + 1} (${block.type})</span>
+                        ${block.type === 'image' ? `
+                            <button onclick="openImageModal('${block.id}')" class="px-2 py-1 bg-shockRed/20 hover:bg-shockRed text-white rounded text-[11px] font-orbitron flex items-center gap-1">
+                                <i data-lucide="sliders" class="w-3 h-3"></i> Bild bearbeiten
+                            </button>
+                        ` : ''}
+                        <button onclick="moveBlock(${bIdx}, -1)" class="p-1 bg-black/70 hover:bg-shockRed/30 rounded text-gray-300" title="Nach oben"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="moveBlock(${bIdx}, 1)" class="p-1 bg-black/70 hover:bg-shockRed/30 rounded text-gray-300" title="Nach unten"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="deleteBlock(${bIdx})" class="p-1 bg-red-950 hover:bg-red-700 text-red-200 rounded" title="Block löschen"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                `;
+            }
+
+            // TYP 1: TEXT / SECTION
+            if (block.type === 'section') {
+                wrapper.className = 'bg-black/45 border border-republicBorder hover:border-shockRed/50 rounded-xl p-5 transition';
+                if (canEdit) {
+                    wrapper.innerHTML = `
+                        ${adminControlsHtml}
+                        <div class="space-y-2.5">
+                            <input type="text" value="${escapeAttr(block.heading || '')}" onchange="updateSectionBlock(${bIdx}, 'heading', this.value)" placeholder="Abschnitts-Überschrift (z. B. §1.0 ...)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 font-orbitron font-bold text-shockRed text-base">
+                            <textarea rows="5" onchange="updateSectionBlock(${bIdx}, 'content', this.value)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-3 text-sm text-gray-200 leading-relaxed font-rajdhani">${escapeHtml(block.content || '')}</textarea>
+                        </div>
+                    `;
+                } else {
+                    wrapper.innerHTML = `
+                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-2.5 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${escapeHtml(block.heading)}</h3>` : ''}
+                        <div class="text-[15px] sm:text-base text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(block.content || '')}</div>
+                    `;
+                }
+            }
+
+            // TYP 2: TABELLE
+            else if (block.type === 'table') {
+                wrapper.className = 'bg-black/45 border border-republicBorder rounded-xl p-5 overflow-hidden';
+                const headers = block.headers || ['Spalte 1', 'Spalte 2'];
+                const rows = block.rows || [];
+
+                if (canEdit) {
+                    let headerInputs = headers.map((h, hIdx) => `
+                        <th class="p-2 bg-black/80 border border-republicBorder">
+                            <input type="text" value="${escapeAttr(h)}" onchange="updateTableHeader(${bIdx}, ${hIdx}, this.value)" class="w-full bg-transparent text-red-400 font-orbitron text-xs uppercase focus:outline-none">
+                        </th>
+                    `).join('');
+
+                    let rowsHtml = rows.map((row, rIdx) => `
+                        <tr>
+                            ${headers.map((_, cIdx) => `
+                                <td class="p-1.5 border border-republicBorder bg-black/50">
+                                    <input type="text" value="${escapeAttr(row[cIdx] || '')}" onchange="updateTableCell(${bIdx}, ${rIdx}, ${cIdx}, this.value)" class="w-full bg-transparent text-xs text-gray-200 font-mono focus:outline-none">
+                                </td>
+                            `).join('')}
+                            <td class="p-1.5 border border-republicBorder text-center w-10">
+                                <button onclick="deleteTableRow(${bIdx}, ${rIdx})" class="text-red-400 hover:text-red-200"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                            </td>
+                        </tr>
+                    `).join('');
+
+                    wrapper.innerHTML = `
+                        ${adminControlsHtml}
+                        <input type="text" value="${escapeAttr(block.heading || '')}" onchange="updateSectionBlock(${bIdx}, 'heading', this.value)" placeholder="Tabellen-Überschrift" class="w-full mb-3 bg-black/80 border border-republicBorder rounded px-3 py-1.5 font-orbitron font-bold text-shockRed text-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse text-left">
+                                <thead><tr>${headerInputs}<th class="p-2 bg-black/80 border border-republicBorder w-10"></th></tr></thead>
+                                <tbody>${rowsHtml}</tbody>
+                            </table>
+                        </div>
+                        <div class="mt-3 flex gap-2">
+                            <button onclick="addTableRow(${bIdx})" class="px-3 py-1 bg-shockRed/20 hover:bg-shockRed text-white rounded text-xs font-orbitron">+ Zeile hinzufügen</button>
+                            <button onclick="addTableColumn(${bIdx})" class="px-3 py-1 bg-black/80 hover:bg-republicBorder text-gray-300 rounded text-xs font-orbitron">+ Spalte</button>
+                        </div>
+                    `;
+                } else {
+                    const ths = headers.map(h => `<th class="p-3 font-orbitron text-xs uppercase text-red-400 border-b-2 border-shockRed/50 bg-black/70">${escapeHtml(h)}</th>`).join('');
+                    const trs = rows.map(row => `
+                        <tr class="border-b border-republicBorder/60 hover:bg-shockRed/5 transition">
+                            ${headers.map((_, cIdx) => `<td class="p-3 text-sm text-gray-200 ${cIdx === 0 ? 'font-bold text-white font-orbitron text-xs' : ''}">${escapeHtml(row[cIdx] || '')}</td>`).join('')}
+                        </tr>
+                    `).join('');
+
+                    wrapper.innerHTML = `
+                        ${block.heading ? `<h3 class="font-orbitron font-bold text-lg text-shockRed mb-3 flex items-center gap-2"><span class="w-1.5 h-1.5 bg-shockRed rounded-full"></span>${escapeHtml(block.heading)}</h3>` : ''}
+                        <div class="overflow-x-auto rounded-lg border border-republicBorder">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr>${ths}</tr></thead>
+                                <tbody>${trs}</tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+            }
+
+            // TYP 3: BILD
+            else if (block.type === 'image') {
+                wrapper.className = canEdit ? 'bg-black/45 border border-shockRed/50 rounded-xl p-4' : 'py-2';
+
+                const sizeMap = {
+                    small: 'max-w-xs',
+                    medium: 'max-w-lg',
+                    large: 'max-w-2xl',
+                    full: 'w-full'
+                };
+                const alignMap = {
+                    left: 'mr-auto text-left',
+                    center: 'mx-auto text-center',
+                    right: 'ml-auto text-right'
+                };
+                const styleMap = {
+                    glow: 'border-2 border-shockRed/70 rounded-xl red-glow',
+                    dossier: 'border border-republicBorder rounded-lg p-1.5 bg-black/80',
+                    clean: 'rounded-lg'
+                };
+
+                const widthClass = sizeMap[block.size || 'medium'] || 'max-w-lg';
+                const alignClass = alignMap[block.align || 'center'] || 'mx-auto text-center';
+                const frameClass = styleMap[block.style || 'glow'] || styleMap.glow;
+
+                wrapper.innerHTML = `
+                    ${adminControlsHtml}
+                    <figure class="${widthClass} ${alignClass}">
+                        <img src="${escapeAttr(block.url)}" alt="${escapeAttr(block.caption || 'Handbuch Bild')}" class="w-full h-auto object-contain ${frameClass}">
+                        ${block.caption ? `<figcaption class="mt-2 text-xs font-mono text-gray-400 italic">${escapeHtml(block.caption)}</figcaption>` : ''}
+                    </figure>
+                `;
+            }
+
+            return wrapper;
+        }
+
+        // NAVIGATION & BLÄTTERN
+        window.changePage = function(delta) {
+            const next = currentPageIndex + delta;
+            if (next >= 0 && next < handbookPages.length) {
+                currentPageIndex = next;
+                renderHandbookUI(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        };
+
+        window.goToPage = function(index) {
+            if (index >= 0 && index < handbookPages.length) {
+                currentPageIndex = index;
+                renderHandbookUI(true);
+            }
+        };
+
+        // Tastatur-Pfeile zum Blättern (wenn man nicht gerade in einem Input tippt)
+        document.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (e.key === 'ArrowRight') changePage(1);
+            if (e.key === 'ArrowLeft') changePage(-1);
+        });
+
+        // SUCHE IM HANDBUCH
+        window.handleSearch = function(query) {
+            const bar = document.getElementById('search-results-bar');
+            const list = document.getElementById('search-results-list');
+            const q = query.trim().toLowerCase();
+
+            if (!q) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            const matches = [];
+            handbookPages.forEach((p, idx) => {
+                const fullText = JSON.stringify(p).toLowerCase();
+                if (fullText.includes(q)) {
+                    matches.push({ idx, title: p.title, category: p.category });
+                }
+            });
+
+            bar.classList.remove('hidden');
+            list.innerHTML = '';
+
+            if (matches.length === 0) {
+                list.innerHTML = `<span class="text-xs font-mono text-gray-400">Keine Treffer gefunden.</span>`;
+                return;
+            }
+
+            matches.forEach(m => {
+                const btn = document.createElement('button');
+                btn.onclick = () => {
+                    goToPage(m.idx);
+                };
+                btn.className = 'px-3 py-1.5 bg-black/80 hover:bg-shockRed border border-shockRed/50 rounded-lg text-xs font-orbitron text-white transition';
+                btn.innerText = `Seite ${m.idx + 1}: ${m.title}`;
+                list.appendChild(btn);
+            });
+        };
+
+        window.clearSearch = function() {
+            document.getElementById('handbook-search').value = '';
+            document.getElementById('search-results-bar').classList.add('hidden');
+        };
+
+        // STUFE 4 EDITOR-FUNKTIONEN
+        window.toggleEditMode = function() {
+            if (userLevel < 4) return;
+            isEditMode = !isEditMode;
+            const btn = document.getElementById('toggle-edit-mode-btn');
+            const label = document.getElementById('edit-mode-label');
+
+            if (isEditMode) {
+                btn.classList.add('bg-shockRed', 'text-white');
+                label.innerText = 'Editor Aktiv';
+            } else {
+                btn.classList.remove('bg-shockRed');
+                label.innerText = 'Bearbeiten';
+            }
+            renderHandbookUI(false);
+        };
+
+        window.openNewPageModal = function() {
+            if (userLevel < 4) return;
+            document.getElementById('new-page-modal').classList.remove('hidden');
+        };
+
+        window.closeNewPageModal = function() {
+            document.getElementById('new-page-modal').classList.add('hidden');
+        };
+
+        window.handleCreateNewPage = async function(e) {
+            e.preventDefault();
+            if (userLevel < 4) return;
+
+            const category = document.getElementById('new-page-category').value.trim();
+            const title = document.getElementById('new-page-title').value.trim();
+            const initialText = document.getElementById('new-page-initial-text').value.trim();
+
+            const newPage = {
+                id: 'page-' + Date.now(),
+                category: category || `Kapitel ${handbookPages.length + 1}`,
+                title,
+                blocks: initialText ? [{
+                    id: 'block-' + Date.now(),
+                    type: 'section',
+                    heading: title,
+                    content: initialText
+                }] : []
+            };
+
+            handbookPages.push(newPage);
+            currentPageIndex = handbookPages.length - 1;
+            isEditMode = true;
+            document.getElementById('edit-mode-label').innerText = 'Editor Aktiv';
+
+            closeNewPageModal();
+            e.target.reset();
+            await saveHandbookToCloud();
+            renderHandbookUI(true);
+        };
+
+        window.updatePageMeta = async function() {
+            if (userLevel < 4) return;
+            const page = handbookPages[currentPageIndex];
+            if (!page) return;
+            page.category = document.getElementById('edit-page-category').value;
+            page.title = document.getElementById('edit-page-title').value || 'Unbenannte Seite';
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.moveCurrentPage = async function(dir) {
+            if (userLevel < 4) return;
+            const targetIdx = currentPageIndex + dir;
+            if (targetIdx < 0 || targetIdx >= handbookPages.length) return;
+            const temp = handbookPages[currentPageIndex];
+            handbookPages[currentPageIndex] = handbookPages[targetIdx];
+            handbookPages[targetIdx] = temp;
+            currentPageIndex = targetIdx;
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.deleteCurrentPage = async function() {
+            if (userLevel < 4) return;
+            if (handbookPages.length <= 1) {
+                alert('Das Handbuch muss mindestens eine Seite enthalten.');
+                return;
+            }
+            if (!confirm(`Möchtest du die Seite "${handbookPages[currentPageIndex].title}" wirklich löschen?`)) return;
+            handbookPages.splice(currentPageIndex, 1);
+            if (currentPageIndex >= handbookPages.length) currentPageIndex = handbookPages.length - 1;
+            await saveHandbookToCloud();
+            renderHandbookUI(true);
+        };
+
+        window.addBlockToCurrentPage = async function(type) {
+            if (userLevel < 4) return;
+            const page = handbookPages[currentPageIndex];
+            if (!page.blocks) page.blocks = [];
+
+            if (type === 'section') {
+                page.blocks.push({
+                    id: 'b-' + Date.now(),
+                    type: 'section',
+                    heading: 'Neuer Abschnitt',
+                    content: 'Hier den Text eintragen...'
+                });
+            } else if (type === 'table') {
+                page.blocks.push({
+                    id: 'b-' + Date.now(),
+                    type: 'table',
+                    heading: 'Neue Tabelle',
+                    headers: ['Bezeichnung', 'Details'],
+                    rows: [['Eintrag 1', 'Beschreibung 1']]
+                });
+            }
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.updateSectionBlock = async function(bIdx, field, value) {
+            if (userLevel < 4) return;
+            handbookPages[currentPageIndex].blocks[bIdx][field] = value;
+            await saveHandbookToCloud();
+        };
+
+        window.updateTableHeader = async function(bIdx, hIdx, value) {
+            if (userLevel < 4) return;
+            handbookPages[currentPageIndex].blocks[bIdx].headers[hIdx] = value;
+            await saveHandbookToCloud();
+        };
+
+        window.updateTableCell = async function(bIdx, rIdx, cIdx, value) {
+            if (userLevel < 4) return;
+            handbookPages[currentPageIndex].blocks[bIdx].rows[rIdx][cIdx] = value;
+            await saveHandbookToCloud();
+        };
+
+        window.addTableRow = async function(bIdx) {
+            if (userLevel < 4) return;
+            const block = handbookPages[currentPageIndex].blocks[bIdx];
+            block.rows.push(new Array(block.headers.length).fill(''));
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.addTableColumn = async function(bIdx) {
+            if (userLevel < 4) return;
+            const block = handbookPages[currentPageIndex].blocks[bIdx];
+            block.headers.push('Neue Spalte');
+            block.rows.forEach(r => r.push(''));
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.deleteTableRow = async function(bIdx, rIdx) {
+            if (userLevel < 4) return;
+            handbookPages[currentPageIndex].blocks[bIdx].rows.splice(rIdx, 1);
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.moveBlock = async function(bIdx, dir) {
+            if (userLevel < 4) return;
+            const blocks = handbookPages[currentPageIndex].blocks;
+            const target = bIdx + dir;
+            if (target < 0 || target >= blocks.length) return;
+            const temp = blocks[bIdx];
+            blocks[bIdx] = blocks[target];
+            blocks[target] = temp;
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.deleteBlock = async function(bIdx) {
+            if (userLevel < 4) return;
+            handbookPages[currentPageIndex].blocks.splice(bIdx, 1);
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        // BILDER HINZUFÜGEN & BEARBEITEN (STUFE 4)
+        window.openImageModal = function(blockId) {
+            if (userLevel < 4) return;
+            editingImageBlockId = blockId;
+            const modal = document.getElementById('image-editor-modal');
+            const titleEl = document.getElementById('image-modal-title');
+            const urlInput = document.getElementById('image-url-input');
+            const captionInput = document.getElementById('image-caption-input');
+            const sizeInput = document.getElementById('image-size-input');
+            const alignInput = document.getElementById('image-align-input');
+            const styleInput = document.getElementById('image-style-input');
+            document.getElementById('image-file-input').value = '';
+
+            if (blockId) {
+                titleEl.innerHTML = `<i data-lucide="sliders" class="text-shockRed"></i> Bild bearbeiten`;
+                const block = handbookPages[currentPageIndex].blocks.find(b => b.id === blockId);
+                if (block) {
+                    urlInput.value = block.url || '';
+                    captionInput.value = block.caption || '';
+                    sizeInput.value = block.size || 'medium';
+                    alignInput.value = block.align || 'center';
+                    styleInput.value = block.style || 'glow';
+                }
+            } else {
+                titleEl.innerHTML = `<i data-lucide="image-plus" class="text-shockRed"></i> Bild im Handbuch einfügen`;
+                urlInput.value = '';
+                captionInput.value = '';
+                sizeInput.value = 'medium';
+                alignInput.value = 'center';
+                styleInput.value = 'glow';
+            }
+
+            updateImagePreview();
+            modal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeImageModal = function() {
+            document.getElementById('image-editor-modal').classList.add('hidden');
+        };
+
+        // Bild automatisch skalieren/komprimieren, damit es sicher in Firestore gespeichert werden kann
+        window.handleImageFileSelect = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 1000;
+                    let w = img.width;
+                    let h = img.height;
+
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    document.getElementById('image-url-input').value = compressedDataUrl;
+                    updateImagePreview();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.updateImagePreview = function() {
+            const url = document.getElementById('image-url-input').value.trim();
+            const wrapper = document.getElementById('image-preview-wrapper');
+            const img = document.getElementById('image-preview-img');
+            if (url) {
+                img.src = url;
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        };
+
+        window.handleSaveImageBlock = async function(e) {
+            e.preventDefault();
+            if (userLevel < 4) return;
+
+            const url = document.getElementById('image-url-input').value.trim();
+            if (!url) {
+                alert('Bitte wähle ein Bild aus oder gib eine Bild-URL ein.');
+                return;
+            }
+
+            const caption = document.getElementById('image-caption-input').value.trim();
+            const size = document.getElementById('image-size-input').value;
+            const align = document.getElementById('image-align-input').value;
+            const style = document.getElementById('image-style-input').value;
+
+            const page = handbookPages[currentPageIndex];
+            if (!page.blocks) page.blocks = [];
+
+            if (editingImageBlockId) {
+                const idx = page.blocks.findIndex(b => b.id === editingImageBlockId);
+                if (idx !== -1) {
+                    page.blocks[idx] = { ...page.blocks[idx], url, caption, size, align, style };
+                }
+            } else {
+                page.blocks.push({
+                    id: 'img-' + Date.now(),
+                    type: 'image',
+                    url,
+                    caption,
+                    size,
+                    align,
+                    style
+                });
+            }
+
+            closeImageModal();
+            await saveHandbookToCloud();
+            renderHandbookUI(false);
+        };
+
+        window.resetToDefaultHandbook = async function() {
+            if (userLevel < 4) return;
+            if (!confirm('Alle eigenen Änderungen verwerfen und das ursprüngliche Standard-Handbuch wiederherstellen?')) return;
+            handbookPages = JSON.parse(JSON.stringify(DEFAULT_HANDBOOK_PAGES));
+            currentPageIndex = 0;
+            await saveHandbookToCloud();
+            renderHandbookUI(true);
+        };
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function escapeAttr(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+    </script>
+</body>
+</html>
