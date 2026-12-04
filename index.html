@@ -215,13 +215,13 @@
                             <span id="lock-icon-regeln"></span> <i data-lucide="book-open" class="w-4 h-4"></i> Regeln
                         </button>
 
-                        <!-- Ausbildung mit Hover-Dropdown -->
-                        <div class="relative group">
-                            <button onclick="switchTab('ausbildung')" id="btn-ausbildung" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2">
+                        <!-- Ausbildung mit Hover-Dropdown (direkte Ausbildungsseite entfernt) -->
+                        <div class="relative group" id="ausbildung-dropdown-wrapper">
+                            <button type="button" onclick="toggleAusbildungDropdown(event)" id="btn-ausbildung" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2 hover:border-shockRed/50">
                                 <span id="lock-icon-ausbildung"></span> <i data-lucide="award" class="w-4 h-4"></i> Ausbildung <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-red-400 transition-transform group-hover:rotate-180"></i>
                             </button>
 
-                            <div class="absolute left-0 top-full pt-1 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <div id="ausbildung-dropdown-menu" class="hidden group-hover:block absolute left-0 top-full pt-1 w-48 z-50">
                                 <div class="bg-republicPanel border-2 border-shockRed rounded-xl shadow-2xl p-1.5 red-glow space-y-0.5">
                                     <a href="handbuch.html" class="flex items-center gap-2 px-3 py-2 text-xs font-orbitron font-bold text-gray-200 hover:text-white hover:bg-shockRed/30 rounded-lg transition">
                                         <i data-lucide="book" class="w-4 h-4 text-shockRed"></i> Handbuch
@@ -298,9 +298,86 @@
 
             <!-- TAB 1: STARTSEITE / HAUPTQUARTIER -->
             <div id="tab-home" class="tab-content block space-y-8">
-                
+
+                <!-- STUFE 4 EDITOR-TOOLBAR FÜR DIE STARTSEITE -->
+                <div id="home-editor-toolbar" class="hidden bg-republicPanel border-2 border-shockRed rounded-2xl p-4 red-glow">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-shockRed"></i>
+                            <span class="font-orbitron font-bold text-xs sm:text-sm text-white uppercase tracking-wider">
+                                Hauptquartier Editor (Stufe 4)
+                            </span>
+                            <span id="home-save-status" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-black/70 border border-republicBorder text-emerald-400">
+                                Cloud Synchron
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="toggle-home-edit-btn" onclick="toggleHomeEditMode()" class="px-3.5 py-2 rounded-lg bg-shockRed/20 hover:bg-shockRed border border-shockRed text-white font-orbitron font-bold text-xs uppercase flex items-center gap-1.5 transition">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                <span id="home-edit-btn-label">Startseite Bearbeiten</span>
+                            </button>
+
+                            <button type="button" id="home-save-now-btn" onclick="saveHomeDataToCloud(true)" class="hidden px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-orbitron font-bold text-xs uppercase flex items-center gap-1.5 transition">
+                                <i data-lucide="save" class="w-4 h-4"></i> Speichern
+                            </button>
+
+                            <button type="button" id="home-reset-btn" onclick="resetHomeToDefault()" class="hidden px-3 py-2 rounded-lg bg-black/70 hover:bg-red-950 border border-republicBorder hover:border-shockRed text-gray-300 hover:text-red-300 font-mono text-xs flex items-center gap-1 transition">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Standard
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Erweiterte Editor-Aktionen wenn aktiv -->
+                    <div id="home-edit-controls" class="hidden mt-4 pt-4 border-t border-shockRed/40 space-y-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="addHomeCard('info')" class="bg-black/80 hover:bg-shockRed/30 border border-shockRed/50 text-white px-3 py-1.5 rounded-lg text-xs font-orbitron flex items-center gap-1.5 transition">
+                                <i data-lucide="plus-square" class="w-3.5 h-3.5 text-shockRed"></i> + Text / Info-Karte
+                            </button>
+                            <button type="button" onclick="addHomeCard('list')" class="bg-black/80 hover:bg-shockRed/30 border border-shockRed/50 text-white px-3 py-1.5 rounded-lg text-xs font-orbitron flex items-center gap-1.5 transition">
+                                <i data-lucide="list-plus" class="w-3.5 h-3.5 text-shockRed"></i> + Aufgaben- / Punkte-Karte
+                            </button>
+                            <button type="button" onclick="addHomeCard('keyvalue')" class="bg-black/80 hover:bg-shockRed/30 border border-shockRed/50 text-white px-3 py-1.5 rounded-lg text-xs font-orbitron flex items-center gap-1.5 transition">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-shockRed"></i> + Führungs- / Kontakt-Karte
+                            </button>
+                            <button type="button" onclick="addHomeCard('image')" class="bg-shockRed hover:bg-shockRedBright text-white px-3 py-1.5 rounded-lg text-xs font-orbitron font-bold flex items-center gap-1.5 transition red-glow">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> + Bild-Karte
+                            </button>
+                            <button type="button" onclick="clearAllHomeCards()" class="ml-auto bg-red-950/80 hover:bg-red-700 border border-red-500/50 text-red-200 px-3 py-1.5 rounded-lg text-xs font-orbitron flex items-center gap-1.5 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Alle Karten löschen
+                            </button>
+                        </div>
+
+                        <!-- Hero-Bereich bearbeiten -->
+                        <div class="bg-black/60 border border-republicBorder rounded-xl p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-orbitron text-[10px] text-gray-400 uppercase mb-1">Hero-Titel (Weiß)</label>
+                                <input type="text" id="home-hero-title-main" onchange="updateHomeHeroField('titleMain', this.value)" class="w-full bg-republicDark border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 text-xs text-white font-orbitron">
+                            </div>
+                            <div>
+                                <label class="block font-orbitron text-[10px] text-gray-400 uppercase mb-1">Hero-Titel (Rot hervorgehoben)</label>
+                                <input type="text" id="home-hero-title-accent" onchange="updateHomeHeroField('titleAccent', this.value)" class="w-full bg-republicDark border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 text-xs text-red-400 font-orbitron font-bold">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block font-orbitron text-[10px] text-gray-400 uppercase mb-1">Begrüßungstext / Beschreibung</label>
+                                <textarea id="home-hero-subtitle" rows="2" onchange="updateHomeHeroField('subtitle', this.value)" class="w-full bg-republicDark border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 text-xs text-gray-200 font-mono"></textarea>
+                            </div>
+                            <div class="md:col-span-2 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                                <div class="flex-grow w-full">
+                                    <label class="block font-orbitron text-[10px] text-gray-400 uppercase mb-1">Logo-Bildpfad oder URL (Standard: logo.png)</label>
+                                    <input type="text" id="home-hero-logo" onchange="updateHomeHeroField('logoUrl', this.value)" class="w-full bg-republicDark border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 text-xs text-white font-mono">
+                                </div>
+                                <label class="cursor-pointer shrink-0 mt-0 sm:mt-4 bg-black/80 hover:bg-shockRed/30 border border-shockRed/50 text-white px-3 py-2 rounded-lg text-xs font-orbitron flex items-center gap-1.5 transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5 text-shockRed"></i> Logo hochladen
+                                    <input type="file" accept="image/*" onchange="handleHomeHeroLogoUpload(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- HERO LOGO AREA -->
-                <div class="relative bg-republicPanel border-2 border-shockRed/60 rounded-2xl p-8 md:p-12 text-center overflow-hidden red-border-glow pulse-glow-box">
+                <div id="home-hero-banner" class="relative bg-republicPanel border-2 border-shockRed/60 rounded-2xl p-8 md:p-12 text-center overflow-hidden red-border-glow pulse-glow-box">
                     <div class="absolute -right-10 -top-10 w-96 h-96 bg-shockRed/20 rounded-full blur-3xl pointer-events-none"></div>
                     <div class="absolute -left-10 -bottom-10 w-96 h-96 bg-shockRed/20 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -315,70 +392,18 @@
                             </div>
                         </div>
 
-                        <h2 class="text-3xl md:text-5xl font-orbitron font-black text-white tracking-wider uppercase mb-3 drop-shadow-md">
+                        <h2 id="hero-title-display" class="text-3xl md:text-5xl font-orbitron font-black text-white tracking-wider uppercase mb-3 drop-shadow-md">
                             Klon Guard <span class="text-shockRed text-red-glow">Shock Trooper</span>
                         </h2>
-                        <p class="text-lg text-gray-300 max-w-2xl font-medium leading-relaxed">
+                        <p id="hero-subtitle-display" class="text-lg text-gray-300 max-w-2xl font-medium leading-relaxed">
                             Sicherheit, Disziplin und Ordnung im Namen des Obersten Kanzlers und des Galaktischen Senats. Willkommen im offiziellen Informations- und Akten-Netzwerk der Klonschocktruppen.
                         </p>
-
-                        <div class="mt-8 flex flex-wrap gap-4 justify-center">
-                            <a href="#" onclick="switchTab('ausbildung')" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-8 py-3.5 rounded-lg flex items-center gap-2 transition border border-shockRed/60 hover:border-shockRed red-glow">
-                                <i data-lucide="award"></i> Rekrutierung / Tryout
-                            </a>
-                        </div>
                     </div>
                 </div>
 
-                <!-- GRID INFO CARDS -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 hover:border-shockRed transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.3)] group">
-                        <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
-                            <i data-lucide="server" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">GMod Server-Verbindung</h3>
-                        <p class="text-sm text-gray-400 mb-4">Melde dich direkt im republikanischen Hauptquartier auf dem Garrys Mod StarWars RP Server an.</p>
-                        <div class="bg-black/60 p-3 rounded font-mono text-xs text-red-400 flex justify-between items-center border border-shockRed/30">
-                            <span class="tracking-widest">connect 123.456.789:27015</span>
-                            <button onclick="copyToClipboard('connect 123.456.789:27015')" class="hover:text-white transition" title="IP Kopieren">
-                                <i data-lucide="copy" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 hover:border-shockRed transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.3)] group">
-                        <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
-                            <i data-lucide="shield-check" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">Hauptaufgaben</h3>
-                        <ul class="text-sm text-gray-300 space-y-2 list-disc list-inside">
-                            <li>Schutz des Kanzlers &amp; des Senats</li>
-                            <li>Verwaltung des Republik-Gefängnisses</li>
-                            <li>Patrouillen &amp; Personenkontrollen</li>
-                            <li>Durchsetzung des Militär-Gesetzbuches</li>
-                        </ul>
-                    </div>
-
-                    <div class="bg-republicPanel border border-republicBorder rounded-xl p-6 hover:border-shockRed transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.3)] group">
-                        <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
-                            <i data-lucide="user-check" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">Einheitsführung</h3>
-                        <div class="space-y-3 text-sm">
-                            <div class="flex justify-between items-center border-b border-republicBorder/60 pb-2">
-                                <span class="text-gray-400">Commander:</span>
-                                <span class="font-semibold text-white">CC-1010 "Fox"</span>
-                            </div>
-                            <div class="flex justify-between items-center border-b border-republicBorder/60 pb-2">
-                                <span class="text-gray-400">Vice Commanders:</span>
-                                <span class="font-semibold text-white">CT-0408 "Thorn" / "Stone"</span>
-                            </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-400">Direktkontakt:</span>
-                                <span class="font-semibold text-red-400 text-red-glow">Officer der Guard</span>
-                            </div>
-                        </div>
-                    </div>
+                <!-- DYNAMISCHE GRID INFO CARDS -->
+                <div id="home-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Wird dynamisch gerendert -->
                 </div>
 
                 <!-- ANNOUNCEMENTS SECTION (Firebase Live) -->
@@ -474,55 +499,6 @@
                             <p class="text-sm text-gray-300 leading-relaxed">
                                 Der Einsatz des Betäubungstasers gilt als primäres Mittel zur Deeskalation. Tödliche Gewalt ist nur bei direkter Bedrohung für Senatoren, Zivilisten oder Brüder der Republik gestattet.
                             </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 4: AUSBILDUNG -->
-            <div id="tab-ausbildung" class="tab-content hidden space-y-6">
-                <div id="access-denied-ausbildung" class="hidden bg-red-950/80 border-2 border-shockRed p-8 rounded-xl text-center red-glow">
-                    <i data-lucide="lock" class="w-16 h-16 text-shockRed mx-auto mb-3"></i>
-                    <h3 class="font-orbitron font-bold text-2xl text-white uppercase">Zugriff verweigert</h3>
-                    <p class="text-red-300 mt-2">Diese Unterlagen erfordern **Sicherheitsstufe 2 (Ausbilder)** oder höher.</p>
-                </div>
-
-                <div id="access-granted-ausbildung" class="bg-republicPanel border border-republicBorder rounded-xl p-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <div>
-                            <h2 class="font-orbitron font-bold text-3xl text-white uppercase flex items-center gap-3">
-                                <i data-lucide="award" class="text-shockRed text-red-glow"></i> Ausbildungsleitfaden
-                            </h2>
-                            <p class="text-gray-400 text-sm mt-1">Ablauf zur Beförderung vom Rekruten (PVT) zum Vollwertigen Trooper der Guard.</p>
-                        </div>
-                        <span class="text-xs font-mono text-red-400 border border-shockRed/40 px-2.5 py-1 rounded bg-black/50">STUFE 2 FREIGABE</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="bg-black/50 p-6 rounded-lg border border-republicBorder hover:border-shockRed/60 transition red-border-glow">
-                            <h3 class="font-bold text-white font-orbitron mb-4 text-xl flex items-center gap-3">
-                                <span class="w-8 h-8 bg-shockRed text-white rounded-lg flex items-center justify-center font-bold text-sm red-glow">1</span> 
-                                Theoretische Prüfung
-                            </h3>
-                            <ul class="text-sm text-gray-300 space-y-3 list-disc list-inside">
-                                <li>Abfrage des Republikanischen Bußgeldkatalogs</li>
-                                <li>Funkcodes &amp; 10-Codes der Klon Guard</li>
-                                <li>Rechte &amp; Pflichten beim Personenschutz von VIPs</li>
-                                <li>Sicherheitszonen des Stützpunkts</li>
-                            </ul>
-                        </div>
-
-                        <div class="bg-black/50 p-6 rounded-lg border border-republicBorder hover:border-shockRed/60 transition red-border-glow">
-                            <h3 class="font-bold text-white font-orbitron mb-4 text-xl flex items-center gap-3">
-                                <span class="w-8 h-8 bg-shockRed text-white rounded-lg flex items-center justify-center font-bold text-sm red-glow">2</span> 
-                                Praktischer Einsatz
-                            </h3>
-                            <ul class="text-sm text-gray-300 space-y-3 list-disc list-inside">
-                                <li>Fesseln, Durchsuchen &amp; Entwaffnen von Zielpersonen</li>
-                                <li>Nutzung des Betäubungsmodus / Tasers</li>
-                                <li>Formationslauf &amp; VIP-Eskortierung</li>
-                                <li>Gefängnis-Sicherung &amp; Aufstandsbekämpfung</li>
-                            </ul>
                         </div>
                     </div>
                 </div>
@@ -753,11 +729,72 @@
         const db = getFirestore(app);
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
+        const HOME_DOC_REF = doc(db, 'artifacts', appId, 'public', 'data', 'home_page_data', 'main_home');
+
+        const DEFAULT_HOME_DATA = {
+            hero: {
+                titleMain: 'Klon Guard',
+                titleAccent: 'Shock Trooper',
+                subtitle: 'Sicherheit, Disziplin und Ordnung im Namen des Obersten Kanzlers und des Galaktischen Senats. Willkommen im offiziellen Informations- und Akten-Netzwerk der Klonschocktruppen.',
+                logoUrl: 'logo.png'
+            },
+            cards: [
+                {
+                    id: 'card-server',
+                    type: 'info',
+                    icon: 'server',
+                    title: 'GMod Server-Verbindung',
+                    text: 'Melde dich direkt im republikanischen Hauptquartier auf dem Garrys Mod StarWars RP Server an.',
+                    codeSnippet: 'connect 123.456.789:27015'
+                },
+                {
+                    id: 'card-tasks',
+                    type: 'list',
+                    icon: 'shield-check',
+                    title: 'Hauptaufgaben',
+                    items: [
+                        'Schutz des Kanzlers & des Senats',
+                        'Verwaltung des Republik-Gefängnisses',
+                        'Patrouillen & Personenkontrollen',
+                        'Durchsetzung des Militär-Gesetzbuches'
+                    ]
+                },
+                {
+                    id: 'card-command',
+                    type: 'keyvalue',
+                    icon: 'user-check',
+                    title: 'Einheitsführung',
+                    entries: [
+                        { label: 'Commander:', value: 'CC-1010 "Fox"', highlight: false },
+                        { label: 'Vice Commanders:', value: 'CT-0408 "Thorn" / "Stone"', highlight: false },
+                        { label: 'Direktkontakt:', value: 'Officer der Guard', highlight: true }
+                    ]
+                }
+            ]
+        };
 
         let currentUserData = null;
         let authMode = 'login';
         let cachedAkten = [];
         let unsubscribeUserProfile = null;
+        let homeData = JSON.parse(JSON.stringify(DEFAULT_HOME_DATA));
+        let isHomeEditMode = false;
+        let isSavingHome = false;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function escapeAttr(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
 
         function identifierToEmail(identifier) {
             const trimmed = identifier.trim();
@@ -805,13 +842,11 @@
 
                 const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
 
-                // Echtzeit-Profil-Listener für sofortige Stufenänderungen
                 unsubscribeUserProfile = onSnapshot(userDocRef, async (snap) => {
                     if (snap.exists()) {
                         currentUserData = snap.data();
                         currentUserData.level = Number(currentUserData.level ?? 0);
                     } else {
-                        // Prüfen ob erster Benutzer -> Automatisch Commander (Stufe 4)
                         let initialLevel = 0;
                         try {
                             const profilesSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'user_profiles'));
@@ -922,7 +957,6 @@
 
             const level = currentUserData ? Number(currentUserData.level || 0) : 0;
 
-            // Warten-Bildschirm ausblenden, wenn Freischaltung vorliegt (> 0)
             if (level === 0) {
                 pendingScreen.classList.remove('hidden');
                 appScreen.classList.add('hidden');
@@ -951,6 +985,16 @@
                 btnAdmin.classList.add('hidden');
             }
 
+            const homeEditorToolbar = document.getElementById('home-editor-toolbar');
+            if (homeEditorToolbar) {
+                if (level >= 4) {
+                    homeEditorToolbar.classList.remove('hidden');
+                } else {
+                    homeEditorToolbar.classList.add('hidden');
+                    isHomeEditMode = false;
+                }
+            }
+
             document.getElementById('lock-icon-regeln').innerHTML = level < 2 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
             document.getElementById('lock-icon-ausbildung').innerHTML = level < 2 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
             document.getElementById('lock-icon-raenge').innerHTML = level < 3 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
@@ -962,15 +1006,6 @@
             } else {
                 document.getElementById('access-denied-regeln').classList.remove('hidden');
                 document.getElementById('access-granted-regeln').classList.add('hidden');
-            }
-
-            // Training Tab Access
-            if (level >= 2) {
-                document.getElementById('access-denied-ausbildung').classList.add('hidden');
-                document.getElementById('access-granted-ausbildung').classList.remove('hidden');
-            } else {
-                document.getElementById('access-denied-ausbildung').classList.remove('hidden');
-                document.getElementById('access-granted-ausbildung').classList.add('hidden');
             }
 
             // Ranks Tab Access
@@ -991,6 +1026,7 @@
             if (level >= 3) rosterControls.classList.remove('hidden');
             else rosterControls.classList.add('hidden');
 
+            renderHomePage();
             if (window.lucide) lucide.createIcons();
         }
 
@@ -1007,7 +1043,425 @@
             if (window.lucide) lucide.createIcons();
         };
 
+        // STARTSEITE / HAUPTQUARTIER EDITOR & LIVE SYNC
+        function setHomeSaveStatus(text, colorClass = 'text-emerald-400') {
+            const el = document.getElementById('home-save-status');
+            if (!el) return;
+            el.className = `text-[11px] font-mono px-2.5 py-0.5 rounded bg-black/70 border border-republicBorder ${colorClass}`;
+            el.innerText = text;
+        }
+
+        window.toggleHomeEditMode = function() {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            isHomeEditMode = !isHomeEditMode;
+
+            const btnLabel = document.getElementById('home-edit-btn-label');
+            const controls = document.getElementById('home-edit-controls');
+            const saveBtn = document.getElementById('home-save-now-btn');
+            const resetBtn = document.getElementById('home-reset-btn');
+
+            if (isHomeEditMode) {
+                btnLabel.innerText = 'Editor Beenden';
+                controls.classList.remove('hidden');
+                saveBtn.classList.remove('hidden');
+                resetBtn.classList.remove('hidden');
+                document.getElementById('home-hero-title-main').value = homeData.hero?.titleMain || '';
+                document.getElementById('home-hero-title-accent').value = homeData.hero?.titleAccent || '';
+                document.getElementById('home-hero-subtitle').value = homeData.hero?.subtitle || '';
+                document.getElementById('home-hero-logo').value = homeData.hero?.logoUrl || 'logo.png';
+            } else {
+                btnLabel.innerText = 'Startseite Bearbeiten';
+                controls.classList.add('hidden');
+                saveBtn.classList.add('hidden');
+                resetBtn.classList.add('hidden');
+            }
+            renderHomePage();
+        };
+
+        window.saveHomeDataToCloud = async function(showAlert = false) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) {
+                alert('Nur Sicherheitsstufe 4 darf die Startseite speichern.');
+                return false;
+            }
+            isSavingHome = true;
+            setHomeSaveStatus('Speichere...', 'text-amber-300');
+            try {
+                await setDoc(HOME_DOC_REF, {
+                    hero: homeData.hero,
+                    cards: homeData.cards,
+                    updatedBy: currentUserData.klonId || currentUserData.email || 'Commander',
+                    updatedAt: Date.now()
+                });
+                setHomeSaveStatus('Gespeichert', 'text-emerald-400');
+                if (showAlert) alert('Startseite erfolgreich gespeichert!');
+                return true;
+            } catch (err) {
+                console.error('Fehler beim Speichern der Startseite:', err);
+                setHomeSaveStatus('Speicherfehler', 'text-red-400');
+                alert('Konnte Startseite nicht speichern: ' + err.message);
+                return false;
+            } finally {
+                isSavingHome = false;
+            }
+        };
+
+        window.resetHomeToDefault = async function() {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            if (!confirm('Startseite auf den Standardzustand zurücksetzen?')) return;
+            homeData = JSON.parse(JSON.stringify(DEFAULT_HOME_DATA));
+            document.getElementById('home-hero-title-main').value = homeData.hero.titleMain;
+            document.getElementById('home-hero-title-accent').value = homeData.hero.titleAccent;
+            document.getElementById('home-hero-subtitle').value = homeData.hero.subtitle;
+            document.getElementById('home-hero-logo').value = homeData.hero.logoUrl;
+            await saveHomeDataToCloud(true);
+            renderHomePage();
+        };
+
+        window.updateHomeHeroField = async function(field, val) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            if (!homeData.hero) homeData.hero = { ...DEFAULT_HOME_DATA.hero };
+            homeData.hero[field] = val;
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.handleHomeHeroLogoUpload = function(event) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const img = new Image();
+                img.onload = async function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 512;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/png');
+                    homeData.hero.logoUrl = dataUrl;
+                    document.getElementById('home-hero-logo').value = dataUrl;
+                    renderHomePage();
+                    await saveHomeDataToCloud(false);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.addHomeCard = async function(type) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            if (!Array.isArray(homeData.cards)) homeData.cards = [];
+            const id = 'card-' + Date.now();
+            if (type === 'list') {
+                homeData.cards.push({ id, type: 'list', icon: 'list-checks', title: 'Neue Liste', items: ['Eintrag 1', 'Eintrag 2'] });
+            } else if (type === 'keyvalue') {
+                homeData.cards.push({
+                    id,
+                    type: 'keyvalue',
+                    icon: 'shield',
+                    title: 'Neue Übersicht',
+                    entries: [{ label: 'Bezeichnung:', value: 'Wert', highlight: false }]
+                });
+            } else if (type === 'image') {
+                homeData.cards.push({
+                    id,
+                    type: 'image',
+                    icon: 'image',
+                    title: 'Einsatzbild',
+                    imageUrl: 'logo.png',
+                    caption: 'Bildbeschreibung'
+                });
+            } else {
+                homeData.cards.push({
+                    id,
+                    type: 'info',
+                    icon: 'info',
+                    title: 'Neue Info-Karte',
+                    text: 'Hier deinen Text eintragen...',
+                    codeSnippet: ''
+                });
+            }
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.deleteHomeCard = async function(idx) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards.splice(idx, 1);
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.clearAllHomeCards = async function() {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            if (!confirm('Alle Karten auf der Startseite wirklich löschen?')) return;
+            homeData.cards = [];
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.moveHomeCard = async function(idx, dir) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            const target = idx + dir;
+            if (target < 0 || target >= homeData.cards.length) return;
+            const temp = homeData.cards[idx];
+            homeData.cards[idx] = homeData.cards[target];
+            homeData.cards[target] = temp;
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.updateHomeCardTitle = async function(idx, val) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards[idx].title = val;
+            await saveHomeDataToCloud(false);
+        };
+
+        window.updateHomeCardText = async function(idx, val) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards[idx].text = val;
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.updateHomeCardCode = async function(idx, val) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards[idx].codeSnippet = val;
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.updateHomeCardListItems = async function(idx, rawLines) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards[idx].items = rawLines.split('\n').map(s => s.trim()).filter(Boolean);
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.updateHomeCardEntry = async function(idx, eIdx, field, val) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards[idx].entries[eIdx][field] = val;
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.addHomeCardEntry = async function(idx) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            if (!Array.isArray(homeData.cards[idx].entries)) homeData.cards[idx].entries = [];
+            homeData.cards[idx].entries.push({ label: 'Neu:', value: 'Eintrag', highlight: false });
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.deleteHomeCardEntry = async function(idx, eIdx) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards[idx].entries.splice(eIdx, 1);
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        window.updateHomeCardImage = async function(idx, field, val) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            homeData.cards[idx][field] = val;
+            renderHomePage();
+            await saveHomeDataToCloud(false);
+        };
+
+        function renderHomePage() {
+            const hero = homeData.hero || DEFAULT_HOME_DATA.hero;
+            const heroTitleEl = document.getElementById('hero-title-display');
+            const heroSubEl = document.getElementById('hero-subtitle-display');
+            const logoImg = document.getElementById('main-logo-img');
+            const fallbackEl = document.getElementById('logo-placeholder-fallback');
+
+            if (heroTitleEl) {
+                heroTitleEl.innerHTML = `${escapeHtml(hero.titleMain || '')} <span class="text-shockRed text-red-glow">${escapeHtml(hero.titleAccent || '')}</span>`;
+            }
+            if (heroSubEl) {
+                heroSubEl.innerText = hero.subtitle || '';
+            }
+            if (logoImg && fallbackEl) {
+                const desiredSrc = hero.logoUrl || 'logo.png';
+                fallbackEl.classList.add('hidden');
+                logoImg.classList.remove('hidden');
+                logoImg.onerror = function() {
+                    this.onerror = null;
+                    this.classList.add('hidden');
+                    fallbackEl.classList.remove('hidden');
+                    if (window.lucide) lucide.createIcons();
+                };
+                if (logoImg.getAttribute('src') !== desiredSrc) {
+                    logoImg.setAttribute('src', desiredSrc);
+                }
+            }
+
+            const grid = document.getElementById('home-cards-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const canEdit = Boolean(currentUserData && Number(currentUserData.level || 0) >= 4 && isHomeEditMode);
+            const cards = Array.isArray(homeData.cards) ? homeData.cards : [];
+
+            if (cards.length === 0 && !canEdit) {
+                grid.innerHTML = `<div class="col-span-full bg-republicPanel border border-republicBorder rounded-xl p-6 text-center text-sm font-mono text-gray-500">Aktuell sind keine Karten auf der Startseite hinterlegt.</div>`;
+                return;
+            }
+
+            cards.forEach((card, idx) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'bg-republicPanel border border-republicBorder rounded-xl p-6 hover:border-shockRed transition-all duration-300 hover:shadow-[0_0_20px_rgba(230,28,28,0.3)] group flex flex-col justify-between';
+
+                let editBar = '';
+                if (canEdit) {
+                    editBar = `
+                        <div class="flex items-center justify-between gap-1 mb-3 pb-2 border-b border-shockRed/30">
+                            <span class="text-[10px] font-mono text-red-400 uppercase">Karte #${idx + 1}</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="moveHomeCard(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 bg-black/70 hover:bg-shockRed/30 disabled:opacity-30 rounded text-gray-300" title="Nach links/oben"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="moveHomeCard(${idx}, 1)" ${idx === cards.length - 1 ? 'disabled' : ''} class="p-1 bg-black/70 hover:bg-shockRed/30 disabled:opacity-30 rounded text-gray-300" title="Nach rechts/unten"><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="deleteHomeCard(${idx})" class="p-1 bg-red-950 hover:bg-red-700 text-red-200 rounded" title="Karte löschen"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let bodyHtml = '';
+                const safeIcon = escapeAttr(card.icon || 'shield');
+
+                if (canEdit) {
+                    let typeFields = '';
+                    if (card.type === 'list') {
+                        typeFields = `
+                            <label class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Listenpunkte (eine Zeile = ein Punkt)</label>
+                            <textarea rows="4" onchange="updateHomeCardListItems(${idx}, this.value)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2 text-xs text-gray-200 font-mono">${escapeHtml((card.items || []).join('\n'))}</textarea>
+                        `;
+                    } else if (card.type === 'keyvalue') {
+                        const entries = Array.isArray(card.entries) ? card.entries : [];
+                        typeFields = `
+                            <div class="space-y-2">
+                                ${entries.map((ent, eIdx) => `
+                                    <div class="flex gap-1.5 items-center">
+                                        <input type="text" value="${escapeAttr(ent.label || '')}" onchange="updateHomeCardEntry(${idx}, ${eIdx}, 'label', this.value)" placeholder="Label" class="w-1/2 bg-black/80 border border-republicBorder rounded px-2 py-1 text-xs text-gray-300 font-mono">
+                                        <input type="text" value="${escapeAttr(ent.value || '')}" onchange="updateHomeCardEntry(${idx}, ${eIdx}, 'value', this.value)" placeholder="Wert" class="w-1/2 bg-black/80 border border-republicBorder rounded px-2 py-1 text-xs text-white font-mono">
+                                        <button type="button" onclick="deleteHomeCardEntry(${idx}, ${eIdx})" class="text-red-400 hover:text-red-200 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                    </div>
+                                `).join('')}
+                                <button type="button" onclick="addHomeCardEntry(${idx})" class="px-2.5 py-1 bg-shockRed/20 hover:bg-shockRed text-white rounded text-[11px] font-orbitron">+ Zeile</button>
+                            </div>
+                        `;
+                    } else if (card.type === 'image') {
+                        typeFields = `
+                            <div class="space-y-2">
+                                <input type="text" value="${escapeAttr(card.imageUrl || '')}" onchange="updateHomeCardImage(${idx}, 'imageUrl', this.value)" placeholder="Bild-URL" class="w-full bg-black/80 border border-republicBorder rounded px-2.5 py-1.5 text-xs text-white font-mono">
+                                <input type="text" value="${escapeAttr(card.caption || '')}" onchange="updateHomeCardImage(${idx}, 'caption', this.value)" placeholder="Bildunterschrift" class="w-full bg-black/80 border border-republicBorder rounded px-2.5 py-1.5 text-xs text-gray-200 font-mono">
+                            </div>
+                        `;
+                    } else {
+                        typeFields = `
+                            <div class="space-y-2">
+                                <textarea rows="3" onchange="updateHomeCardText(${idx}, this.value)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2 text-xs text-gray-200 font-mono">${escapeHtml(card.text || '')}</textarea>
+                                <input type="text" value="${escapeAttr(card.codeSnippet || '')}" onchange="updateHomeCardCode(${idx}, this.value)" placeholder="Optionaler Code / Befehl (z. B. connect ...)" class="w-full bg-black/80 border border-republicBorder rounded px-2.5 py-1 text-xs text-red-300 font-mono">
+                            </div>
+                        `;
+                    }
+
+                    bodyHtml = `
+                        ${editBar}
+                        <div class="space-y-2.5">
+                            <input type="text" value="${escapeAttr(card.title || '')}" onchange="updateHomeCardTitle(${idx}, this.value)" class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded px-3 py-1.5 font-orbitron font-bold text-white text-sm">
+                            ${typeFields}
+                        </div>
+                    `;
+                } else {
+                    if (card.type === 'list') {
+                        const lis = (card.items || []).map(item => `<li>${escapeHtml(item)}</li>`).join('');
+                        bodyHtml = `
+                            <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
+                                <i data-lucide="${safeIcon}" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">${escapeHtml(card.title || '')}</h3>
+                            <ul class="text-sm text-gray-300 space-y-2 list-disc list-inside">${lis}</ul>
+                        `;
+                    } else if (card.type === 'keyvalue') {
+                        const entries = Array.isArray(card.entries) ? card.entries : [];
+                        const rowsHtml = entries.map((ent, eIdx) => {
+                            const borderCls = eIdx < entries.length - 1 ? 'border-b border-republicBorder/60 pb-2' : '';
+                            const valCls = ent.highlight ? 'font-semibold text-red-400 text-red-glow' : 'font-semibold text-white';
+                            return `
+                                <div class="flex justify-between items-center ${borderCls}">
+                                    <span class="text-gray-400">${escapeHtml(ent.label || '')}</span>
+                                    <span class="${valCls}">${escapeHtml(ent.value || '')}</span>
+                                </div>
+                            `;
+                        }).join('');
+                        bodyHtml = `
+                            <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
+                                <i data-lucide="${safeIcon}" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">${escapeHtml(card.title || '')}</h3>
+                            <div class="space-y-3 text-sm">${rowsHtml}</div>
+                        `;
+                    } else if (card.type === 'image') {
+                        bodyHtml = `
+                            <h3 class="font-orbitron font-bold text-xl text-white mb-3 group-hover:text-shockRed transition-colors">${escapeHtml(card.title || '')}</h3>
+                            <img src="${escapeAttr(card.imageUrl || 'logo.png')}" alt="${escapeAttr(card.title || 'Bild')}" class="w-full max-h-48 object-contain rounded-lg border border-shockRed/40 bg-black/60 mb-2">
+                            ${card.caption ? `<p class="text-xs font-mono text-gray-400">${escapeHtml(card.caption)}</p>` : ''}
+                        `;
+                    } else {
+                        const codeBlock = card.codeSnippet ? `
+                            <div class="bg-black/60 p-3 rounded font-mono text-xs text-red-400 flex justify-between items-center border border-shockRed/30 mt-4">
+                                <span class="tracking-widest truncate pr-2">${escapeHtml(card.codeSnippet)}</span>
+                                <button type="button" onclick="copyToClipboard('${escapeAttr(card.codeSnippet)}')" class="hover:text-white transition shrink-0" title="Kopieren">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        ` : '';
+                        bodyHtml = `
+                            <div>
+                                <div class="w-12 h-12 bg-shockRed/20 text-shockRed rounded-lg flex items-center justify-center mb-4 border border-shockRed/40 group-hover:bg-shockRed group-hover:text-white transition-all red-glow">
+                                    <i data-lucide="${safeIcon}" class="w-6 h-6"></i>
+                                </div>
+                                <h3 class="font-orbitron font-bold text-xl text-white mb-2 group-hover:text-shockRed transition-colors">${escapeHtml(card.title || '')}</h3>
+                                <p class="text-sm text-gray-400 whitespace-pre-line">${escapeHtml(card.text || '')}</p>
+                            </div>
+                            ${codeBlock}
+                        `;
+                    }
+                }
+
+                cardDiv.innerHTML = bodyHtml;
+                grid.appendChild(cardDiv);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
         function startFirestoreRealtimeListeners() {
+            // 0. Home Page Realtime Listener
+            onSnapshot(HOME_DOC_REF, async (snap) => {
+                if (isSavingHome) return;
+                if (snap.exists() && snap.data()) {
+                    const data = snap.data();
+                    homeData = {
+                        hero: { ...DEFAULT_HOME_DATA.hero, ...(data.hero || {}) },
+                        cards: Array.isArray(data.cards) ? data.cards : []
+                    };
+                } else {
+                    homeData = JSON.parse(JSON.stringify(DEFAULT_HOME_DATA));
+                }
+                renderHomePage();
+            }, (err) => {
+                console.error("Firestore Home Error:", err);
+                setHomeSaveStatus('Lese-Fehler', 'text-red-400');
+            });
+
             // 1. Announcements Realtime Listener
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'announcements'), (snapshot) => {
                 const list = [];
@@ -1054,13 +1508,13 @@
                 div.innerHTML = `
                     <div>
                         <div class="flex justify-between items-start mb-2">
-                            <h4 class="font-orbitron font-bold text-white text-lg">${ann.title}</h4>
-                            <span class="text-[10px] font-mono text-shockRed border border-shockRed/40 px-2 py-0.5 rounded">${ann.sender || 'Command'}</span>
+                            <h4 class="font-orbitron font-bold text-white text-lg">${escapeHtml(ann.title)}</h4>
+                            <span class="text-[10px] font-mono text-shockRed border border-shockRed/40 px-2 py-0.5 rounded">${escapeHtml(ann.sender || 'Command')}</span>
                         </div>
-                        <p class="text-sm text-gray-300 font-mono leading-relaxed mb-3">${ann.content}</p>
+                        <p class="text-sm text-gray-300 font-mono leading-relaxed mb-3">${escapeHtml(ann.content)}</p>
                     </div>
                     <div class="flex justify-between items-center text-[10px] text-gray-500 font-mono pt-2 border-t border-republicBorder/50">
-                        <span>${ann.timestamp || 'Vor kurzem'}</span>
+                        <span>${escapeHtml(ann.timestamp || 'Vor kurzem')}</span>
                         ${isLevel4 ? `<button onclick="deleteAnnouncement('${ann.id}')" class="text-red-400 hover:text-red-300 flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i> Löschen</button>` : ''}
                     </div>
                 `;
@@ -1089,17 +1543,17 @@
                 card.innerHTML = `
                     <div>
                         <div class="flex justify-between items-start mb-3">
-                            <h3 class="font-orbitron font-bold text-white text-lg truncate">${akte.target}</h3>
-                            <span class="text-[10px] font-mono border px-2 py-0.5 rounded ${statusColor}">${akte.status}</span>
+                            <h3 class="font-orbitron font-bold text-white text-lg truncate">${escapeHtml(akte.target)}</h3>
+                            <span class="text-[10px] font-mono border px-2 py-0.5 rounded ${statusColor}">${escapeHtml(akte.status)}</span>
                         </div>
                         <div class="space-y-2 text-xs font-mono text-gray-300 mb-4">
-                            <p><span class="text-gray-500">Vergehen:</span> ${akte.reason}</p>
-                            <p><span class="text-gray-500">Strafe/Haft:</span> ${akte.penalty}</p>
-                            ${akte.notes ? `<p class="text-gray-400 italic text-[11px] pt-1 border-t border-republicBorder/40">"${akte.notes}"</p>` : ''}
+                            <p><span class="text-gray-500">Vergehen:</span> ${escapeHtml(akte.reason)}</p>
+                            <p><span class="text-gray-500">Strafe/Haft:</span> ${escapeHtml(akte.penalty)}</p>
+                            ${akte.notes ? `<p class="text-gray-400 italic text-[11px] pt-1 border-t border-republicBorder/40">"${escapeHtml(akte.notes)}"</p>` : ''}
                         </div>
                     </div>
                     <div class="flex justify-between items-center text-[10px] text-gray-500 font-mono pt-3 border-t border-republicBorder/40">
-                        <span>Offizier: ${akte.author || 'Unbekannt'}</span>
+                        <span>Offizier: ${escapeHtml(akte.author || 'Unbekannt')}</span>
                         ${canDelete ? `<button onclick="deleteAkte('${akte.id}')" class="text-red-400 hover:text-red-300 flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Löschen</button>` : ''}
                     </div>
                 `;
@@ -1137,10 +1591,10 @@
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-republicPanel/50 transition';
                 tr.innerHTML = `
-                    <td class="p-4 font-orbitron font-semibold text-shockRed">${m.rank}</td>
-                    <td class="p-4 font-mono font-bold text-white">${m.name}</td>
-                    <td class="p-4 text-gray-300">${m.role}</td>
-                    <td class="p-4 font-mono text-xs"><span class="px-2 py-1 rounded bg-black/60 border border-shockRed/40 text-red-400">${m.status}</span></td>
+                    <td class="p-4 font-orbitron font-semibold text-shockRed">${escapeHtml(m.rank)}</td>
+                    <td class="p-4 font-mono font-bold text-white">${escapeHtml(m.name)}</td>
+                    <td class="p-4 text-gray-300">${escapeHtml(m.role)}</td>
+                    <td class="p-4 font-mono text-xs"><span class="px-2 py-1 rounded bg-black/60 border border-shockRed/40 text-red-400">${escapeHtml(m.status)}</span></td>
                     ${canEdit ? `<td class="p-4 text-right roster-action-col"><button onclick="deleteRosterMember('${m.id}')" class="text-red-400 hover:text-red-300"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>` : ''}
                 `;
                 body.appendChild(tr);
@@ -1157,8 +1611,8 @@
                 div.className = 'flex justify-between items-center bg-republicDark p-3 rounded border border-republicBorder';
                 div.innerHTML = `
                     <div class="min-w-0 pr-2">
-                        <div class="font-bold text-white text-sm truncate">${u.klonId || u.email}</div>
-                        <div class="text-[10px] text-gray-500 font-mono truncate">${u.email}</div>
+                        <div class="font-bold text-white text-sm truncate">${escapeHtml(u.klonId || u.email)}</div>
+                        <div class="text-[10px] text-gray-500 font-mono truncate">${escapeHtml(u.email)}</div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <span class="text-xs font-mono text-red-400">Stufe:</span>
@@ -1286,8 +1740,6 @@
             else modal.classList.add('hidden');
         };
 
-
-
         window.persistRsgbSessionContext = function() {
             try {
                 const payload = {
@@ -1312,6 +1764,14 @@
             }
         };
 
+        window.toggleAusbildungDropdown = function(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('ausbildung-dropdown-menu');
+            if (!menu) return;
+            menu.classList.toggle('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
         window.toggleInfoDropdown = function(e) {
             if (e) e.stopPropagation();
             const menu = document.getElementById('info-dropdown-menu');
@@ -1321,11 +1781,19 @@
         };
 
         document.addEventListener('click', (e) => {
-            const menu = document.getElementById('info-dropdown-menu');
-            const btn = document.getElementById('btn-info');
-            if (menu && !menu.classList.contains('hidden')) {
-                if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
-                    menu.classList.add('hidden');
+            const infoMenu = document.getElementById('info-dropdown-menu');
+            const infoBtn = document.getElementById('btn-info');
+            if (infoMenu && !infoMenu.classList.contains('hidden')) {
+                if (!infoMenu.contains(e.target) && (!infoBtn || !infoBtn.contains(e.target))) {
+                    infoMenu.classList.add('hidden');
+                }
+            }
+
+            const ausbMenu = document.getElementById('ausbildung-dropdown-menu');
+            const ausbBtn = document.getElementById('btn-ausbildung');
+            if (ausbMenu && !ausbMenu.classList.contains('hidden')) {
+                if (!ausbMenu.contains(e.target) && (!ausbBtn || !ausbBtn.contains(e.target))) {
+                    ausbMenu.classList.add('hidden');
                 }
             }
         });
