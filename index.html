@@ -484,7 +484,7 @@
                 <div id="access-denied-ausbildung" class="hidden bg-red-950/80 border-2 border-shockRed p-8 rounded-xl text-center red-glow">
                     <i data-lucide="lock" class="w-16 h-16 text-shockRed mx-auto mb-3"></i>
                     <h3 class="font-orbitron font-bold text-2xl text-white uppercase">Zugriff verweigert</h3>
-                    <p class="text-red-300 mt-2">Diese Unterlagen erfordern **Sicherheitsstufe 2 (Ausbilder / NCO)** oder höher.</p>
+                    <p class="text-red-300 mt-2">Diese Unterlagen erfordern **Sicherheitsstufe 2 (Ausbilder)** oder höher.</p>
                 </div>
 
                 <div id="access-granted-ausbildung" class="bg-republicPanel border border-republicBorder rounded-xl p-6">
@@ -1165,9 +1165,9 @@
                         <select onchange="updateUserLevel('${u.uid}', this.value)" class="bg-black border border-shockRed text-white text-xs rounded p-1 font-mono">
                             <option value="0" ${u.level === 0 ? 'selected' : ''}>0 (Ausstehend)</option>
                             <option value="1" ${u.level === 1 ? 'selected' : ''}>1 (Trooper)</option>
-                            <option value="2" ${u.level === 2 ? 'selected' : ''}>2 (NCO / Ausbilder)</option>
+                            <option value="2" ${u.level === 2 ? 'selected' : ''}>2 ( Unteroffizier)</option>
                             <option value="3" ${u.level === 3 ? 'selected' : ''}>3 (Offizier)</option>
-                            <option value="4" ${u.level === 4 ? 'selected' : ''}>4 (Commander)</option>
+                            <option value="4" ${u.level === 4 ? 'selected' : ''}>4 (Leiter)</option>
                         </select>
                     </div>
                 `;
