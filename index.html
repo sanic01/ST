@@ -215,7 +215,7 @@
                             <span id="lock-icon-regeln"></span> <i data-lucide="book-open" class="w-4 h-4"></i> Regeln
                         </button>
 
-                        <!-- Ausbildung mit Hover-Dropdown (direkte Ausbildungsseite entfernt) -->
+                        <!-- Ausbildung mit Hover-Dropdown -->
                         <div class="relative group" id="ausbildung-dropdown-wrapper">
                             <button type="button" onclick="toggleAusbildungDropdown(event)" id="btn-ausbildung" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2 hover:border-shockRed/50">
                                 <span id="lock-icon-ausbildung"></span> <i data-lucide="award" class="w-4 h-4"></i> Ausbildung <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-red-400 transition-transform group-hover:rotate-180"></i>
@@ -235,10 +235,6 @@
                                 </div>
                             </div>
                         </div>
-
-                        <button onclick="switchTab('raenge')" id="btn-raenge" class="tab-btn text-gray-300 hover:bg-republicBorder hover:text-white px-3.5 py-2 rounded-lg font-orbitron font-semibold text-xs uppercase border border-transparent flex items-center gap-2">
-                            <span id="lock-icon-raenge"></span> <i data-lucide="users" class="w-4 h-4"></i> Ränge &amp; Roster
-                        </button>
 
                         <!-- Info mit Dropdown für RSGB -->
                         <div class="relative group">
@@ -504,49 +500,6 @@
                 </div>
             </div>
 
-            <!-- TAB 5: RÄNGE & ROSTER -->
-            <div id="tab-raenge" class="tab-content hidden space-y-6">
-                <div id="access-denied-raenge" class="hidden bg-red-950/80 border-2 border-shockRed p-8 rounded-xl text-center red-glow">
-                    <i data-lucide="lock" class="w-16 h-16 text-shockRed mx-auto mb-3"></i>
-                    <h3 class="font-orbitron font-bold text-2xl text-white uppercase">Zugriff verweigert</h3>
-                    <p class="text-red-300 mt-2">Das Einheits-Roster erfordert **Sicherheitsstufe 3 (Offizier / Officer)** oder höher.</p>
-                </div>
-
-                <div id="access-granted-raenge" class="bg-republicPanel border border-republicBorder rounded-xl p-6 red-border-glow">
-                    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
-                        <div>
-                            <h2 class="font-orbitron font-bold text-3xl text-white uppercase flex items-center gap-3">
-                                <i data-lucide="users" class="text-shockRed text-red-glow"></i> Rangstruktur &amp; Aktivitäts-Roster
-                            </h2>
-                            <p class="text-gray-400 text-sm mt-1">Verwaltung der aktiven Klonsoldaten und Offiziere.</p>
-                        </div>
-
-                        <div id="roster-edit-controls" class="hidden">
-                            <button onclick="toggleRosterModal(true)" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
-                                <i data-lucide="user-plus" class="w-4 h-4"></i> Trooper Hinzufügen
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="border-b-2 border-shockRed/50 font-orbitron text-red-400 text-sm uppercase bg-black/60">
-                                    <th class="p-4">Rang</th>
-                                    <th class="p-4">Name / ID</th>
-                                    <th class="p-4">Spezialisierung / Rolle</th>
-                                    <th class="p-4">Status</th>
-                                    <th class="p-4 text-right roster-action-col hidden">Aktion</th>
-                                </tr>
-                            </thead>
-                            <tbody id="roster-table-body" class="divide-y divide-republicBorder text-sm text-gray-300">
-                                <tr><td colspan="5" class="p-4 text-gray-500 font-mono italic">Lade Roster-Daten aus der Cloud...</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
             <!-- TAB 6: ADMIN-ZENTRALE -->
             <div id="tab-admin" class="tab-content hidden space-y-6">
                 <div class="bg-republicPanel border-2 border-shockRed rounded-xl p-6 red-glow-intense">
@@ -650,42 +603,6 @@
                 <div class="flex justify-end gap-3 mt-6">
                     <button type="button" onclick="toggleAktenModal(false)" class="px-4 py-2 bg-gray-800 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
                     <button type="submit" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Akte Speichern</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ADD ROSTER MEMBER MODAL -->
-    <div id="roster-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="font-orbitron font-bold text-xl text-white">Neuen Trooper Eintragen</h3>
-                <button onclick="toggleRosterModal(false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
-            </div>
-            <form onsubmit="handleAddRosterMember(event)" class="space-y-4">
-                <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Rang</label>
-                    <input type="text" id="roster-rank" required placeholder="z. B. Sergeant" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                </div>
-                <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Name / ID</label>
-                    <input type="text" id="roster-name" required placeholder="z. B. CT-5555 'Fives'" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                </div>
-                <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Spezialisierung</label>
-                    <input type="text" id="roster-role" required placeholder="z. B. Schweres Geschütz / K9" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                </div>
-                <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Status</label>
-                    <select id="roster-status" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm font-mono">
-                        <option value="IM DIENST">IM DIENST</option>
-                        <option value="AKTIV">AKTIV</option>
-                        <option value="ABWESEND">ABWESEND</option>
-                    </select>
-                </div>
-                <div class="flex justify-end gap-3 mt-6">
-                    <button type="button" onclick="toggleRosterModal(false)" class="px-4 py-2 bg-gray-800 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
-                    <button type="submit" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Eintragen</button>
                 </div>
             </form>
         </div>
@@ -997,7 +914,6 @@
 
             document.getElementById('lock-icon-regeln').innerHTML = level < 2 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
             document.getElementById('lock-icon-ausbildung').innerHTML = level < 2 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
-            document.getElementById('lock-icon-raenge').innerHTML = level < 3 ? '<i data-lucide="lock" class="w-3 h-3 text-red-500 inline"></i>' : '';
 
             // Rules Tab Access
             if (level >= 2) {
@@ -1008,23 +924,10 @@
                 document.getElementById('access-granted-regeln').classList.add('hidden');
             }
 
-            // Ranks Tab Access
-            if (level >= 3) {
-                document.getElementById('access-denied-raenge').classList.add('hidden');
-                document.getElementById('access-granted-raenge').classList.remove('hidden');
-            } else {
-                document.getElementById('access-denied-raenge').classList.remove('hidden');
-                document.getElementById('access-granted-raenge').classList.add('hidden');
-            }
-
             // Controls Visibility
             const aktenControls = document.getElementById('akten-edit-controls');
             if (level >= 2) aktenControls.classList.remove('hidden');
             else aktenControls.classList.add('hidden');
-
-            const rosterControls = document.getElementById('roster-edit-controls');
-            if (level >= 3) rosterControls.classList.remove('hidden');
-            else rosterControls.classList.add('hidden');
 
             renderHomePage();
             if (window.lucide) lucide.createIcons();
@@ -1476,14 +1379,7 @@
                 renderAkten(cachedAkten);
             }, err => console.error("Firestore Akten Error:", err));
 
-            // 3. Roster Realtime Listener
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'roster'), (snapshot) => {
-                const list = [];
-                snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-                renderRoster(list);
-            }, err => console.error("Firestore Roster Error:", err));
-
-            // 4. Admin Users Realtime Listener (Level 4)
+            // 3. Admin Users Realtime Listener (Level 4)
             if (currentUserData && currentUserData.level >= 4) {
                 onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'user_profiles'), (snapshot) => {
                     const list = [];
@@ -1572,36 +1468,6 @@
             renderAkten(filtered);
         };
 
-        function renderRoster(rosterList) {
-            const body = document.getElementById('roster-table-body');
-            body.innerHTML = '';
-
-            if (rosterList.length === 0) {
-                body.innerHTML = `<tr><td colspan="5" class="p-4 text-gray-500 font-mono italic text-center">Keine Klon-Soldaten im Roster eingetragen.</td></tr>`;
-                return;
-            }
-
-            const canEdit = currentUserData && currentUserData.level >= 3;
-            document.querySelectorAll('.roster-action-col').forEach(el => {
-                if (canEdit) el.classList.remove('hidden');
-                else el.classList.add('hidden');
-            });
-
-            rosterList.forEach(m => {
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-republicPanel/50 transition';
-                tr.innerHTML = `
-                    <td class="p-4 font-orbitron font-semibold text-shockRed">${escapeHtml(m.rank)}</td>
-                    <td class="p-4 font-mono font-bold text-white">${escapeHtml(m.name)}</td>
-                    <td class="p-4 text-gray-300">${escapeHtml(m.role)}</td>
-                    <td class="p-4 font-mono text-xs"><span class="px-2 py-1 rounded bg-black/60 border border-shockRed/40 text-red-400">${escapeHtml(m.status)}</span></td>
-                    ${canEdit ? `<td class="p-4 text-right roster-action-col"><button onclick="deleteRosterMember('${m.id}')" class="text-red-400 hover:text-red-300"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>` : ''}
-                `;
-                body.appendChild(tr);
-            });
-            if (window.lucide) lucide.createIcons();
-        }
-
         function renderAdminUserList(userList) {
             const list = document.getElementById('user-management-list');
             list.innerHTML = '';
@@ -1677,32 +1543,6 @@
             }
         };
 
-        window.handleAddRosterMember = async function(e) {
-            e.preventDefault();
-            const rank = document.getElementById('roster-rank').value;
-            const name = document.getElementById('roster-name').value;
-            const role = document.getElementById('roster-role').value;
-            const status = document.getElementById('roster-status').value;
-
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'roster'), {
-                    rank, name, role, status
-                });
-                toggleRosterModal(false);
-                e.target.reset();
-            } catch (err) {
-                console.error("Fehler beim Hinzufügen zum Roster:", err);
-            }
-        };
-
-        window.deleteRosterMember = async function(id) {
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'roster', id));
-            } catch (err) {
-                console.error("Fehler beim Löschen aus dem Roster:", err);
-            }
-        };
-
         window.handleCreateAnnouncement = async function(e) {
             e.preventDefault();
             const title = document.getElementById('ann-title').value;
@@ -1730,12 +1570,6 @@
 
         window.toggleAktenModal = function(show) {
             const modal = document.getElementById('akten-modal');
-            if (show) modal.classList.remove('hidden');
-            else modal.classList.add('hidden');
-        };
-
-        window.toggleRosterModal = function(show) {
-            const modal = document.getElementById('roster-modal');
             if (show) modal.classList.remove('hidden');
             else modal.classList.add('hidden');
         };
