@@ -102,7 +102,7 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <button id="btn-new-training" onclick="openEditorModal(null)" class="hidden bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
+                    <button id="btn-new-training" type="button" class="hidden bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i> Neue Fortbildung
                     </button>
 
@@ -170,10 +170,10 @@
                         </div>
 
                         <div id="view-admin-actions" class="hidden flex items-center gap-2 shrink-0">
-                            <button onclick="openEditorModal(selectedTrainingId)" class="px-3 py-1.5 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed text-white rounded-lg font-orbitron text-xs font-bold flex items-center gap-1.5 transition">
+                            <button id="btn-edit-training" type="button" class="px-3 py-1.5 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed text-white rounded-lg font-orbitron text-xs font-bold flex items-center gap-1.5 transition">
                                 <i data-lucide="edit-3" class="w-3.5 h-3.5 text-shockRedBright"></i> Bearbeiten
                             </button>
-                            <button onclick="deleteTraining(selectedTrainingId)" class="px-3 py-1.5 bg-red-950/50 hover:bg-red-900/70 border border-red-500/50 text-red-300 rounded-lg font-orbitron text-xs font-bold flex items-center gap-1.5 transition">
+                            <button id="btn-delete-training" type="button" class="px-3 py-1.5 bg-red-950/50 hover:bg-red-900/70 border border-red-500/50 text-red-300 rounded-lg font-orbitron text-xs font-bold flex items-center gap-1.5 transition">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Löschen
                             </button>
                         </div>
@@ -199,7 +199,7 @@
                 <h3 id="editor-modal-title" class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
                     <i data-lucide="file-plus-2" class="text-shockRed"></i> Fortbildung Erstellen
                 </h3>
-                <button onclick="toggleModal('training-editor-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+                <button type="button" onclick="toggleModal('training-editor-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
             </div>
 
             <form onsubmit="handleSaveTraining(event)" class="space-y-4">
@@ -285,6 +285,14 @@
         let cachedTrainings = [];
         let selectedTrainingId = null;
         let editingTrainingId = null;
+
+        document.getElementById('btn-new-training').addEventListener('click', () => openEditorModal(null));
+        document.getElementById('btn-edit-training').addEventListener('click', () => {
+            if (selectedTrainingId) openEditorModal(selectedTrainingId);
+        });
+        document.getElementById('btn-delete-training').addEventListener('click', () => {
+            if (selectedTrainingId) deleteTraining(selectedTrainingId);
+        });
 
         onAuthStateChanged(auth, (user) => {
             const loader = document.getElementById('auth-loading-screen');
