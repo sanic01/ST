@@ -183,6 +183,24 @@
         </div>
     </div>
 
+    <!-- PASSWORD RESET PROMPT MODAL (WHEN ADMIN REQUESTED RESET FOR USER) -->
+    <div id="forced-password-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow-intense">
+            <h3 class="font-orbitron font-bold text-xl text-white uppercase flex items-center gap-2 mb-2">
+                <i data-lucide="key-round" class="text-shockRed"></i> Passwort-Aktualisierung Erforderlich
+            </h3>
+            <p class="text-xs text-gray-300 font-mono mb-4">
+                Die Leitung hat für dein Konto einen Passwort-Reset angefordert. Vergib jetzt dein neues Passwort (mind. 6 Zeichen):
+            </p>
+            <form onsubmit="handleCompleteForcedPasswordReset(event)" class="space-y-3">
+                <input type="password" id="forced-new-password" required minlength="6" placeholder="Neues Passwort eingeben..." class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-sm text-white font-mono">
+                <button type="submit" class="w-full bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold py-2.5 rounded-lg text-xs uppercase red-glow">
+                    Neues Passwort Übernehmen
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- MAIN APPLICATION CONTAINER -->
     <div id="app-screen" class="hidden min-h-screen flex flex-col justify-between">
         
@@ -539,12 +557,31 @@
                             </form>
                         </div>
 
-                        <!-- User Security Level Management -->
-                        <div class="bg-black/60 p-6 rounded-xl border border-republicBorder">
-                            <h3 class="font-orbitron font-bold text-xl text-white mb-4 flex items-center gap-2">
-                                <i data-lucide="shield-alert" class="text-shockRed"></i> Mitglied-Sicherheitsstufen
-                            </h3>
-                            <div class="space-y-3 max-h-[350px] overflow-y-auto pr-2" id="user-management-list">
+                        <!-- User Security Level, Username & Password Management -->
+                        <div class="bg-black/60 p-6 rounded-xl border border-republicBorder space-y-5">
+                            <div>
+                                <h3 class="font-orbitron font-bold text-xl text-white mb-1 flex items-center gap-2">
+                                    <i data-lucide="shield-alert" class="text-shockRed"></i> Mitglieder, Nutzernamen &amp; Passwörter
+                                </h3>
+                                <p class="text-[11px] text-gray-400 font-mono">
+                                    Nutzernamen werden direkt in Firestore aktualisiert. Passwort-Resets fordern das jeweilige Konto beim Login/Aktivsein zur Passwortänderung auf (da Firebase Client SDK fremde Auth-Passwörter nicht ohne Backend direkt überschreiben darf).
+                                </p>
+                            </div>
+
+                            <!-- Eigenes Passwort direkt ändern -->
+                            <form onsubmit="handleOwnPasswordChange(event)" class="bg-republicDark/90 border border-shockRed/40 rounded-lg p-3.5 space-y-2.5">
+                                <div class="text-xs font-orbitron font-bold text-red-400 uppercase flex items-center gap-1.5">
+                                    <i data-lucide="key" class="w-3.5 h-3.5"></i> Eigenes Passwort Direkt Ändern
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="password" id="admin-own-new-password" required minlength="6" placeholder="Neues eigenes Passwort..." class="flex-grow bg-black border border-republicBorder focus:border-shockRed rounded px-2.5 py-1.5 text-xs text-white font-mono">
+                                    <button type="submit" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-3 py-1.5 rounded text-xs uppercase shrink-0">
+                                        Passwort Setzen
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div class="space-y-3 max-h-[380px] overflow-y-auto pr-2" id="user-management-list">
                                 <p class="text-xs text-gray-500 font-mono italic">Lade registrierte Mitglieder...</p>
                             </div>
                         </div>
@@ -615,6 +652,7 @@
             getAuth, 
             createUserWithEmailAndPassword, 
             signInWithEmailAndPassword, 
+            updatePassword,
             signOut, 
             onAuthStateChanged 
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -694,6 +732,7 @@
         let authMode = 'login';
         let cachedAkten = [];
         let unsubscribeUserProfile = null;
+        let unsubscribeAdminUsers = null;
         let homeData = JSON.parse(JSON.stringify(DEFAULT_HOME_DATA));
         let isHomeEditMode = false;
         let isSavingHome = false;
@@ -722,6 +761,26 @@
             return `${clean || 'trooper'}@klon-guard.terminal`;
         }
 
+        async function resolveLoginEmail(identifier) {
+            const trimmed = identifier.trim();
+            if (trimmed.includes('@')) {
+                return trimmed.toLowerCase();
+            }
+            try {
+                const profilesSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'user_profiles'));
+                const targetLower = trimmed.toLowerCase();
+                for (const docSnap of profilesSnap.docs) {
+                    const data = docSnap.data() || {};
+                    if (data.klonId && String(data.klonId).trim().toLowerCase() === targetLower && data.email) {
+                        return String(data.email).trim().toLowerCase();
+                    }
+                }
+            } catch (e) {
+                console.warn('Konnte geänderten Nutzernamen in user_profiles nicht auflösen, nutze Standard-Format:', e);
+            }
+            return identifierToEmail(trimmed);
+        }
+
         function translateFirebaseError(code) {
             switch(code) {
                 case 'auth/user-not-found': return 'Klon-ID nicht gefunden.';
@@ -729,6 +788,7 @@
                 case 'auth/email-already-in-use': return 'Diese Klon-ID ist bereits registriert.';
                 case 'auth/weak-password': return 'Das Passwort muss mindestens 6 Zeichen lang sein.';
                 case 'auth/invalid-credential': return 'Ungültige Anmeldedaten.';
+                case 'auth/requires-recent-login': return 'Bitte erneut einloggen, um das Passwort zu ändern.';
                 default: return 'Zugriff verweigert (' + code + ')';
             }
         }
@@ -748,10 +808,15 @@
             const loginScreen = document.getElementById('login-screen');
             const pendingScreen = document.getElementById('pending-screen');
             const appScreen = document.getElementById('app-screen');
+            const forcedModal = document.getElementById('forced-password-modal');
 
             if (unsubscribeUserProfile) {
                 unsubscribeUserProfile();
                 unsubscribeUserProfile = null;
+            }
+            if (unsubscribeAdminUsers) {
+                unsubscribeAdminUsers();
+                unsubscribeAdminUsers = null;
             }
 
             if (user) {
@@ -783,6 +848,14 @@
                         await setDoc(userDocRef, currentUserData);
                     }
 
+                    if (forcedModal) {
+                        if (currentUserData.passwordResetRequested) {
+                            forcedModal.classList.remove('hidden');
+                        } else {
+                            forcedModal.classList.add('hidden');
+                        }
+                    }
+
                     updateSecurityClearances();
                     startFirestoreRealtimeListeners();
                 }, (err) => {
@@ -791,6 +864,7 @@
 
             } else {
                 currentUserData = null;
+                if (forcedModal) forcedModal.classList.add('hidden');
                 loginScreen.classList.remove('hidden');
                 pendingScreen.classList.add('hidden');
                 appScreen.classList.add('hidden');
@@ -841,10 +915,9 @@
                 return;
             }
 
-            const firebaseEmail = identifierToEmail(identifier);
-
             try {
                 if (authMode === 'register') {
+                    const firebaseEmail = identifierToEmail(identifier);
                     const userCredential = await createUserWithEmailAndPassword(auth, firebaseEmail, password);
                     const user = userCredential.user;
 
@@ -857,7 +930,8 @@
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid), profileData);
                     showAuthAlert("Konto erstellt! Registrierung abgeschlossen. Warte auf Freischaltung...", "green");
                 } else {
-                    await signInWithEmailAndPassword(auth, firebaseEmail, password);
+                    const loginEmail = await resolveLoginEmail(identifier);
+                    await signInWithEmailAndPassword(auth, loginEmail, password);
                 }
             } catch (error) {
                 showAuthAlert("Fehler: " + translateFirebaseError(error.code), "red");
@@ -866,6 +940,51 @@
 
         window.handleLogout = function() {
             signOut(auth);
+        };
+
+        window.handleOwnPasswordChange = async function(e) {
+            e.preventDefault();
+            if (!auth.currentUser || !currentUserData || Number(currentUserData.level || 0) < 4) return;
+            const input = document.getElementById('admin-own-new-password');
+            const newPass = input.value;
+            if (!newPass || newPass.length < 6) {
+                alert('Das Passwort muss mindestens 6 Zeichen lang sein.');
+                return;
+            }
+            try {
+                await updatePassword(auth.currentUser, newPass);
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', auth.currentUser.uid), {
+                    passwordResetRequested: false,
+                    passwordUpdatedAt: Date.now()
+                }, { merge: true });
+                input.value = '';
+                alert('Dein eigenes Passwort wurde erfolgreich geändert.');
+            } catch (err) {
+                alert('Fehler beim Ändern des Passworts: ' + translateFirebaseError(err.code || err.message));
+            }
+        };
+
+        window.handleCompleteForcedPasswordReset = async function(e) {
+            e.preventDefault();
+            if (!auth.currentUser) return;
+            const input = document.getElementById('forced-new-password');
+            const newPass = input.value;
+            if (!newPass || newPass.length < 6) {
+                alert('Das Passwort muss mindestens 6 Zeichen lang sein.');
+                return;
+            }
+            try {
+                await updatePassword(auth.currentUser, newPass);
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', auth.currentUser.uid), {
+                    passwordResetRequested: false,
+                    passwordUpdatedAt: Date.now()
+                }, { merge: true });
+                input.value = '';
+                document.getElementById('forced-password-modal').classList.add('hidden');
+                alert('Neues Passwort erfolgreich gespeichert!');
+            } catch (err) {
+                alert('Fehler beim Aktualisieren des Passworts: ' + translateFirebaseError(err.code || err.message));
+            }
         };
 
         function updateSecurityClearances() {
@@ -1380,8 +1499,8 @@
             }, err => console.error("Firestore Akten Error:", err));
 
             // 3. Admin Users Realtime Listener (Level 4)
-            if (currentUserData && currentUserData.level >= 4) {
-                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'user_profiles'), (snapshot) => {
+            if (!unsubscribeAdminUsers && currentUserData && currentUserData.level >= 4) {
+                unsubscribeAdminUsers = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'user_profiles'), (snapshot) => {
                     const list = [];
                     snapshot.forEach(doc => list.push({ uid: doc.id, ...doc.data() }));
                     renderAdminUserList(list);
@@ -1473,27 +1592,92 @@
             list.innerHTML = '';
 
             userList.forEach(u => {
+                const currentName = u.klonId || (u.email ? u.email.split('@')[0] : 'Trooper');
+                const resetBadge = u.passwordResetRequested
+                    ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/80 border border-amber-400/50 text-amber-300">Reset offen</span>`
+                    : '';
+
                 const div = document.createElement('div');
-                div.className = 'flex justify-between items-center bg-republicDark p-3 rounded border border-republicBorder';
+                div.className = 'bg-republicDark p-3.5 rounded-lg border border-republicBorder space-y-2.5';
                 div.innerHTML = `
-                    <div class="min-w-0 pr-2">
-                        <div class="font-bold text-white text-sm truncate">${escapeHtml(u.klonId || u.email)}</div>
-                        <div class="text-[10px] text-gray-500 font-mono truncate">${escapeHtml(u.email)}</div>
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-white text-sm truncate flex items-center gap-2">
+                                <span>${escapeHtml(currentName)}</span>
+                                ${resetBadge}
+                            </div>
+                            <div class="text-[10px] text-gray-500 font-mono truncate">${escapeHtml(u.email || '')}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-xs font-mono text-red-400">Stufe:</span>
+                            <select onchange="updateUserLevel('${u.uid}', this.value)" class="bg-black border border-shockRed text-white text-xs rounded p-1 font-mono">
+                                <option value="0" ${u.level === 0 ? 'selected' : ''}>0 (Ausstehend)</option>
+                                <option value="1" ${u.level === 1 ? 'selected' : ''}>1 (Trooper)</option>
+                                <option value="2" ${u.level === 2 ? 'selected' : ''}>2 (Unteroffizier)</option>
+                                <option value="3" ${u.level === 3 ? 'selected' : ''}>3 (Offizier)</option>
+                                <option value="4" ${u.level === 4 ? 'selected' : ''}>4 (Leiter)</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-xs font-mono text-red-400">Stufe:</span>
-                        <select onchange="updateUserLevel('${u.uid}', this.value)" class="bg-black border border-shockRed text-white text-xs rounded p-1 font-mono">
-                            <option value="0" ${u.level === 0 ? 'selected' : ''}>0 (Ausstehend)</option>
-                            <option value="1" ${u.level === 1 ? 'selected' : ''}>1 (Trooper)</option>
-                            <option value="2" ${u.level === 2 ? 'selected' : ''}>2 ( Unteroffizier)</option>
-                            <option value="3" ${u.level === 3 ? 'selected' : ''}>3 (Offizier)</option>
-                            <option value="4" ${u.level === 4 ? 'selected' : ''}>4 (Leiter)</option>
-                        </select>
+
+                    <!-- Nutzername ändern & Passwort-Reset anfordern -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-republicBorder/60">
+                        <div class="flex gap-1.5">
+                            <input type="text" id="username-input-${u.uid}" value="${escapeAttr(currentName)}" placeholder="Neuer Nutzername" class="w-full bg-black border border-republicBorder focus:border-shockRed rounded px-2 py-1 text-xs text-white font-mono">
+                            <button type="button" onclick="updateUsername('${u.uid}')" class="bg-shockRed/25 hover:bg-shockRed border border-shockRed/60 text-white px-2.5 py-1 rounded text-[11px] font-orbitron font-bold shrink-0">
+                                Name OK
+                            </button>
+                        </div>
+                        <div class="flex justify-end gap-1.5">
+                            <button type="button" onclick="requestUserPasswordReset('${u.uid}', '${escapeAttr(currentName)}')" class="w-full bg-black/80 hover:bg-amber-900/50 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded text-[11px] font-mono flex items-center justify-center gap-1">
+                                <i data-lucide="key-round" class="w-3 h-3"></i> Passwort-Reset senden
+                            </button>
+                        </div>
                     </div>
                 `;
                 list.appendChild(div);
             });
+            if (window.lucide) lucide.createIcons();
         }
+
+        window.updateUsername = async function(uid) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            const input = document.getElementById(`username-input-${uid}`);
+            if (!input) return;
+            const newUsername = input.value.trim();
+            if (!newUsername) {
+                alert('Bitte einen gültigen Nutzernamen eingeben.');
+                return;
+            }
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', uid), {
+                    klonId: newUsername
+                }, { merge: true });
+
+                if (currentUserData && currentUserData.uid === uid) {
+                    currentUserData.klonId = newUsername;
+                    updateSecurityClearances();
+                }
+                alert(`Nutzername wurde auf "${newUsername}" geändert.`);
+            } catch (err) {
+                console.error("Fehler beim Ändern des Nutzernamens:", err);
+                alert("Fehler beim Ändern des Nutzernamens: " + err.message);
+            }
+        };
+
+        window.requestUserPasswordReset = async function(uid, displayName) {
+            if (!currentUserData || Number(currentUserData.level || 0) < 4) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', uid), {
+                    passwordResetRequested: true,
+                    passwordResetRequestedAt: Date.now()
+                }, { merge: true });
+                alert(`Passwort-Reset für "${displayName}" markiert. Sobald das Konto aktiv/eingeloggt ist, wird ein neues Passwort abgefragt.`);
+            } catch (err) {
+                console.error("Fehler beim Anfordern des Passwort-Resets:", err);
+                alert("Fehler beim Anfordern des Passwort-Resets: " + err.message);
+            }
+        };
 
         window.updateUserLevel = async function(uid, newLevel) {
             try {
