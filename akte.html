@@ -148,7 +148,7 @@
             <!-- Search Field -->
             <div class="relative mb-6">
                 <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
-                <input type="text" id="akten-search-input" onkeyup="filterList()" placeholder="Suchen nach Zielperson, ID, Vergehen, Zeugen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+                <input type="text" id="akten-search-input" onkeyup="filterList()" placeholder="Suchen nach Zielperson, ID, Fingerabdruck-ID, Vergehen, Zeugen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
             </div>
 
             <!-- Container für Karten -->
@@ -158,7 +158,7 @@
         </div>
     </main>
 
-    <!-- Modal: Neuer Offener Fall / Direkte Inhaftierung / Verwarnung -->
+    <!-- Modal: Neuer Offener Fall / Direkte Inhaftierung / Verwarnung / Personenakte -->
     <div id="create-case-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="max-w-lg w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
@@ -171,7 +171,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="relative">
                         <label class="block font-orbitron text-xs text-gray-400 mb-1">Zielperson / Name</label>
-                        <input type="text" id="case-target" required autocomplete="off" oninput="handleNameSuggestions(this.value)" placeholder="z. B. CT-9999 oder Unbekannter" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                        <input type="text" id="case-target" required autocomplete="off" oninput="handleNameSuggestions(this.value)" placeholder="z. B. CT-9999 oder Zivilist Name" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
                         <div id="name-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-republicPanel border border-shockRed/60 rounded-lg shadow-xl z-50 max-h-40 overflow-y-auto"></div>
                     </div>
                     <div>
@@ -185,18 +185,22 @@
                     <label class="block font-orbitron text-xs font-bold text-white uppercase tracking-wider">
                         Eintrags- / Maßnahmenart
                     </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <label class="flex items-center gap-2 bg-black/70 border border-republicBorder has-[:checked]:border-shockRed has-[:checked]:bg-shockRed/20 rounded-lg p-2 cursor-pointer transition">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <label class="flex items-center gap-1.5 bg-black/70 border border-republicBorder has-[:checked]:border-shockRed has-[:checked]:bg-shockRed/20 rounded-lg p-2 cursor-pointer transition">
                             <input type="radio" name="case-action-mode" id="mode-open-case" value="open_case" checked onchange="updateCreateModalMode()" class="accent-shockRed cursor-pointer">
-                            <span class="text-[11px] font-orbitron font-bold text-white">Offener Fall</span>
+                            <span class="text-[10px] font-orbitron font-bold text-white">Offener Fall</span>
                         </label>
-                        <label class="flex items-center gap-2 bg-black/70 border border-republicBorder has-[:checked]:border-shockRed has-[:checked]:bg-red-950/40 rounded-lg p-2 cursor-pointer transition">
+                        <label class="flex items-center gap-1.5 bg-black/70 border border-republicBorder has-[:checked]:border-shockRed has-[:checked]:bg-red-950/40 rounded-lg p-2 cursor-pointer transition">
                             <input type="radio" name="case-action-mode" id="mode-direct-arrest" value="direct_arrest" onchange="updateCreateModalMode()" class="accent-shockRed cursor-pointer">
-                            <span class="text-[11px] font-orbitron font-bold text-red-300">Inhaftieren</span>
+                            <span class="text-[10px] font-orbitron font-bold text-red-300">Inhaftieren</span>
                         </label>
-                        <label class="flex items-center gap-2 bg-black/70 border border-republicBorder has-[:checked]:border-amber-400 has-[:checked]:bg-amber-950/30 rounded-lg p-2 cursor-pointer transition">
+                        <label class="flex items-center gap-1.5 bg-black/70 border border-republicBorder has-[:checked]:border-amber-400 has-[:checked]:bg-amber-950/30 rounded-lg p-2 cursor-pointer transition">
                             <input type="radio" name="case-action-mode" id="mode-warning" value="warning" onchange="updateCreateModalMode()" class="accent-amber-400 cursor-pointer">
-                            <span class="text-[11px] font-orbitron font-bold text-amber-300">Verwarnung</span>
+                            <span class="text-[10px] font-orbitron font-bold text-amber-300">Verwarnung</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 bg-black/70 border border-republicBorder has-[:checked]:border-sky-400 has-[:checked]:bg-sky-950/30 rounded-lg p-2 cursor-pointer transition">
+                            <input type="radio" name="case-action-mode" id="mode-person-file" value="person_file" onchange="updateCreateModalMode()" class="accent-sky-400 cursor-pointer">
+                            <span class="text-[10px] font-orbitron font-bold text-sky-300">Personenakte</span>
                         </label>
                     </div>
                     
@@ -215,6 +219,33 @@
                         <label class="block font-orbitron text-[10px] text-amber-300 mb-1">Verwarnungsstufe / Auflage (Optional)</label>
                         <input type="text" id="case-warning-details" placeholder="z. B. Mündliche/Schriftliche Verwarnung, Platzverweis..." class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-amber-400 focus:outline-none">
                     </div>
+
+                    <!-- Felder für Personenakte ohne Straffall -->
+                    <div id="person-file-fields" class="hidden space-y-3 pt-2 border-t border-sky-500/30">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-orbitron text-[10px] text-sky-300 mb-1">Fingerabdruck-ID (Optional)</label>
+                                <input type="text" id="case-fingerprint-id" placeholder="z. B. FP-9082-COR" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-sky-400 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-orbitron text-[10px] text-sky-300 mb-1">Spezies (Optional)</label>
+                                <input type="text" id="case-person-species" placeholder="z. B. Mensch, Twi'lek..." class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-sky-400 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-orbitron text-[10px] text-sky-300 mb-1">Fraktion (Optional)</label>
+                                <input type="text" id="case-person-faction" placeholder="z. B. Zivilist, Senat..." class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-sky-400 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-orbitron text-[10px] text-sky-300 mb-1">Gefahrenstufe</label>
+                                <select id="case-person-danger" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-sky-400 focus:outline-none">
+                                    <option value="Niedrig">Niedrig</option>
+                                    <option value="Mittel">Mittel</option>
+                                    <option value="Hoch">Hoch</option>
+                                    <option value="Extrem">Extrem (Staatsfeind)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 
                 <div id="open-case-meta-fields" class="grid grid-cols-2 gap-3">
@@ -228,32 +259,32 @@
                     <div>
                         <label class="block font-orbitron text-xs text-gray-400 mb-1">Straftaten Level</label>
                         <select id="case-level" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
-                            <option value="1">Level 1 </option>
-                            <option value="2">Level 2 </option>
-                            <option value="3">Level 3 </option>
-                            <option value="4">Level 4 </option>
-                            <option value="5" selected>Level 5 </option>
+                            <option value="1">Level 1 (Geringfügig)</option>
+                            <option value="2">Level 2 (Mittel)</option>
+                            <option value="3">Level 3 (Schwer)</option>
+                            <option value="4">Level 4 (Hochrisiko)</option>
+                            <option value="5" selected>Level 5 (Staatsgefährdend)</option>
                         </select>
                     </div>
                 </div>
 
-                <div>
+                <div id="crime-field-wrapper">
                     <label class="block font-orbitron text-xs text-gray-400 mb-1">Straftat / Verstoß / Anschuldigung</label>
                     <input type="text" id="case-crime" required placeholder="z. B. §12 Hochverrat / Ruhestörung / Missachtung von Anweisungen" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
                 </div>
 
-                <div>
+                <div id="witnesses-field-wrapper">
                     <label class="block font-orbitron text-xs text-gray-400 mb-1">Zeugen (Kommagetrennt)</label>
                     <input type="text" id="case-witnesses" placeholder="z. B. CT-1111, Zivilist Binks" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
                 </div>
 
                 <div>
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Sachverhalt / Beschreibung</label>
+                    <label id="case-notes-label" class="block font-orbitron text-xs text-gray-400 mb-1">Sachverhalt / Beschreibung</label>
                     <textarea id="case-notes" rows="2" placeholder="Sichtungsort, Tathergang, Begründung..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></textarea>
                 </div>
 
                 <!-- Optionaler Beweise-Bereich -->
-                <div class="bg-black/50 border border-republicBorder rounded-lg p-3 space-y-2.5">
+                <div id="evidence-section-wrapper" class="bg-black/50 border border-republicBorder rounded-lg p-3 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="font-orbitron text-xs font-bold text-shockRed flex items-center gap-1.5">
                             <i data-lucide="camera" class="w-3.5 h-3.5"></i> Beweise (Optional)
@@ -493,6 +524,7 @@
                                 <div><span class="text-gray-500">Spezies:</span> <strong id="pv-species" class="text-white">Unbekannt</strong></div>
                                 <div><span class="text-gray-500">Fraktion:</span> <strong id="pv-faction" class="text-white">Unbekannt</strong></div>
                                 <div><span class="text-gray-500">Ident-ID / Code:</span> <strong id="pv-ident" class="text-white">N/A</strong></div>
+                                <div><span class="text-gray-500">Fingerabdruck-ID:</span> <strong id="pv-fingerprint" class="text-sky-300">N/A</strong></div>
                                 <div><span class="text-gray-500">Gefahrenstufe:</span> <strong id="pv-danger" class="text-white">Gering</strong></div>
                                 <div class="md:col-span-2 mt-1">
                                     <span class="text-gray-500 block mb-1">Akte / Kurzvermerk:</span>
@@ -567,6 +599,10 @@
                                     <input type="text" id="pe-ident" placeholder="z.B. ID-8849-B" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white focus:border-shockRed focus:outline-none">
                                 </div>
                                 <div>
+                                    <label class="block text-gray-400 mb-1">Fingerabdruck-ID</label>
+                                    <input type="text" id="pe-fingerprint" placeholder="z.B. FP-9082-COR" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white focus:border-shockRed focus:outline-none">
+                                </div>
+                                <div class="sm:col-span-2">
                                     <label class="block text-gray-400 mb-1">Gefahrenstufe</label>
                                     <select id="pe-danger" class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white focus:border-shockRed focus:outline-none">
                                         <option value="Niedrig">Niedrig</option>
@@ -755,6 +791,7 @@
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'person_profiles'), (snap) => {
                 cachedProfiles = {};
                 snap.forEach(d => { cachedProfiles[d.id] = d.data(); });
+                renderList();
                 if (activePersonName && !document.getElementById('person-akte-modal').classList.contains('hidden')) {
                     renderPersonProfileData(activePersonName);
                 }
@@ -1064,12 +1101,26 @@
             const mode = getSelectedActionMode();
             const arrestFields = document.getElementById('direct-arrest-fields');
             const warningFields = document.getElementById('warning-fields');
+            const personFileFields = document.getElementById('person-file-fields');
             const metaFields = document.getElementById('open-case-meta-fields');
+            const crimeWrapper = document.getElementById('crime-field-wrapper');
+            const crimeInput = document.getElementById('case-crime');
+            const witnessesWrapper = document.getElementById('witnesses-field-wrapper');
+            const evidenceWrapper = document.getElementById('evidence-section-wrapper');
+            const notesLabel = document.getElementById('case-notes-label');
+            const notesInput = document.getElementById('case-notes');
             const submitBtn = document.getElementById('case-submit-btn');
 
             arrestFields.classList.add('hidden');
             warningFields.classList.add('hidden');
+            personFileFields.classList.add('hidden');
             metaFields.classList.add('hidden');
+            crimeWrapper.classList.remove('hidden');
+            witnessesWrapper.classList.remove('hidden');
+            evidenceWrapper.classList.remove('hidden');
+            crimeInput.required = true;
+            notesLabel.innerText = 'Sachverhalt / Beschreibung';
+            notesInput.placeholder = 'Sichtungsort, Tathergang, Begründung...';
 
             if (mode === 'direct_arrest') {
                 arrestFields.classList.remove('hidden');
@@ -1077,6 +1128,15 @@
             } else if (mode === 'warning') {
                 warningFields.classList.remove('hidden');
                 submitBtn.innerText = 'Verwarnung Speichern';
+            } else if (mode === 'person_file') {
+                personFileFields.classList.remove('hidden');
+                crimeWrapper.classList.add('hidden');
+                witnessesWrapper.classList.add('hidden');
+                evidenceWrapper.classList.add('hidden');
+                crimeInput.required = false;
+                notesLabel.innerText = 'Personenbeschreibung / Vermerk (Optional)';
+                notesInput.placeholder = 'Aussehen, Hintergrund, auffällige Merkmale...';
+                submitBtn.innerText = 'Personenakte Anlegen';
             } else {
                 metaFields.classList.remove('hidden');
                 submitBtn.innerText = 'Fall Anlegen';
@@ -1087,9 +1147,19 @@
             resetEvidenceInputs();
             const warningDetails = document.getElementById('case-warning-details');
             if (warningDetails) warningDetails.value = '';
+            const fpInput = document.getElementById('case-fingerprint-id');
+            if (fpInput) fpInput.value = '';
+            const spInput = document.getElementById('case-person-species');
+            if (spInput) spInput.value = '';
+            const faInput = document.getElementById('case-person-faction');
+            if (faInput) faInput.value = '';
+            const daInput = document.getElementById('case-person-danger');
+            if (daInput) daInput.value = 'Niedrig';
 
             if (activeTab === 'open') {
                 document.getElementById('mode-direct-arrest').checked = true;
+            } else if (activeTab === 'archive') {
+                document.getElementById('mode-person-file').checked = true;
             } else {
                 document.getElementById('mode-open-case').checked = true;
             }
@@ -1269,10 +1339,15 @@
                     if (!personGroups[pName]) personGroups[pName] = [];
                 });
 
-                let personNames = Object.keys(personGroups).filter(name => 
-                    name.toLowerCase().includes(query) || 
-                    personGroups[name].some(e => (e.reason && e.reason.toLowerCase().includes(query)))
-                );
+                let personNames = Object.keys(personGroups).filter(name => {
+                    const profile = cachedProfiles[name] || {};
+                    return (
+                        name.toLowerCase().includes(query) || 
+                        (profile.fingerprint && profile.fingerprint.toLowerCase().includes(query)) ||
+                        (profile.ident && profile.ident.toLowerCase().includes(query)) ||
+                        personGroups[name].some(e => (e.reason && e.reason.toLowerCase().includes(query)))
+                    );
+                });
 
                 if (personNames.length === 0) {
                     container.innerHTML = `<p class="text-sm text-gray-500 font-mono italic col-span-full">Keine Personenakten gefunden.</p>`;
@@ -1293,6 +1368,8 @@
                         statusBadge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-red-400 border-red-400/40 bg-red-950/30">INHAFTIERT</span>`;
                     } else if (warningCount > 0) {
                         statusBadge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-amber-300 border-amber-400/40 bg-amber-950/30">VERWARNT (${warningCount})</span>`;
+                    } else if (entries.length === 0) {
+                        statusBadge = `<span class="text-[10px] font-mono border px-2 py-0.5 rounded text-sky-300 border-sky-400/40 bg-sky-950/30">OHNE STRAFFALL</span>`;
                     }
 
                     const card = document.createElement('div');
@@ -1313,8 +1390,9 @@
                             </div>
                             <div class="space-y-1.5 text-xs font-mono text-gray-300">
                                 <p><span class="text-gray-500">Spezies:</span> ${profile.species || 'Unbekannt'} | <span class="text-gray-500">Gefahr:</span> <span class="text-shockRedBright font-bold">${profile.danger || 'Gering'}</span></p>
+                                ${profile.fingerprint ? `<p class="truncate"><span class="text-gray-500">Fingerabdruck-ID:</span> <span class="text-sky-300 font-bold">${profile.fingerprint}</span></p>` : ''}
                                 <p class="text-gray-400"><i data-lucide="file-text" class="w-3.5 h-3.5 inline mr-1 text-shockRed"></i> Erfasste Einträge: <strong class="text-white">${entries.length}</strong>${warningCount > 0 ? ` <span class="text-amber-300">(${warningCount} Verwarnung${warningCount > 1 ? 'en' : ''})</span>` : ''}</p>
-                                ${lastEntry ? `<p class="truncate"><span class="text-gray-500">Letzter Vermerk:</span> ${lastEntry.reason || 'Keine Angabe'}</p>` : ''}
+                                ${lastEntry ? `<p class="truncate"><span class="text-gray-500">Letzter Vermerk:</span> ${lastEntry.reason || 'Keine Angabe'}</p>` : `<p class="text-sky-300/80 italic">Personenakte ohne Straffall erfasst</p>`}
                             </div>
                         </div>
                         <div class="flex justify-between items-center text-[10px] text-gray-500 font-mono pt-3 border-t border-republicBorder/40 mt-4">
@@ -1409,6 +1487,9 @@
             } else if (warningCount > 0) {
                 statusEl.innerText = `IN FREIHEIT • VERWARNT (${warningCount})`;
                 statusEl.className = 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-amber-300 border-amber-400/40 bg-amber-950/30';
+            } else if (entries.length === 0) {
+                statusEl.innerText = 'OHNE STRAFFALL';
+                statusEl.className = 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-sky-300 border-sky-400/40 bg-sky-950/30';
             } else {
                 statusEl.innerText = 'IN FREIHEIT';
                 statusEl.className = 'text-[10px] font-mono border px-2 py-0.5 rounded uppercase text-emerald-400 border-emerald-400/40 bg-emerald-950/30';
@@ -1594,29 +1675,33 @@
                                 <td style="color: #FFF; font-size: 15px; font-weight: bold; font-family: sans-serif; padding: 4px 0; word-break: break-word;">${activePersonName}</td>
                             </tr>
                             <tr>
-                                <td style="color: #888; padding: 4px 0;">SPEZIES:</td>
+                                <td style="width: 140px; color: #888; padding: 4px 0;">SPEZIES:</td>
                                 <td style="color: #E0E6ED; padding: 4px 0; word-break: break-word;">${profile.species || 'Unbekannt'}</td>
                             </tr>
                             <tr>
-                                <td style="color: #888; padding: 4px 0;">FRAKTION:</td>
+                                <td style="width: 140px; color: #888; padding: 4px 0;">FRAKTION:</td>
                                 <td style="color: #E0E6ED; padding: 4px 0; word-break: break-word;">${profile.faction || 'Unbekannt'}</td>
                             </tr>
                             <tr>
-                                <td style="color: #888; padding: 4px 0;">IDENT-ID / CODE:</td>
+                                <td style="width: 140px; color: #888; padding: 4px 0;">IDENT-ID / CODE:</td>
                                 <td style="color: #E0E6ED; padding: 4px 0; word-break: break-word;">${profile.ident || 'N/A'}</td>
                             </tr>
                             <tr>
-                                <td style="color: #888; padding: 4px 0;">GEFAHRENSTUFE:</td>
+                                <td style="width: 140px; color: #888; padding: 4px 0;">FINGERABDRUCK-ID:</td>
+                                <td style="color: #7DD3FC; font-weight: bold; padding: 4px 0; word-break: break-word;">${profile.fingerprint || 'N/A'}</td>
+                            </tr>
+                            <tr>
+                                <td style="width: 140px; color: #888; padding: 4px 0;">GEFAHRENSTUFE:</td>
                                 <td style="color: #FF2A2A; font-weight: bold; padding: 4px 0;">${(profile.danger || 'Gering').toUpperCase()}</td>
                             </tr>
                             <tr>
-                                <td style="color: #888; padding: 6px 0; vertical-align: top;">BESCHREIBUNG:</td>
+                                <td style="width: 140px; color: #888; padding: 6px 0; vertical-align: top;">BESCHREIBUNG:</td>
                                 <td style="padding: 6px 0;">
                                     <div style="color: #E0E6ED; background: #0A0C10; padding: 8px; border-radius: 4px; border: 1px solid #1C2333; word-break: break-word; overflow-wrap: anywhere; white-space: pre-wrap; width: 100%; box-sizing: border-box;">${profile.description || 'Keine ausführliche Beschreibung hinterlegt.'}</div>
                                 </td>
                             </tr>
                             <tr>
-                                <td style="color: #888; padding: 6px 0; vertical-align: top;">KURZVERMERK:</td>
+                                <td style="width: 140px; color: #888; padding: 6px 0; vertical-align: top;">KURZVERMERK:</td>
                                 <td style="padding: 6px 0;">
                                     <div style="color: #CCC; font-style: italic; background: #0A0C10; padding: 8px; border-radius: 4px; border: 1px solid #1C2333; word-break: break-word; overflow-wrap: anywhere; white-space: pre-wrap; width: 100%; box-sizing: border-box;">${profile.notes || 'Keine Notizen hinterlegt.'}</div>
                                 </td>
@@ -1664,6 +1749,7 @@
             document.getElementById('pv-species').innerText = profile.species || 'Unbekannt';
             document.getElementById('pv-faction').innerText = profile.faction || 'Unbekannt';
             document.getElementById('pv-ident').innerText = profile.ident || 'N/A';
+            document.getElementById('pv-fingerprint').innerText = profile.fingerprint || 'N/A';
             document.getElementById('pv-danger').innerText = profile.danger || 'Gering';
             document.getElementById('pv-notes').innerText = profile.notes || 'Keine zusätzlichen Stammdaten hinterlegt.';
             document.getElementById('pv-description').innerText = profile.description || 'Keine ausführliche Beschreibung für diese Person hinterlegt.';
@@ -1685,6 +1771,7 @@
             document.getElementById('pe-species').value = profile.species || '';
             document.getElementById('pe-faction').value = profile.faction || '';
             document.getElementById('pe-ident').value = profile.ident || '';
+            document.getElementById('pe-fingerprint').value = profile.fingerprint || '';
             document.getElementById('pe-danger').value = profile.danger || 'Niedrig';
             document.getElementById('pe-notes').value = profile.notes || '';
             document.getElementById('pe-description').value = profile.description || '';
@@ -1728,6 +1815,7 @@
             const species = document.getElementById('pe-species').value.trim();
             const faction = document.getElementById('pe-faction').value.trim();
             const ident = document.getElementById('pe-ident').value.trim();
+            const fingerprint = document.getElementById('pe-fingerprint').value.trim();
             const danger = document.getElementById('pe-danger').value;
             const notes = document.getElementById('pe-notes').value.trim();
 
@@ -1736,6 +1824,7 @@
                     species,
                     faction,
                     ident,
+                    fingerprint,
                     danger,
                     notes,
                     avatar: draftProfileAvatar || '',
@@ -1983,7 +2072,33 @@
             const timestamp = new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute:'2-digit'});
 
             try {
-                if (actionMode === 'direct_arrest') {
+                if (actionMode === 'person_file') {
+                    const fingerprint = (document.getElementById('case-fingerprint-id').value || '').trim();
+                    const species = (document.getElementById('case-person-species').value || '').trim();
+                    const faction = (document.getElementById('case-person-faction').value || '').trim();
+                    const danger = document.getElementById('case-person-danger').value || 'Niedrig';
+
+                    const profileUpdate = {
+                        danger,
+                        updatedBy: author,
+                        updatedAt: new Date().toLocaleDateString('de-DE')
+                    };
+                    if (identId) profileUpdate.ident = identId;
+                    if (fingerprint) profileUpdate.fingerprint = fingerprint;
+                    if (species) profileUpdate.species = species;
+                    if (faction) profileUpdate.faction = faction;
+                    if (notes) profileUpdate.description = notes;
+
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'person_profiles', target), profileUpdate, { merge: true });
+
+                    document.getElementById('name-suggestions').classList.add('hidden');
+                    toggleModal('create-case-modal', false);
+                    e.target.reset();
+                    resetEvidenceInputs();
+                    updateCreateModalMode();
+                    switchTab('archive');
+                    showToast(`Personenakte für ${target} ohne Straffall angelegt!`);
+                } else if (actionMode === 'direct_arrest') {
                     const durationMin = parseInt(document.getElementById('case-arrest-duration').value) || 10;
                     const cell = document.getElementById('case-arrest-cell').value.trim() || 'Standard-Zelle';
                     const releaseTime = new Date().getTime() + (durationMin * 60 * 1000);
