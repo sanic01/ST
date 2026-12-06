@@ -1853,6 +1853,8 @@
             const c = cachedCases.find(item => item.id === selectedCaseId);
             if (!c) return;
 
+            toggleModal('case-detail-modal', false);
+
             document.getElementById('edit-case-target').value = c.target || '';
             document.getElementById('edit-case-ident-id').value = c.identId || '';
             document.getElementById('edit-case-type').value = c.type || 'ERMITTLUNG';
