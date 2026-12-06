@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klon Guard - Fortbildungen</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        shockRed: '#E61C1C',
+                        shockRedBright: '#FF2A2A',
+                        shockRedDark: '#6A0505',
+                        republicDark: '#080A0E',
+                        republicPanel: '#0F131C',
+                        republicBorder: '#232A3B',
+                        republicText: '#C8D1E0'
+                    },
+                    fontFamily: {
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        rajdhani: ['Rajdhani', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080A0E;
+            color: #C8D1E0;
+            font-family: 'Rajdhani', sans-serif;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(230, 28, 28, 0.22), transparent 60%),
+                radial-gradient(circle at 10% 90%, rgba(230, 28, 28, 0.08), transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .red-glow {
+            box-shadow: 0 0 25px rgba(230, 28, 28, 0.6), 0 0 5px rgba(255, 42, 42, 0.8);
+        }
+
+        .red-border-glow {
+            border-color: #E61C1C;
+            box-shadow: 0 0 20px rgba(230, 28, 28, 0.4);
+        }
+
+        .text-red-glow {
+            text-shadow: 0 0 12px rgba(230, 28, 28, 0.9), 0 0 25px rgba(230, 28, 28, 0.5);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #080A0E;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E61C1C;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-shockRed selection:text-white">
+
+    <!-- Ladebildschirm -->
+    <div id="auth-loading-screen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
+        <div class="w-16 h-16 bg-shockRed rounded-xl flex items-center justify-center font-orbitron font-black text-white text-2xl animate-pulse mb-4 red-glow">
+            ST
+        </div>
+        <p class="font-orbitron text-sm text-white tracking-widest uppercase">Initialisiere Fortbildungs-Terminal...</p>
+        <p class="text-xs text-red-400 font-mono mt-2">Prüfe Sicherheitsfreigabe...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-republicPanel/90 backdrop-blur border-b-2 border-shockRed/40 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-4">
+                    <a href="index.html" class="flex items-center gap-2 bg-black/60 hover:bg-shockRed/30 border border-shockRed/40 px-3 py-2 rounded-lg text-xs font-orbitron font-bold text-white transition red-glow">
+                        <i data-lucide="arrow-left" class="w-4 h-4 text-shockRed"></i> Hauptquartier
+                    </a>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-shockRed rounded-lg flex items-center justify-center font-orbitron font-black text-white text-xl shadow-lg red-glow border border-red-400">
+                            ST
+                        </div>
+                        <div>
+                            <h1 class="font-orbitron font-bold text-lg text-white tracking-wider uppercase">
+                                Fortbildungen
+                            </h1>
+                            <p class="text-xs text-red-400/90 tracking-widest uppercase font-semibold text-red-glow">Klon Guard Trainings-Archiv</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button id="btn-new-training" onclick="openEditorModal(null)" class="hidden bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-4 py-2 rounded-lg text-xs uppercase flex items-center gap-2 transition red-glow">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Neue Fortbildung
+                    </button>
+
+                    <div class="relative group cursor-pointer py-2 shrink-0">
+                        <div class="flex items-center gap-2.5 bg-black/60 border border-shockRed/40 px-3 py-1.5 rounded-lg red-glow">
+                            <div class="flex flex-col items-end min-w-0">
+                                <span id="user-display-name" class="font-orbitron font-bold text-sm text-white truncate max-w-[120px]">CT-0000</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-shockRedBright animate-ping"></span>
+                                    <span id="user-display-level" class="text-xs font-mono font-bold text-red-400 text-red-glow">STUFE 1</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast-notification" class="hidden fixed top-24 right-6 z-50 bg-republicPanel border-2 border-shockRed px-4 py-3 rounded-xl shadow-2xl red-glow flex items-center gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-shockRed"></i>
+        <span id="toast-message" class="text-xs font-mono text-white">Aktion erfolgreich.</span>
+    </div>
+
+    <!-- Hauptinhalt -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Linke Spalte: Suche & Fortbildungsliste -->
+            <aside class="lg:col-span-4 bg-republicPanel border border-republicBorder rounded-xl p-5 red-border-glow flex flex-col gap-4 h-fit">
+                <div>
+                    <h2 class="font-orbitron font-bold text-sm text-white uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i data-lucide="book-open" class="w-4 h-4 text-shockRed"></i> Module & Lehrgänge
+                    </h2>
+                    <div class="relative">
+                        <i data-lucide="search" class="absolute left-3 top-2.5 w-4 h-4 text-gray-500"></i>
+                        <input type="text" id="training-search-input" oninput="renderTrainingList()" placeholder="Fortbildung oder Text suchen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2 pl-9 pr-3 text-white text-xs font-mono focus:outline-none">
+                    </div>
+                </div>
+
+                <div id="training-list-container" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
+                    <p class="text-xs text-gray-500 font-mono italic">Lade Fortbildungen...</p>
+                </div>
+            </aside>
+
+            <!-- Rechte Spalte: Aktive Fortbildung im Handbuch-Stil -->
+            <section class="lg:col-span-8 bg-republicPanel border border-republicBorder rounded-xl p-6 red-border-glow min-h-[480px]">
+                <div id="training-viewer-empty" class="h-full flex flex-col items-center justify-center text-center py-16 text-gray-500 font-mono">
+                    <i data-lucide="graduation-cap" class="w-12 h-12 text-shockRed/60 mb-3"></i>
+                    <p class="font-orbitron text-sm text-gray-300 uppercase">Keine Fortbildung ausgewählt</p>
+                    <p class="text-xs mt-1 max-w-md">Wähle links einen Lehrgang aus oder erstelle über <strong class="text-white">„Neue Fortbildung“</strong> eigene Trainingsinhalte mit Kapiteln und Tabellen.</p>
+                </div>
+
+                <article id="training-viewer-content" class="hidden space-y-6">
+                    <!-- Kopfzeile des Moduls -->
+                    <div class="border-b border-republicBorder pb-4 flex flex-wrap justify-between items-start gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap mb-2">
+                                <span id="view-category" class="text-[10px] font-mono border border-shockRed/50 bg-shockRed/15 text-red-300 px-2 py-0.5 rounded uppercase font-bold">MODUL</span>
+                                <span id="view-status" class="text-[10px] font-mono border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 px-2 py-0.5 rounded uppercase font-bold">AKTIV</span>
+                            </div>
+                            <h2 id="view-title" class="font-orbitron font-bold text-2xl sm:text-3xl text-white">Titel der Fortbildung</h2>
+                            <p id="view-summary" class="text-sm text-gray-300 mt-2 font-mono"></p>
+                        </div>
+
+                        <div id="view-admin-actions" class="hidden flex items-center gap-2 shrink-0">
+                            <button onclick="openEditorModal(selectedTrainingId)" class="px-3 py-1.5 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed text-white rounded-lg font-orbitron text-xs font-bold flex items-center gap-1.5 transition">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5 text-shockRedBright"></i> Bearbeiten
+                            </button>
+                            <button onclick="deleteTraining(selectedTrainingId)" class="px-3 py-1.5 bg-red-950/50 hover:bg-red-900/70 border border-red-500/50 text-red-300 rounded-lg font-orbitron text-xs font-bold flex items-center gap-1.5 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Löschen
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kapitel / Abschnitte -->
+                    <div id="view-sections" class="space-y-5"></div>
+
+                    <!-- Fuß-Metadaten -->
+                    <div class="pt-4 border-t border-republicBorder/60 flex flex-wrap justify-between items-center text-[11px] font-mono text-gray-500 gap-2">
+                        <span>Erstellt von: <strong id="view-author" class="text-gray-300">--</strong></span>
+                        <span>Letzte Aktualisierung: <strong id="view-updated" class="text-gray-300">--</strong></span>
+                    </div>
+                </article>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal: Fortbildung Erstellen / Bearbeiten (Handbuch-Editor) -->
+    <div id="training-editor-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-3xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[92vh] overflow-y-auto font-mono">
+            <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
+                <h3 id="editor-modal-title" class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
+                    <i data-lucide="file-plus-2" class="text-shockRed"></i> Fortbildung Erstellen
+                </h3>
+                <button onclick="toggleModal('training-editor-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveTraining(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Titel der Fortbildung</label>
+                        <input type="text" id="edit-title" required placeholder="z. B. Einsatztaktik & Sicherung von Senatsgebäuden" class="w-full bg-black/70 border border-republicBorder rounded-lg p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Kategorie / Bereich</label>
+                        <input type="text" id="edit-category" placeholder="z. B. Taktik, Recht, Funk" class="w-full bg-black/70 border border-republicBorder rounded-lg p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Status</label>
+                        <select id="edit-status" class="w-full bg-black/70 border border-republicBorder rounded-lg p-2 text-white text-xs focus:border-shockRed focus:outline-none">
+                            <option value="AKTIV">AKTIV</option>
+                            <option value="PFLICHT">PFLICHTFORTBILDUNG</option>
+                            <option value="ENTWURF">ENTWURF</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Kurzbeschreibung / Lernziel</label>
+                        <input type="text" id="edit-summary" placeholder="Worum geht es in dieser Fortbildung?" class="w-full bg-black/70 border border-republicBorder rounded-lg p-2 text-white text-xs focus:border-shockRed focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Dynamische Kapitel / Abschnitte -->
+                <div class="bg-black/40 border border-shockRed/40 rounded-xl p-4 space-y-3">
+                    <div class="flex justify-between items-center border-b border-republicBorder/60 pb-2">
+                        <span class="font-orbitron text-xs font-bold text-shockRed uppercase flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-4 h-4"></i> Kapitel & Texte
+                        </span>
+                        <button type="button" onclick="addSectionBlock()" class="px-3 py-1 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed text-white rounded font-orbitron text-[11px] font-bold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Kapitel hinzufügen
+                        </button>
+                    </div>
+
+                    <p class="text-[11px] text-gray-400">
+                        Tipp: Für Tabellen in einem Kapitel kannst du Zeilen mit <code class="text-red-300">|</code> trennen (erste Zeile = Kopfzeile, z. B. <code class="text-red-300">Stufe | Maßnahme | Dauer</code>).
+                    </p>
+
+                    <div id="editor-sections-container" class="space-y-3"></div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="toggleModal('training-editor-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded-lg text-xs red-glow">Fortbildung Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="bg-republicPanel border-t border-shockRed/30 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400">
+            <p class="font-orbitron text-gray-300">Klon Guard — Terminal der Großen Armee der Republik</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAp3If3RjAzS4gG8sfKiwhnBgCOmXsGiEo",
+            authDomain: "klon-guard.firebaseapp.com",
+            projectId: "klon-guard",
+            storageBucket: "klon-guard.firebasestorage.app",
+            messagingSenderId: "8951878701",
+            appId: "1:8951878701:web:c0a44b5a0d98eca23514a4",
+            measurementId: "G-HJR08W0QGF"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'klon-guard-swrp';
+        let currentUserData = null;
+        let cachedTrainings = [];
+        let selectedTrainingId = null;
+        let editingTrainingId = null;
+
+        onAuthStateChanged(auth, (user) => {
+            const loader = document.getElementById('auth-loading-screen');
+            if (user) {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid);
+                onSnapshot(userDocRef, (snap) => {
+                    if (snap.exists()) {
+                        currentUserData = snap.data();
+                        currentUserData.level = Number(currentUserData.level ?? 0);
+                    } else {
+                        currentUserData = {
+                            uid: user.uid,
+                            email: user.email,
+                            klonId: user.email.split('@')[0],
+                            level: 1
+                        };
+                    }
+                    updateProfileUI();
+                    startTrainingsListener();
+                    if (loader) loader.classList.add('hidden');
+                });
+            } else {
+                setTimeout(() => {
+                    if (!auth.currentUser && window.location.protocol.startsWith('http')) {
+                        window.location.href = "index.html";
+                    }
+                }, 1200);
+            }
+        });
+
+        function updateProfileUI() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const displayName = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Trooper';
+
+            document.getElementById('user-display-name').innerText = displayName;
+            document.getElementById('user-display-level').innerText = `STUFE ${level}`;
+
+            const newBtn = document.getElementById('btn-new-training');
+            if (level >= 1) newBtn.classList.remove('hidden');
+            else newBtn.classList.add('hidden');
+
+            renderSelectedTraining();
+        }
+
+        function startTrainingsListener() {
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'fortbildungen'), (snap) => {
+                cachedTrainings = [];
+                snap.forEach(d => cachedTrainings.push({ id: d.id, ...d.data() }));
+                cachedTrainings.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'de'));
+
+                if (!selectedTrainingId && cachedTrainings.length > 0) {
+                    selectedTrainingId = cachedTrainings[0].id;
+                } else if (selectedTrainingId && !cachedTrainings.some(t => t.id === selectedTrainingId)) {
+                    selectedTrainingId = cachedTrainings.length > 0 ? cachedTrainings[0].id : null;
+                }
+
+                renderTrainingList();
+                renderSelectedTraining();
+            });
+        }
+
+        window.renderTrainingList = function() {
+            const container = document.getElementById('training-list-container');
+            const query = (document.getElementById('training-search-input').value || '').trim().toLowerCase();
+            container.innerHTML = '';
+
+            const filtered = cachedTrainings.filter(t => {
+                const inMeta = (t.title || '').toLowerCase().includes(query)
+                    || (t.category || '').toLowerCase().includes(query)
+                    || (t.summary || '').toLowerCase().includes(query);
+                const inSections = Array.isArray(t.sections) && t.sections.some(s =>
+                    (s.heading || '').toLowerCase().includes(query)
+                    || (s.body || '').toLowerCase().includes(query)
+                    || (s.tableRaw || '').toLowerCase().includes(query)
+                );
+                return !query || inMeta || inSections;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-500 font-mono italic p-2">Keine passenden Fortbildungen gefunden.</p>`;
+                return;
+            }
+
+            filtered.forEach(t => {
+                const isSelected = t.id === selectedTrainingId;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    selectedTrainingId = t.id;
+                    renderTrainingList();
+                    renderSelectedTraining();
+                };
+                btn.className = `w-full text-left p-3.5 rounded-xl border transition cursor-pointer ${
+                    isSelected
+                        ? 'bg-shockRed/20 border-shockRed text-white red-glow'
+                        : 'bg-black/50 border-republicBorder hover:border-shockRed/50 text-gray-300'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="flex justify-between items-center gap-2 mb-1">
+                        <span class="text-[10px] font-mono uppercase text-red-300 font-bold">${t.category || 'ALLGEMEIN'}</span>
+                        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded border border-republicBorder bg-black/60 text-gray-300">${t.status || 'AKTIV'}</span>
+                    </div>
+                    <div class="font-orbitron font-bold text-sm text-white truncate">${t.title || 'Unbenannt'}</div>
+                    ${t.summary ? `<p class="text-[11px] font-mono text-gray-400 line-clamp-2 mt-1">${t.summary}</p>` : ''}
+                `;
+                container.appendChild(btn);
+            });
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        function parseTableFromText(raw) {
+            if (!raw || !raw.trim()) return null;
+            const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+            if (lines.length < 2) return null;
+            const rows = lines.map(line => line.split('|').map(cell => cell.trim()));
+            return {
+                headers: rows[0],
+                bodyRows: rows.slice(1)
+            };
+        }
+
+        function renderSelectedTraining() {
+            const emptyEl = document.getElementById('training-viewer-empty');
+            const contentEl = document.getElementById('training-viewer-content');
+            const training = cachedTrainings.find(t => t.id === selectedTrainingId);
+
+            if (!training) {
+                emptyEl.classList.remove('hidden');
+                contentEl.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            contentEl.classList.remove('hidden');
+
+            document.getElementById('view-category').innerText = training.category || 'FORTBILDUNG';
+            document.getElementById('view-status').innerText = training.status || 'AKTIV';
+            document.getElementById('view-title').innerText = training.title || 'Ohne Titel';
+            document.getElementById('view-summary').innerText = training.summary || '';
+            document.getElementById('view-author').innerText = training.author || 'Unbekannt';
+            document.getElementById('view-updated').innerText = training.updatedAt || training.createdAt || '--';
+
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            const adminActions = document.getElementById('view-admin-actions');
+            if (level >= 1) adminActions.classList.remove('hidden');
+            else adminActions.classList.add('hidden');
+
+            const sectionsContainer = document.getElementById('view-sections');
+            sectionsContainer.innerHTML = '';
+
+            const sections = Array.isArray(training.sections) ? training.sections : [];
+            if (sections.length === 0) {
+                sectionsContainer.innerHTML = `<p class="text-xs font-mono text-gray-500 italic">Noch keine Kapiteltexte hinterlegt.</p>`;
+            } else {
+                sections.forEach((sec, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-black/50 border border-republicBorder/80 rounded-xl p-4 space-y-3';
+
+                    const tableData = parseTableFromText(sec.tableRaw || '');
+                    let tableHtml = '';
+                    if (tableData) {
+                        tableHtml = `
+                            <div class="overflow-x-auto mt-3 rounded-lg border border-republicBorder">
+                                <table class="w-full text-left text-xs font-mono border-collapse">
+                                    <thead class="bg-shockRed/20 text-white font-orbitron text-[11px] uppercase">
+                                        <tr>
+                                            ${tableData.headers.map(h => `<th class="p-2.5 border-b border-republicBorder">${escapeHtml(h)}</th>`).join('')}
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-republicBorder/50 text-gray-200">
+                                        ${tableData.bodyRows.map(r => `
+                                            <tr class="hover:bg-white/5">
+                                                ${r.map(cell => `<td class="p-2">${escapeHtml(cell)}</td>`).join('')}
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <h3 class="font-orbitron font-bold text-base text-white flex items-center gap-2 border-b border-republicBorder/50 pb-2">
+                            <span class="text-shockRed text-xs">#${index + 1}</span>
+                            <span>${escapeHtml(sec.heading || `Abschnitt ${index + 1}`)}</span>
+                        </h3>
+                        ${sec.body ? `<p class="text-sm font-mono text-gray-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(sec.body)}</p>` : ''}
+                        ${tableHtml}
+                    `;
+                    sectionsContainer.appendChild(card);
+                });
+            }
+
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        window.openEditorModal = function(trainingId) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 1) {
+                showToast("Zugriff verweigert: Sicherheitsstufe 1 erforderlich!");
+                return;
+            }
+
+            editingTrainingId = trainingId || null;
+            const modalTitle = document.getElementById('editor-modal-title');
+            const sectionsContainer = document.getElementById('editor-sections-container');
+            sectionsContainer.innerHTML = '';
+
+            if (editingTrainingId) {
+                const t = cachedTrainings.find(item => item.id === editingTrainingId);
+                if (!t) return;
+                modalTitle.innerHTML = `<i data-lucide="edit-3" class="text-shockRed"></i> Fortbildung Bearbeiten`;
+                document.getElementById('edit-title').value = t.title || '';
+                document.getElementById('edit-category').value = t.category || '';
+                document.getElementById('edit-status').value = t.status || 'AKTIV';
+                document.getElementById('edit-summary').value = t.summary || '';
+
+                const secs = Array.isArray(t.sections) && t.sections.length > 0
+                    ? t.sections
+                    : [{ heading: 'Grundlagen', body: '', tableRaw: '' }];
+                secs.forEach(s => addSectionBlock(s));
+            } else {
+                modalTitle.innerHTML = `<i data-lucide="file-plus-2" class="text-shockRed"></i> Neue Fortbildung Erstellen`;
+                document.getElementById('edit-title').value = '';
+                document.getElementById('edit-category').value = '';
+                document.getElementById('edit-status').value = 'AKTIV';
+                document.getElementById('edit-summary').value = '';
+                addSectionBlock({ heading: 'Kapitel 1: Einführung', body: '', tableRaw: '' });
+            }
+
+            toggleModal('training-editor-modal', true);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.addSectionBlock = function(data = {}) {
+            const container = document.getElementById('editor-sections-container');
+            const block = document.createElement('div');
+            block.className = 'editor-section-block bg-black/70 border border-republicBorder rounded-xl p-3.5 space-y-2.5';
+
+            block.innerHTML = `
+                <div class="flex justify-between items-center gap-2">
+                    <input type="text" class="sec-heading flex-grow bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-xs font-orbitron font-bold focus:outline-none" placeholder="Kapitelüberschrift (z. B. Funkdisziplin & Codes)" value="${escapeAttr(data.heading || '')}">
+                    <button type="button" onclick="this.closest('.editor-section-block').remove()" title="Kapitel entfernen" class="p-2 text-red-400 hover:text-red-300 bg-red-950/30 border border-red-500/30 rounded">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <div>
+                    <label class="block text-[10px] text-gray-400 mb-1">Text / Lehrinhalte</label>
+                    <textarea rows="4" class="sec-body w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2 text-white text-xs focus:outline-none" placeholder="Schreibe hier deinen Fortbildungstext, Regeln oder Ablaufpläne...">${escapeHtml(data.body || '')}</textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] text-gray-400 mb-1">Optionale Tabelle (Spalten mit | trennen)</label>
+                    <textarea rows="2" class="sec-table w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded p-2 text-gray-200 text-xs focus:outline-none" placeholder="Bereich | Code | Bedeutung&#10;Sektor A | ROT-1 | Alarmstufe">${escapeHtml(data.tableRaw || '')}</textarea>
+                </div>
+            `;
+
+            container.appendChild(block);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.handleSaveTraining = async function(e) {
+            e.preventDefault();
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 1) {
+                showToast("Zugriff verweigert!");
+                return;
+            }
+
+            const title = document.getElementById('edit-title').value.trim();
+            const category = document.getElementById('edit-category').value.trim() || 'ALLGEMEIN';
+            const status = document.getElementById('edit-status').value;
+            const summary = document.getElementById('edit-summary').value.trim();
+
+            const sectionBlocks = Array.from(document.querySelectorAll('.editor-section-block'));
+            const sections = sectionBlocks.map((blk, idx) => ({
+                heading: (blk.querySelector('.sec-heading')?.value || '').trim() || `Abschnitt ${idx + 1}`,
+                body: (blk.querySelector('.sec-body')?.value || '').trim(),
+                tableRaw: (blk.querySelector('.sec-table')?.value || '').trim()
+            })).filter(s => s.body || s.tableRaw || s.heading);
+
+            const author = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Officer';
+            const nowStr = new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+            try {
+                if (editingTrainingId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fortbildungen', editingTrainingId), {
+                        title,
+                        category,
+                        status,
+                        summary,
+                        sections,
+                        updatedBy: author,
+                        updatedAt: nowStr
+                    });
+                    selectedTrainingId = editingTrainingId;
+                    showToast("Fortbildung aktualisiert!");
+                } else {
+                    const created = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'fortbildungen'), {
+                        title,
+                        category,
+                        status,
+                        summary,
+                        sections,
+                        author,
+                        createdAt: nowStr,
+                        updatedAt: nowStr
+                    });
+                    selectedTrainingId = created.id;
+                    showToast("Neue Fortbildung gespeichert!");
+                }
+
+                toggleModal('training-editor-modal', false);
+            } catch (err) {
+                console.error("Fehler beim Speichern der Fortbildung:", err);
+                showToast("Fehler beim Speichern!");
+            }
+        };
+
+        window.deleteTraining = async function(trainingId) {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 1) {
+                showToast("Zugriff verweigert!");
+                return;
+            }
+            if (!trainingId || !confirm("Diese Fortbildung wirklich unwiderruflich löschen?")) return;
+
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fortbildungen', trainingId));
+                showToast("Fortbildung gelöscht!");
+            } catch (err) {
+                console.error("Fehler beim Löschen:", err);
+                showToast("Fehler beim Löschen!");
+            }
+        };
+
+        window.toggleModal = function(id, show) {
+            const el = document.getElementById(id);
+            if (show) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        };
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, '&#39;');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            if (toast && msgEl) {
+                msgEl.innerText = msg;
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 3000);
+            }
+        }
+    </script>
+</body>
+</html>
