@@ -190,9 +190,10 @@
                 <i data-lucide="key-round" class="text-shockRed"></i> Passwort-Aktualisierung Erforderlich
             </h3>
             <p class="text-xs text-gray-300 font-mono mb-4">
-                Die Leitung hat für dein Konto einen Passwort-Reset angefordert. Vergib jetzt dein neues Passwort (mind. 6 Zeichen):
+                Die Leitung hat für dein Konto einen Passwort-Reset angefordert. Bestätige dein aktuelles Passwort und vergib dein neues Passwort (mind. 6 Zeichen):
             </p>
             <form onsubmit="handleCompleteForcedPasswordReset(event)" class="space-y-3">
+                <input type="password" id="forced-current-password" required placeholder="Aktuelles Passwort zur Bestätigung..." class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-sm text-white font-mono">
                 <input type="password" id="forced-new-password" required minlength="6" placeholder="Neues Passwort eingeben..." class="w-full bg-black/80 border border-republicBorder focus:border-shockRed rounded-lg px-3 py-2 text-sm text-white font-mono">
                 <button type="submit" class="w-full bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold py-2.5 rounded-lg text-xs uppercase red-glow">
                     Neues Passwort Übernehmen
@@ -564,7 +565,7 @@
                                     <i data-lucide="shield-alert" class="text-shockRed"></i> Mitglieder, Nutzernamen &amp; Passwörter
                                 </h3>
                                 <p class="text-[11px] text-gray-400 font-mono">
-                                    Nutzernamen werden direkt in Firestore aktualisiert. Passwort-Resets fordern das jeweilige Konto beim Login/Aktivsein zur Passwortänderung auf (da Firebase Client SDK fremde Auth-Passwörter nicht ohne Backend direkt überschreiben darf).
+                                    Nutzernamen werden direkt in Firestore aktualisiert. Passwort-Resets fordern das jeweilige Konto zur Bestätigung des aktuellen Passworts und Eingabe des neuen Passworts auf (da Firebase Client SDK fremde Auth-Passwörter nicht ohne Backend direkt überschreiben darf).
                                 </p>
                             </div>
 
@@ -573,12 +574,13 @@
                                 <div class="text-xs font-orbitron font-bold text-red-400 uppercase flex items-center gap-1.5">
                                     <i data-lucide="key" class="w-3.5 h-3.5"></i> Eigenes Passwort Direkt Ändern
                                 </div>
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                    <input type="password" id="admin-own-new-password" required minlength="6" placeholder="Neues eigenes Passwort..." class="flex-grow bg-black border border-republicBorder focus:border-shockRed rounded px-2.5 py-1.5 text-xs text-white font-mono">
-                                    <button type="submit" class="bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-3 py-1.5 rounded text-xs uppercase shrink-0">
-                                        Passwort Setzen
-                                    </button>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input type="password" id="admin-own-current-password" required placeholder="Aktuelles Passwort..." class="bg-black border border-republicBorder focus:border-shockRed rounded px-2.5 py-1.5 text-xs text-white font-mono">
+                                    <input type="password" id="admin-own-new-password" required minlength="6" placeholder="Neues Passwort..." class="bg-black border border-republicBorder focus:border-shockRed rounded px-2.5 py-1.5 text-xs text-white font-mono">
                                 </div>
+                                <button type="submit" class="w-full bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold px-3 py-1.5 rounded text-xs uppercase">
+                                    Passwort Setzen
+                                </button>
                             </form>
 
                             <div class="space-y-3 max-h-[380px] overflow-y-auto pr-2" id="user-management-list">
@@ -653,6 +655,8 @@
             createUserWithEmailAndPassword, 
             signInWithEmailAndPassword, 
             updatePassword,
+            EmailAuthProvider,
+            reauthenticateWithCredential,
             signOut, 
             onAuthStateChanged 
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -942,22 +946,39 @@
             signOut(auth);
         };
 
+        async function changePasswordWithReauth(currentPass, newPass) {
+            const user = auth.currentUser;
+            if (!user || !user.email) {
+                throw new Error('Kein aktiver Benutzer gefunden.');
+            }
+            if (!currentPass) {
+                throw new Error('Bitte aktuelles Passwort eingeben.');
+            }
+            const credential = EmailAuthProvider.credential(user.email, currentPass);
+            await reauthenticateWithCredential(user, credential);
+            await updatePassword(user, newPass);
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', user.uid), {
+                passwordResetRequested: false,
+                passwordUpdatedAt: Date.now()
+            }, { merge: true });
+        }
+
         window.handleOwnPasswordChange = async function(e) {
             e.preventDefault();
             if (!auth.currentUser || !currentUserData || Number(currentUserData.level || 0) < 4) return;
-            const input = document.getElementById('admin-own-new-password');
-            const newPass = input.value;
+            const curInput = document.getElementById('admin-own-current-password');
+            const newInput = document.getElementById('admin-own-new-password');
+            const curPass = curInput ? curInput.value : '';
+            const newPass = newInput ? newInput.value : '';
+
             if (!newPass || newPass.length < 6) {
-                alert('Das Passwort muss mindestens 6 Zeichen lang sein.');
+                alert('Das neue Passwort muss mindestens 6 Zeichen lang sein.');
                 return;
             }
             try {
-                await updatePassword(auth.currentUser, newPass);
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', auth.currentUser.uid), {
-                    passwordResetRequested: false,
-                    passwordUpdatedAt: Date.now()
-                }, { merge: true });
-                input.value = '';
+                await changePasswordWithReauth(curPass, newPass);
+                if (curInput) curInput.value = '';
+                if (newInput) newInput.value = '';
                 alert('Dein eigenes Passwort wurde erfolgreich geändert.');
             } catch (err) {
                 alert('Fehler beim Ändern des Passworts: ' + translateFirebaseError(err.code || err.message));
@@ -967,19 +988,19 @@
         window.handleCompleteForcedPasswordReset = async function(e) {
             e.preventDefault();
             if (!auth.currentUser) return;
-            const input = document.getElementById('forced-new-password');
-            const newPass = input.value;
+            const curInput = document.getElementById('forced-current-password');
+            const newInput = document.getElementById('forced-new-password');
+            const curPass = curInput ? curInput.value : '';
+            const newPass = newInput ? newInput.value : '';
+
             if (!newPass || newPass.length < 6) {
-                alert('Das Passwort muss mindestens 6 Zeichen lang sein.');
+                alert('Das neue Passwort muss mindestens 6 Zeichen lang sein.');
                 return;
             }
             try {
-                await updatePassword(auth.currentUser, newPass);
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_profiles', auth.currentUser.uid), {
-                    passwordResetRequested: false,
-                    passwordUpdatedAt: Date.now()
-                }, { merge: true });
-                input.value = '';
+                await changePasswordWithReauth(curPass, newPass);
+                if (curInput) curInput.value = '';
+                if (newInput) newInput.value = '';
                 document.getElementById('forced-password-modal').classList.add('hidden');
                 alert('Neues Passwort erfolgreich gespeichert!');
             } catch (err) {
