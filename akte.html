@@ -148,7 +148,7 @@
             <!-- Search Field -->
             <div class="relative mb-6">
                 <i data-lucide="search" class="absolute left-3.5 top-3 w-5 h-5 text-gray-500"></i>
-                <input type="text" id="akten-search-input" onkeyup="filterList()" placeholder="Suchen nach Zielperson, Vergehen, Zeugen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
+                <input type="text" id="akten-search-input" onkeyup="filterList()" placeholder="Suchen nach Zielperson, ID, Vergehen, Zeugen..." class="w-full bg-black/70 border border-republicBorder focus:border-shockRed rounded-lg py-2.5 pl-11 pr-4 text-white text-sm focus:outline-none font-mono">
             </div>
 
             <!-- Container für Karten -->
@@ -168,10 +168,16 @@
                 <button onclick="toggleModal('create-case-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
             </div>
             <form onsubmit="handleCreateCase(event)" class="space-y-4 font-mono">
-                <div class="relative">
-                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Zielperson / Verdächtiger</label>
-                    <input type="text" id="case-target" required autocomplete="off" oninput="handleNameSuggestions(this.value)" placeholder="z. B. CT-9999 oder Unbekannter" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
-                    <div id="name-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-republicPanel border border-shockRed/60 rounded-lg shadow-xl z-50 max-h-40 overflow-y-auto"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="relative">
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Zielperson / Name</label>
+                        <input type="text" id="case-target" required autocomplete="off" oninput="handleNameSuggestions(this.value)" placeholder="z. B. CT-9999 oder Unbekannter" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                        <div id="name-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-republicPanel border border-shockRed/60 rounded-lg shadow-xl z-50 max-h-40 overflow-y-auto"></div>
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Ident-ID / Code (Optional)</label>
+                        <input type="text" id="case-ident-id" placeholder="z. B. ID-4021 / CT-101" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
                 </div>
 
                 <!-- Maßnahme / Eintragstyp -->
@@ -270,18 +276,104 @@
         </div>
     </div>
 
+    <!-- Modal: Offenen Fall Vollständig Bearbeiten -->
+    <div id="edit-case-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-lg w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4 border-b border-republicBorder pb-3">
+                <h3 class="font-orbitron font-bold text-xl text-white flex items-center gap-2">
+                    <i data-lucide="edit-3" class="text-shockRed"></i> Offenen Fall Bearbeiten
+                </h3>
+                <button onclick="toggleModal('edit-case-modal', false)" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+            <form onsubmit="handleSaveCaseEdit(event)" class="space-y-4 font-mono">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Zielperson / Name</label>
+                        <input type="text" id="edit-case-target" required class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Ident-ID / Code</label>
+                        <input type="text" id="edit-case-ident-id" placeholder="z. B. ID-4021 / CT-101" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Fall-Typ</label>
+                        <select id="edit-case-type" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                            <option value="ERMITTLUNG">ERMITTLUNG</option>
+                            <option value="FESTNAHME">FESTNAHMEBEFEHL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-orbitron text-xs text-gray-400 mb-1">Straftaten Level</label>
+                        <select id="edit-case-level" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                            <option value="1">Level 1 (Geringfügig)</option>
+                            <option value="2">Level 2 (Mittel)</option>
+                            <option value="3">Level 3 (Schwer)</option>
+                            <option value="4">Level 4 (Hochrisiko)</option>
+                            <option value="5">Level 5 (Staatsgefährdend)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Straftat / Verstoß / Anschuldigung</label>
+                    <input type="text" id="edit-case-crime" required class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Zeugen (Kommagetrennt)</label>
+                    <input type="text" id="edit-case-witnesses" placeholder="z. B. CT-1111, Zivilist Binks" class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-400 mb-1">Sachverhalt / Beschreibung</label>
+                    <textarea id="edit-case-notes" rows="3" placeholder="Sichtungsort, Tathergang, Begründung..." class="w-full bg-black/70 border border-republicBorder rounded p-2 text-white text-sm focus:border-shockRed focus:outline-none"></textarea>
+                </div>
+
+                <!-- Beweise bearbeiten -->
+                <div class="bg-black/50 border border-republicBorder rounded-lg p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-orbitron text-xs font-bold text-shockRed flex items-center gap-1.5">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i> Beweise Bearbeiten
+                        </span>
+                        <button type="button" onclick="clearEditCaseEvidenceImage()" class="text-[10px] text-red-400 hover:text-red-300 underline">Foto entfernen</button>
+                    </div>
+                    <input type="text" id="edit-case-evidence-text" placeholder="Beweismittel (z. B. Blaster-Hülse, Funkprotokoll, Zeugenbericht)..." class="w-full bg-black/80 border border-republicBorder rounded p-1.5 text-white text-xs focus:border-shockRed focus:outline-none">
+                    <div>
+                        <label class="block font-orbitron text-[10px] text-gray-400 mb-1">Neues Beweisfoto hochladen (ersetzt aktuelles)</label>
+                        <input type="file" id="edit-case-evidence-file" accept="image/*" onchange="handleEditEvidenceFileChange(event)" class="w-full text-xs text-gray-400 file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-shockRed/50 file:text-[11px] file:font-orbitron file:bg-shockRed/20 file:text-white hover:file:bg-shockRed/40 cursor-pointer">
+                        <img id="edit-case-evidence-preview" class="hidden mt-2 max-h-32 rounded border border-republicBorder object-contain bg-black/70 p-1" alt="Beweis Vorschau">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" onclick="toggleModal('edit-case-modal', false)" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs">Abbrechen</button>
+                    <button type="submit" class="px-4 py-2 bg-shockRed hover:bg-shockRedBright text-white font-orbitron font-bold rounded text-xs red-glow">Änderungen Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal: Offener Fall Detail -->
     <div id="case-detail-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="max-w-3xl w-full bg-republicPanel border-2 border-shockRed rounded-2xl p-6 red-glow max-h-[90vh] flex flex-col font-mono">
             <div class="flex justify-between items-start border-b border-republicBorder pb-3">
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <span id="case-detail-type" class="text-[10px] border px-2 py-0.5 rounded font-bold uppercase">--</span>
                         <span id="case-detail-level" class="text-[10px] border px-2 py-0.5 rounded font-bold uppercase">LEVEL -</span>
+                        <span id="case-detail-ident" class="hidden text-[10px] border border-sky-500/40 bg-sky-950/30 text-sky-300 px-2 py-0.5 rounded font-bold uppercase">ID: --</span>
                     </div>
                     <h3 id="case-detail-target" class="font-orbitron font-bold text-2xl text-white mt-1">Zielperson</h3>
                 </div>
-                <button onclick="toggleModal('case-detail-modal', false)" class="text-gray-400 hover:text-white p-1"><i data-lucide="x"></i></button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-edit-open-case" onclick="openEditCaseModal()" class="hidden px-3 py-1.5 bg-shockRed/20 hover:bg-shockRed/40 border border-shockRed text-white rounded font-orbitron text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 text-shockRedBright"></i> Bearbeiten
+                    </button>
+                    <button onclick="toggleModal('case-detail-modal', false)" class="text-gray-400 hover:text-white p-1"><i data-lucide="x"></i></button>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-4 flex-grow overflow-hidden">
@@ -294,6 +386,11 @@
                     <div>
                         <span class="text-[10px] font-orbitron text-gray-500 uppercase block">Zeugen:</span>
                         <div id="case-detail-witnesses" class="text-xs text-gray-300 bg-black/40 p-2 rounded border border-republicBorder/40 break-words">Keine Zeugen angegeben</div>
+                    </div>
+
+                    <div id="case-detail-notes-box" class="hidden">
+                        <span class="text-[10px] font-orbitron text-gray-500 uppercase block">Sachverhalt:</span>
+                        <p id="case-detail-notes" class="text-xs text-gray-300 bg-black/40 p-2 rounded border border-republicBorder/40 break-words whitespace-pre-wrap"></p>
                     </div>
 
                     <div id="case-detail-evidence-box" class="hidden">
@@ -578,6 +675,7 @@
         let activePersonSubtab = 'dossier';
         let draftProfileAvatar = '';
         let draftEvidenceImage = '';
+        let editCaseEvidenceImage = '';
         let timerInterval = null;
 
         // Zustand für den Profilbild-Ausrichter (Zoom + Verschiebung)
@@ -645,7 +743,12 @@
                 renderList();
                 if (selectedCaseId) {
                     const currentCase = cachedCases.find(c => c.id === selectedCaseId);
-                    if (currentCase) renderCaseChat(currentCase);
+                    if (currentCase) {
+                        renderCaseChat(currentCase);
+                        if (!document.getElementById('case-detail-modal').classList.contains('hidden')) {
+                            populateCaseDetailView(currentCase);
+                        }
+                    }
                 }
             });
 
@@ -663,7 +766,7 @@
             }, 1000);
         }
 
-        // Bild komprimieren für Firestore-Speicherung (1. Option: Base64)
+        // Bild komprimieren für Firestore-Speicherung (Base64)
         function compressImageToBase64(file, maxWidth = 700, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -872,6 +975,32 @@
             }
         };
 
+        window.handleEditEvidenceFileChange = async function(event) {
+            const file = event.target.files?.[0];
+            const preview = document.getElementById('edit-case-evidence-preview');
+            if (!file) return;
+
+            try {
+                editCaseEvidenceImage = await compressImageToBase64(file, 750, 0.72);
+                preview.src = editCaseEvidenceImage;
+                preview.classList.remove('hidden');
+            } catch (err) {
+                console.error("Beweisfoto-Komprimierung fehlgeschlagen:", err);
+                showToast("Beweisfoto konnte nicht geladen werden!");
+            }
+        };
+
+        window.clearEditCaseEvidenceImage = function() {
+            editCaseEvidenceImage = '';
+            const fileInput = document.getElementById('edit-case-evidence-file');
+            const preview = document.getElementById('edit-case-evidence-preview');
+            if (fileInput) fileInput.value = '';
+            if (preview) {
+                preview.src = '';
+                preview.classList.add('hidden');
+            }
+        };
+
         function resetEvidenceInputs() {
             draftEvidenceImage = '';
             const fileInput = document.getElementById('case-evidence-file');
@@ -1018,6 +1147,7 @@
             if (activeTab === 'cases') {
                 let list = cachedCases.filter(c => c.status === 'OFFEN' && (
                     (c.target && c.target.toLowerCase().includes(query)) ||
+                    (c.identId && c.identId.toLowerCase().includes(query)) ||
                     (c.crime && c.crime.toLowerCase().includes(query)) ||
                     (c.witnesses && c.witnesses.toLowerCase().includes(query)) ||
                     (c.evidenceText && c.evidenceText.toLowerCase().includes(query))
@@ -1040,14 +1170,15 @@
 
                     card.innerHTML = `
                         <div>
-                            <div class="flex justify-between items-start mb-2">
+                            <div class="flex justify-between items-start gap-2 mb-2">
                                 <h3 class="font-orbitron font-bold text-white text-lg truncate group-hover:text-shockRed transition-colors">${c.target}</h3>
-                                <div class="flex gap-1">
+                                <div class="flex gap-1 shrink-0">
                                     <span class="text-[9px] font-mono border px-1.5 py-0.5 rounded ${levelBadge}">LEVEL ${c.level}</span>
                                     <span class="text-[9px] font-mono border px-1.5 py-0.5 rounded text-shockRedBright border-shockRed/40 bg-shockRed/10">${c.type}</span>
                                 </div>
                             </div>
                             <div class="space-y-1.5 text-xs font-mono text-gray-300">
+                                ${c.identId ? `<p class="truncate"><span class="text-gray-500">ID:</span> <span class="text-sky-300">${c.identId}</span></p>` : ''}
                                 <p><span class="text-gray-500">Straftat:</span> <strong class="text-white">${c.crime}</strong></p>
                                 ${c.witnesses ? `<p class="truncate"><span class="text-gray-500">Zeugen:</span> ${c.witnesses}</p>` : ''}
                                 ${hasEvidence ? `<p class="text-[11px] text-shockRedBright flex items-center gap-1"><i data-lucide="camera" class="w-3 h-3"></i> Beweise hinterlegt</p>` : ''}
@@ -1064,6 +1195,7 @@
             } else if (activeTab === 'open') {
                 let list = cachedAkten.filter(a => a.status === 'INHAFTIERT' && (
                     (a.target && a.target.toLowerCase().includes(query)) ||
+                    (a.identId && a.identId.toLowerCase().includes(query)) ||
                     (a.reason && a.reason.toLowerCase().includes(query)) ||
                     (a.witnesses && a.witnesses.toLowerCase().includes(query))
                 ));
@@ -1311,6 +1443,7 @@
                         </div>
                         <div class="text-xs font-mono space-y-1">
                             <p><span class="text-gray-500">Vorfall / Straftat:</span> <strong class="text-white">${e.reason}</strong></p>
+                            ${e.identId ? `<p><span class="text-gray-500">Ident-ID:</span> <span class="text-sky-300">${e.identId}</span></p>` : ''}
                             ${e.witnesses ? `<p><span class="text-gray-500">Zeugen:</span> ${e.witnesses}</p>` : ''}
                             ${e.penalty ? `<p><span class="text-gray-500">Maßnahme / Ausgang:</span> <span class="${e.status === 'VERWARNT' ? 'text-amber-300 font-bold' : 'text-gray-200'}">${e.penalty}</span></p>` : ''}
                             ${e.notes ? `<p class="text-gray-300 italic bg-black/40 p-2 rounded mt-1 border border-republicBorder/30 break-words whitespace-pre-wrap font-mono">"${e.notes}"</p>` : ''}
@@ -1386,26 +1519,31 @@
                                     <td style="width: 120px; color: #888; padding: 3px 0; vertical-align: top;">Straftat/Vergehen:</td>
                                     <td style="color: #FFF; font-weight: bold; padding: 3px 0; word-break: break-word; white-space: pre-wrap;">${e.reason || 'Keine Angabe'}</td>
                                 </tr>
+                                ${e.identId ? `
+                                <tr>
+                                    <td style="width: 120px; color: #888; padding: 3px 0; vertical-align: top;">Ident-ID:</td>
+                                    <td style="color: #7DD3FC; padding: 3px 0; word-break: break-word; white-space: pre-wrap;">${e.identId}</td>
+                                </tr>` : ''}
                                 ${e.witnesses ? `
                                 <tr>
-                                    <td style="color: #888; padding: 3px 0; vertical-align: top;">Zeugen:</td>
+                                    <td style="width: 120px; color: #888; padding: 3px 0; vertical-align: top;">Zeugen:</td>
                                     <td style="color: #FFF; padding: 3px 0; word-break: break-word; white-space: pre-wrap;">${e.witnesses}</td>
                                 </tr>` : ''}
                                 ${e.penalty ? `
                                 <tr>
-                                    <td style="color: #888; padding: 3px 0; vertical-align: top;">Maßnahme/Ausgang:</td>
+                                    <td style="width: 120px; color: #888; padding: 3px 0; vertical-align: top;">Maßnahme/Ausgang:</td>
                                     <td style="color: #FFD700; padding: 3px 0; word-break: break-word; white-space: pre-wrap;">${e.penalty}</td>
                                 </tr>` : ''}
                                 ${e.notes ? `
                                 <tr>
-                                    <td style="color: #888; padding: 3px 0; vertical-align: top;">Anmerkungen:</td>
+                                    <td style="width: 120px; color: #888; padding: 3px 0; vertical-align: top;">Anmerkungen:</td>
                                     <td style="padding: 3px 0;">
                                         <div style="color: #CCC; font-style: italic; background: #0A0C10; padding: 8px; border-radius: 3px; border: 1px solid #232A3B; word-break: break-word; overflow-wrap: anywhere; white-space: pre-wrap; width: 100%; box-sizing: border-box;">"${e.notes}"</div>
                                     </td>
                                 </tr>` : ''}
                                 ${hasEvidence ? `
                                 <tr>
-                                    <td style="color: #E61C1C; padding: 5px 0; vertical-align: top; font-weight: bold;">Beweise:</td>
+                                    <td style="width: 120px; color: #E61C1C; padding: 5px 0; vertical-align: top; font-weight: bold;">Beweise:</td>
                                     <td style="padding: 5px 0;">
                                         <div style="background: #0A0C10; padding: 8px; border-radius: 3px; border: 1px solid #E61C1C; box-sizing: border-box;">
                                             ${e.evidenceText ? `<div style="color: #FFF; margin-bottom: ${e.evidenceImage ? '8px' : '0'}; white-space: pre-wrap; word-break: break-word;">${e.evidenceText}</div>` : ''}
@@ -1634,11 +1772,7 @@
             }
         };
 
-        window.openCaseDetails = function(caseId) {
-            selectedCaseId = caseId;
-            const c = cachedCases.find(item => item.id === caseId);
-            if (!c) return;
-
+        function populateCaseDetailView(c) {
             document.getElementById('case-detail-target').innerText = c.target || 'Unbekannt';
             document.getElementById('case-detail-crime').innerText = c.crime || 'Keine Angabe';
             document.getElementById('case-detail-witnesses').innerText = c.witnesses || 'Keine Zeugen erfasst';
@@ -1647,6 +1781,25 @@
 
             document.getElementById('case-detail-type').innerText = c.type || 'ERMITTLUNG';
             document.getElementById('case-detail-level').innerText = `LEVEL ${c.level || 1}`;
+
+            const identBadge = document.getElementById('case-detail-ident');
+            if (c.identId) {
+                identBadge.innerText = `ID: ${c.identId}`;
+                identBadge.classList.remove('hidden');
+            } else {
+                identBadge.innerText = '';
+                identBadge.classList.add('hidden');
+            }
+
+            const notesBox = document.getElementById('case-detail-notes-box');
+            const notesEl = document.getElementById('case-detail-notes');
+            if (c.initialNotes) {
+                notesEl.innerText = c.initialNotes;
+                notesBox.classList.remove('hidden');
+            } else {
+                notesEl.innerText = '';
+                notesBox.classList.add('hidden');
+            }
 
             const evBox = document.getElementById('case-detail-evidence-box');
             const evText = document.getElementById('case-detail-evidence-text');
@@ -1665,17 +1818,107 @@
                 evBox.classList.add('hidden');
             }
 
-            const btnArea = document.getElementById('case-action-buttons');
             const canEdit = currentUserData && Number(currentUserData.level || 0) >= 1;
+            const editBtn = document.getElementById('btn-edit-open-case');
+            if (editBtn) {
+                if (canEdit && c.status === 'OFFEN') editBtn.classList.remove('hidden');
+                else editBtn.classList.add('hidden');
+            }
+
+            const btnArea = document.getElementById('case-action-buttons');
             btnArea.innerHTML = canEdit ? `
                 <button onclick="closeCaseAndArrest('${c.id}')" class="w-full py-1.5 bg-red-600/30 hover:bg-red-600/60 border border-red-500 text-red-200 rounded font-orbitron text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Festnehmen & Inhaftieren</button>
                 <button onclick="closeCaseWithWarning('${c.id}')" class="w-full py-1.5 bg-amber-500/20 hover:bg-amber-500/40 border border-amber-400/60 text-amber-200 rounded font-orbitron text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Verwarnung Erteilen</button>
                 <button onclick="closeCaseOnly('${c.id}')" class="w-full py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-orbitron text-xs flex items-center justify-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Fall Abschließen</button>
             ` : '';
+        }
 
+        window.openCaseDetails = function(caseId) {
+            selectedCaseId = caseId;
+            const c = cachedCases.find(item => item.id === caseId);
+            if (!c) return;
+
+            populateCaseDetailView(c);
             renderCaseChat(c);
             toggleModal('case-detail-modal', true);
             if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.openEditCaseModal = function() {
+            const level = currentUserData ? Number(currentUserData.level || 0) : 0;
+            if (level < 1) {
+                showToast("Zugriff verweigert!");
+                return;
+            }
+            const c = cachedCases.find(item => item.id === selectedCaseId);
+            if (!c) return;
+
+            document.getElementById('edit-case-target').value = c.target || '';
+            document.getElementById('edit-case-ident-id').value = c.identId || '';
+            document.getElementById('edit-case-type').value = c.type || 'ERMITTLUNG';
+            document.getElementById('edit-case-level').value = String(c.level || 5);
+            document.getElementById('edit-case-crime').value = c.crime || '';
+            document.getElementById('edit-case-witnesses').value = c.witnesses || '';
+            document.getElementById('edit-case-notes').value = c.initialNotes || '';
+            document.getElementById('edit-case-evidence-text').value = c.evidenceText || '';
+
+            const fileInput = document.getElementById('edit-case-evidence-file');
+            if (fileInput) fileInput.value = '';
+
+            editCaseEvidenceImage = c.evidenceImage || '';
+            const preview = document.getElementById('edit-case-evidence-preview');
+            if (editCaseEvidenceImage) {
+                preview.src = editCaseEvidenceImage;
+                preview.classList.remove('hidden');
+            } else {
+                preview.src = '';
+                preview.classList.add('hidden');
+            }
+
+            toggleModal('edit-case-modal', true);
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+
+        window.handleSaveCaseEdit = async function(e) {
+            e.preventDefault();
+            if (!selectedCaseId) return;
+
+            const target = document.getElementById('edit-case-target').value.trim();
+            const identId = document.getElementById('edit-case-ident-id').value.trim();
+            const type = document.getElementById('edit-case-type').value;
+            const level = parseInt(document.getElementById('edit-case-level').value) || 1;
+            const crime = document.getElementById('edit-case-crime').value.trim();
+            const witnesses = document.getElementById('edit-case-witnesses').value.trim();
+            const initialNotes = document.getElementById('edit-case-notes').value.trim();
+            const evidenceText = document.getElementById('edit-case-evidence-text').value.trim();
+            const editorName = currentUserData ? (currentUserData.klonId || currentUserData.email.split('@')[0]) : 'Officer';
+
+            if (!target || !crime) {
+                showToast("Name und Straftat dürfen nicht leer sein!");
+                return;
+            }
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'open_cases', selectedCaseId), {
+                    target,
+                    identId,
+                    type,
+                    level,
+                    crime,
+                    witnesses,
+                    initialNotes,
+                    evidenceText,
+                    evidenceImage: editCaseEvidenceImage || '',
+                    updatedBy: editorName,
+                    updatedAt: new Date().toLocaleDateString('de-DE') + ' ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+                });
+
+                toggleModal('edit-case-modal', false);
+                showToast("Offener Fall wurde aktualisiert!");
+            } catch (err) {
+                console.error("Fehler beim Aktualisieren des Falls:", err);
+                showToast("Fehler beim Speichern (ggf. Bild zu groß)!");
+            }
         };
 
         function renderCaseChat(c) {
@@ -1726,6 +1969,7 @@
         window.handleCreateCase = async function(e) {
             e.preventDefault();
             const target = document.getElementById('case-target').value.trim();
+            const identId = document.getElementById('case-ident-id').value.trim();
             const actionMode = getSelectedActionMode();
             const crime = document.getElementById('case-crime').value.trim();
             const witnesses = document.getElementById('case-witnesses').value.trim();
@@ -1744,6 +1988,7 @@
 
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
                         target,
+                        identId,
                         reason: crime,
                         witnesses,
                         penalty: `${durationMin} Min. Haft`,
@@ -1770,6 +2015,7 @@
 
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
                         target,
+                        identId,
                         reason: crime,
                         witnesses,
                         penalty: penaltyText,
@@ -1794,6 +2040,7 @@
 
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'open_cases'), {
                         target,
+                        identId,
                         type,
                         level,
                         crime,
@@ -1837,6 +2084,7 @@
 
                 await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
                     target: c.target,
+                    identId: c.identId || '',
                     reason: c.crime,
                     witnesses: c.witnesses || '',
                     penalty: `${durationMin} Min. Haft`,
@@ -1885,6 +2133,7 @@
 
                 await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
                     target: c.target,
+                    identId: c.identId || '',
                     reason: c.crime,
                     witnesses: c.witnesses || '',
                     penalty: trimmedWarning ? `Verwarnung (${trimmedWarning})` : 'Verwarnung erteilt',
@@ -1930,6 +2179,7 @@
 
                 await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'akten'), {
                     target: c.target,
+                    identId: c.identId || '',
                     reason: c.crime,
                     witnesses: c.witnesses || '',
                     penalty: trimmedDropReason ? `Aufgehoben (${trimmedDropReason})` : 'Fall aufgehoben',
